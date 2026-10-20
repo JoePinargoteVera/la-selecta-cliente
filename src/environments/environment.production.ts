@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  apiBaseUrl: '/api',
+  apiBaseUrl: 'https://facturacion-server-production-d499.up.railway.app/api',
 } as const;

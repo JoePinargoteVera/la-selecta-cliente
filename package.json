@@ -1,12 +1,12 @@
 {
-  "name": "facturacion-cliente",
+  "name": "la-selecta-cliente",
   "version": "0.0.0",
   "main": "desktop/app/main.cjs",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "start": "ng serve -s dist/facturacion-cliente/browser -l $PORT",
     "build": "ng build",
-    "watch": "ng build --watch --configuration development",
+    "watch": "ng build --watch --configuration production",
     "test": "ng test",
     "e2e": "playwright test",
     "e2e:responsive": "playwright test e2e/product-pos-responsive.spec.ts",
