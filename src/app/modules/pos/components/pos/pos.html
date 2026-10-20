@@ -1,0 +1,1258 @@
+<main class="pos-page" aria-labelledby="pos-title">
+  <header class="pos-commandbar">
+    <div class="brand-block">
+      <app-icon class="app-icon" aria-hidden="true" name="point_of_sale" />
+      <div>
+        <h1 id="pos-title">Punto de venta</h1>
+        <p>
+          {{ session()?.register?.name || 'Caja sin abrir' }} · {{ now() | date: 'dd MMM, HH:mm' }}
+        </p>
+      </div>
+    </div>
+    @if (!isLoading() && promotionsLoaded() && promotions().length > 0) {
+      <div class="pos-promotion-strip">
+        <button
+          type="button"
+          (click)="promotionsOpen.set(!promotionsOpen())"
+          [attr.aria-expanded]="promotionsOpen()"
+          aria-controls="pos-promotions-list"
+        >
+          <app-icon class="app-icon" aria-hidden="true" name="local_offer" />
+          {{ promotionHeadline() }}
+          <small
+            >· {{ promotions().length }}
+            {{ promotions().length === 1 ? 'promoción' : 'promociones' }} hoy</small
+          >
+        </button>
+        @if (promotionsOpen()) {
+          <div id="pos-promotions-list" class="pos-promotions-list">
+            @for (promotion of promotions(); track promotion.id) {
+              <p>
+                <strong>{{ promotion.name }}</strong> ·
+                {{ promotionSummary(promotion) }} ·
+                {{ promotion.active_now ? 'Vigente ahora' : 'Programada hoy' }} · hasta
+                {{ promotion.ends_at | date: 'dd/MM/yyyy HH:mm' }}
+              </p>
+            }
+          </div>
+        }
+      </div>
+    } @else if (!isLoading() && promotionsLoaded() && promotionsLoadFailed()) {
+      <span class="pos-promotion-state" role="status">
+        <app-icon class="app-icon" aria-hidden="true" name="sell" />
+        No se pudo consultar las promociones
+      </span>
+    } @else if (!isLoading() && promotionsLoaded() && !promotionsEnabled()) {
+      <span class="pos-promotion-state" role="status">
+        <app-icon class="app-icon" aria-hidden="true" name="sell" />
+        Promociones pausadas
+      </span>
+    } @else if (!isLoading() && promotionsLoaded()) {
+      <span class="pos-promotion-state" role="status">
+        <app-icon class="app-icon" aria-hidden="true" name="sell" />
+        Sin promociones vigentes hoy
+      </span>
+    }
+    <div class="session-actions">
+      @if (session()?.status === 'open') {
+        <span class="session-state"><i aria-hidden="true"></i> Turno abierto</span>
+        @if (canMoveCash()) {
+          <button
+            type="button"
+            class="ui-button ui-button--secondary"
+            (click)="dialog.set('movement')"
+          >
+            <app-icon class="app-icon" aria-hidden="true" name="payments" />Movimiento
+          </button>
+        }
+        @if (canClose()) {
+          <button type="button" class="ui-button ui-button--primary" (click)="openClosing()">
+            <app-icon class="app-icon" aria-hidden="true" name="lock" />Cerrar turno
+          </button>
+        }
+      }
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="ui-alert ui-alert--error pos-alert" role="alert">
+      <app-icon class="app-icon" aria-hidden="true" name="error" />
+      <span>{{ error() }}</span>
+      <button
+        type="button"
+        class="ui-button ui-button--text ui-button--sm"
+        (click)="error.set(null)"
+      >
+        Cerrar
+      </button>
+    </div>
+  }
+
+  <p class="pos-p" aria-live="polite">{{ statusMessage() }}</p>
+  @if (result() && lastSaleVisible()) {
+    @if (result(); as sale) {
+      <div class="pos-last-sale" role="status">
+        <app-icon class="app-icon" aria-hidden="true" name="check_circle" />
+        <span
+          >Venta {{ sale.document.number || 'registrada' }} ·
+          {{ sale.document.total | currency: 'USD' : 'symbol' : '1.2-2' }}. Lista la siguiente
+          venta.</span
+        >
+        @if (canReprint()) {
+          <button
+            type="button"
+            class="ui-button ui-button--text ui-button--sm"
+            (click)="printTicket()"
+            [disabled]="isPrinting()"
+          >
+            Reimprimir ticket
+          </button>
+          <button
+            type="button"
+            class="ui-button ui-button--text ui-button--sm"
+            (click)="openRide()"
+          >
+            RIDE
+          </button>
+        }
+        <button
+          type="button"
+          class="pos-last-sale__close"
+          (click)="lastSaleVisible.set(false)"
+          aria-label="Cerrar aviso de venta"
+        >
+          <app-icon class="app-icon" aria-hidden="true" name="close" />
+        </button>
+      </div>
+    }
+  }
+
+  @if (isLoading()) {
+    <section class="pos-loading" aria-live="polite">
+      <app-icon class="app-icon" aria-hidden="true" name="sync" />
+      Preparando caja, catálogo y medios de pago…
+    </section>
+  } @else {
+    <section class="pos-workspace" [class.pos-workspace--disabled]="session()?.status !== 'open'">
+      <div class="sale-desk">
+        <div class="search-row">
+          <div #productCombobox class="search-combobox">
+            <label for="pos-scan">Escanear o buscar producto <kbd>F2</kbd></label>
+            <div class="search-control">
+              <app-icon class="app-icon" aria-hidden="true" name="barcode_scanner" />
+              <input
+                #scanInput
+                id="pos-scan"
+                type="search"
+                autocomplete="off"
+                placeholder="Código de barras, SKU o nombre"
+                [value]="scanQuery()"
+                [disabled]="session()?.status !== 'open'"
+                [attr.aria-expanded]="productOptionsOpen() && productResults().length > 0"
+                aria-controls="pos-product-results"
+                (focus)="showProductOptions()"
+                (input)="onScanInput($event)"
+                (keydown.enter)="scanBarcode(); $event.preventDefault()"
+              />
+              @if (isSearching()) {
+                <span class="searching" aria-label="Buscando">Buscando…</span>
+              }
+            </div>
+            @if (productOptionsOpen() && productResults().length > 0) {
+              <div
+                id="pos-product-results"
+                class="search-results search-results--products"
+                role="listbox"
+                aria-label="Resultados de productos"
+              >
+                <table class="pos-product-table">
+                  <thead>
+                    <tr>
+                      <th>Producto</th>
+                      <th class="numeric">Stock</th>
+                      <th class="numeric">Precio</th>
+                      <!-- <th><span class="pos-p">Acción</span></th> -->
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (product of productResults(); track product.id) {
+                      <tr
+                        role="option"
+                        tabindex="0"
+                        (click)="addProduct(product)"
+                        (keydown.enter)="addProduct(product); $event.preventDefault()"
+                      >
+                        <td data-label="Producto">
+                          <strong>{{ product.name }}</strong>
+                          @if (productPromotion(product); as offer) {
+                            <small class="pos-offer-label">{{ offer }}</small>
+                          }
+                        </td>
+                        <!-- <td data-label="Código"><small>{{ product.barcode || product.sku || 'Sin código' }}</small></td> -->
+                        <td data-label="Stock" class="numeric">
+                          {{ product.type === 'service' ? '—' : (product.available_stock ?? '—') }}
+                        </td>
+                        <td data-label="Precio" class="numeric">
+                          @if (productPromotionalPrice(product); as offerPrice) {
+                            <del class="pos-regular-price">{{ product.price | currency: 'USD' : 'symbol' : '1.2-2' }}</del>
+                            <strong class="pos-offer-price">{{ offerPrice.amount | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+                          } @else {
+                            <strong>{{ product.price | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+                          }
+                        </td>
+                        <!-- <td class="numeric"><app-icon class="app-icon pos-result-add"
+                      aria-hidden="true" name="add_circle" /></td> -->
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <!-- @for (product of productResults(); track product.id) {
+              <button type="button" role="option" (click)="addProduct(product)">
+                <span><strong>{{ product.name }}</strong>
+                  <small>{{ product.barcode || product.sku || 'Sin código' }}</small>
+                </span>
+                <span class="result-data"><strong>{{ product.price | currency: 'USD' : 'symbol' : '1.2-2'
+                    }}</strong><small>{{
+                    product.type === 'service'
+                    ? 'Servicio'
+                    : 'Stock ' + (product.available_stock ?? '—')
+                    }}</small></span>
+              </button>
+            } -->
+              </div>
+            }
+          </div>
+
+          <div #customerCombobox class="customer-combobox">
+            <label for="pos-customer">Cliente <kbd>F4</kbd></label>
+            <div class="customer-control">
+              <app-icon class="app-icon" aria-hidden="true" name="person" />
+              <input
+                #customerInput
+                id="pos-customer"
+                type="search"
+                autocomplete="off"
+                placeholder="Consumidor final o buscar cliente"
+                [value]="customerQuery()"
+                [attr.aria-expanded]="customerOptionsOpen() && customerResults().length > 0"
+                aria-controls="pos-customer-results"
+                (focus)="showCustomerOptions()"
+                (input)="onCustomerInput($event)"
+              />
+              @if (selectedCustomer()) {
+                <button
+                  type="button"
+                  class="clear-customer"
+                  (click)="useFinalConsumer()"
+                  aria-label="Usar consumidor final"
+                >
+                  <app-icon class="app-icon" aria-hidden="true" name="close" />
+                </button>
+              }
+            </div>
+            @if (customerOptionsOpen()) {
+              <div
+                id="pos-customer-results"
+                class="search-results customer-results"
+                role="listbox"
+                aria-label="Resultados de clientes"
+              >
+                @for (customer of customerResults(); track customer.id) {
+                  <button type="button" role="option" (click)="selectCustomer(customer)">
+                    <span
+                      ><strong>{{ customer.name }}</strong
+                      ><small>{{
+                        customer.identification || customer.email || 'Sin identificación'
+                      }}</small></span
+                    >
+                  </button>
+                } @empty {
+                  <p>No encontramos clientes con ese dato.</p>
+                }
+                @if (canCreateCustomer()) {
+                  <button type="button" class="create-option" (click)="dialog.set('customer')">
+                    <app-icon class="app-icon" aria-hidden="true" name="person_add" />Crear cliente
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        </div>
+
+        <section class="cart-panel" aria-labelledby="cart-title">
+          <header class="cart-heading">
+            <div>
+              <h2 id="cart-title">Venta actual</h2>
+              <p>{{ selectedCustomerLabel() }} · {{ itemCount() | number: '1.0-6' }} unidades</p>
+            </div>
+            @if (cart().length > 0) {
+              <button type="button" class="ui-button ui-button--text" (click)="clearCart()">
+                Limpiar venta
+              </button>
+            }
+          </header>
+
+          @if (cart().length > 0) {
+            <div class="cart-table" role="region" tabindex="0" aria-label="Productos de la venta">
+              <table appPaginateTable class="ui-table">
+                <thead>
+                  <tr>
+                    <th>Producto</th>
+                    <th>Cantidad</th>
+                    <th>Precio</th>
+                    <th>Descuento</th>
+                    <th class="numeric">Importe</th>
+                    <th><span class="pos-p">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of cart(); track line.product_id; let index = $index) {
+                    <tr>
+                      <td data-label="Producto">
+                        <strong>{{ line.name }}</strong>
+                        <small
+                          >{{ line.code }}
+                          @if (line.unit_symbol) {
+                            · {{ line.unit_symbol }}
+                          }
+                        </small>
+                        @if (line.promotion_name) {
+                          <small class="pos-offer-label"
+                            >{{ line.promotion_name }} · Precio final
+                            {{ lineDiscountedUnitPrice(line) | currency: 'USD' : 'symbol' : '1.2-2' }} por unidad</small
+                          >
+                        }
+                        @if (line.tax_configurable) {
+                          <label class="pos-line-tax">
+                            <span>IVA de esta venta</span>
+                            <select
+                              [value]="line.tax_id || ''"
+                              (change)="updateLineTax(index, $event)"
+                              [attr.aria-label]="'IVA aplicable a ' + line.name"
+                            >
+                              <option value="">No aplica IVA</option>
+                              @for (tax of setup()?.taxes || []; track tax.id) {
+                                <option [value]="tax.id">
+                                  {{ tax.name }} ({{ tax.percentage | number: '1.0-2' }}%)
+                                </option>
+                              }
+                            </select>
+                          </label>
+                        }
+                      </td>
+                      <td data-label="Cantidad">
+                        <input
+                          type="number"
+                          [step]="line.allow_fractional_quantity ? '0.001' : '1'"
+                          min="0"
+                          [value]="line.quantity"
+                          [attr.aria-label]="'Cantidad de ' + line.name"
+                          (input)="updateLine(index, 'quantity', $event)"
+                        />
+                      </td>
+                      <td data-label="Precio">
+                        <input
+                          type="number"
+                          step="0.000001"
+                          min="0"
+                          [value]="line.unit_price"
+                          [disabled]="line.type !== 'service'"
+                          [attr.aria-label]="'Precio de ' + line.name"
+                          (input)="updateLine(index, 'unit_price', $event)"
+                        />
+                        @if (line.type === 'service') {
+                          <small class="pos-price-tax">{{
+                            line.tax_rate
+                              ? line.tax_included
+                                ? 'IVA incluido'
+                                : 'IVA adicional'
+                              : 'Sin IVA'
+                          }}</small>
+                        }
+                      </td>
+                      <td data-label="Descuento">
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          [value]="line.discount + (line.promotion_discount || 0)"
+                          [min]="line.promotion_discount || 0"
+                          [disabled]="!canDiscount()"
+                          [attr.aria-label]="'Descuento de ' + line.name"
+                          (input)="updateLine(index, 'discount', $event)"
+                        />
+                      </td>
+                      <td data-label="Importe" class="numeric">
+                        <strong>{{
+                          line.quantity * line.unit_price -
+                            line.discount -
+                            (line.promotion_discount || 0) | currency: 'USD' : 'symbol' : '1.2-2'
+                        }}</strong>
+                      </td>
+                      <td data-label="Acciones">
+                        <button
+                          type="button"
+                          class="remove-line"
+                          (click)="removeLine(index)"
+                          [attr.aria-label]="'Quitar ' + line.name"
+                        >
+                          <app-icon class="app-icon" aria-hidden="true" name="delete" />
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <div class="cart-empty">
+              <app-icon class="app-icon" aria-hidden="true" name="barcode_scanner" />
+              <h2>Escanea el primer producto</h2>
+              <p>
+                También puedes buscar por nombre o SKU. Cada lectura repetida incrementa la
+                cantidad.
+              </p>
+            </div>
+          }
+        </section>
+      </div>
+
+      <aside class="checkout-panel" aria-labelledby="summary-title">
+        <div class="checkout-top">
+          <span class="checkout-context"
+            >{{ session()?.register?.code }} · {{ selectedCustomerLabel() }}</span
+          >
+          <h2 id="summary-title">Resumen</h2>
+          <dl>
+            <div>
+              <dt>Subtotal</dt>
+              <dd>{{ subtotal() | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+            </div>
+            <div>
+              <dt>Descuentos</dt>
+              <dd>
+                − {{ discountTotal() | currency: 'USD' : 'symbol' : '1.2-2' }}
+                @if (promotionDiscountTotal() > 0) {
+                  <small class="pos-promotion-savings">Incluye {{ promotionDiscountTotal() | currency: 'USD' : 'symbol' : '1.2-2' }} en promociones</small>
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>IVA</dt>
+              <dd>{{ taxTotal() | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+            </div>
+          </dl>
+          <div class="grand-total">
+            <span>Total</span><strong>{{ total() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+          </div>
+        </div>
+        <div class="checkout-actions">
+          <button
+            type="button"
+            class="pay-button"
+            (click)="openPayment()"
+            [disabled]="
+              cart().length === 0 || !preview() || isPreviewing() || !canSell() || isSubmitting()
+            "
+          >
+            <span>Cobrar</span><kbd>F8</kbd>
+          </button>
+          <div class="secondary-actions">
+            <button
+              type="button"
+              (click)="suspendSale()"
+              [disabled]="cart().length === 0 || !canSuspend() || !!resumedDocumentId()"
+            >
+              <app-icon class="app-icon" aria-hidden="true" name="pause" />Suspender
+              <kbd>F9</kbd>
+            </button>
+            <button type="button" (click)="openSuspended()" [disabled]="!canResume()">
+              <app-icon class="app-icon" aria-hidden="true" name="inventory" />Pendientes
+            </button>
+            <button type="button" (click)="openRefund()" [disabled]="!canRefund()">
+              <app-icon class="app-icon" aria-hidden="true" name="assignment_return" />Devolver
+            </button>
+          </div>
+          <p>{{ statusMessage() }}</p>
+        </div>
+      </aside>
+    </section>
+  }
+</main>
+
+@if (dialog() === 'opening') {
+  <div class="ui-modal-backdrop">
+    <section
+      class="ui-modal pos-modal"
+      appFocusTrap
+      (focusTrapEscape)="closeDialog()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="opening-title"
+    >
+      <header class="ui-modal__header">
+        <div>
+          <h2 id="opening-title">Abrir turno de caja</h2>
+          <p>El fondo inicial quedará registrado en la bitácora.</p>
+        </div>
+      </header>
+      <form (submit)="submitOpening(); $event.preventDefault()">
+        <div class="ui-modal__body form-stack">
+          @if (registers().length === 0) {
+            <div class="ui-alert ui-alert--warning" role="alert">
+              No hay cajas activas configuradas. Un administrador debe crear una caja y asociarla a
+              una bodega.
+            </div>
+          }
+          <label class="ui-field"
+            >Caja<select [formField]="openingForm.cash_register_id">
+              <option value="">Selecciona una caja</option>
+              @for (register of registers(); track register.id) {
+                <option [value]="register.id" [disabled]="register.occupied">
+                  {{ register.name }} · {{ register.warehouse?.name }}
+                  {{ register.occupied ? '· En uso' : '' }}
+                </option>
+              }
+            </select></label
+          >
+          <label class="ui-field"
+            >Fondo inicial<input type="number" step="0.01" [formField]="openingForm.opening_amount"
+          /></label>
+          <label class="ui-field"
+            >Nota opcional<textarea
+              rows="3"
+              [formField]="openingForm.notes"
+              placeholder="Ej. Fondo entregado por supervisión"
+            ></textarea>
+          </label>
+          @if (error()) {
+            <p class="ui-field__error" role="alert">{{ error() }}</p>
+          }
+        </div>
+        <footer class="ui-modal__footer">
+          <button class="ui-button ui-button--secondary" type="button" (click)="closeDialog()">
+            Cancelar
+          </button>
+          <button
+            class="ui-button ui-button--primary"
+            type="submit"
+            [disabled]="openingForm().invalid() || registers().length === 0 || isSubmitting()"
+          >
+            {{ isSubmitting() ? 'Abriendo…' : 'Abrir caja' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (dialog() === 'payment') {
+  <div class="ui-modal-backdrop">
+    <section
+      class="ui-modal ui-modal--wide payment-modal"
+      appFocusTrap
+      (focusTrapEscape)="closeDialog()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="payment-title"
+    >
+      <header class="ui-modal__header">
+        <div>
+          <h2 id="payment-title">Cobrar {{ total() | currency: 'USD' : 'symbol' : '1.2-2' }}</h2>
+          <p>{{ selectedCustomerLabel() }} · {{ cart().length }} líneas</p>
+        </div>
+        <button
+          type="button"
+          class="ui-button ui-button--text ui-button--icon"
+          (click)="closeDialog()"
+          aria-label="Cerrar cobro"
+        >
+          <app-icon class="app-icon" aria-hidden="true" name="close" />
+        </button>
+      </header>
+      <form (submit)="submitSale(); $event.preventDefault()">
+        <div class="ui-modal__body payment-body">
+          <fieldset class="tender-list">
+            <legend>Medios de pago</legend>
+            @for (tender of paymentForm.payments; track $index) {
+              <div class="tender-row">
+                <label class="ui-field"
+                  >Medio<select
+                    [formField]="tender.payment_method_id"
+                    [attr.aria-label]="'Medio de pago ' + ($index + 1)"
+                  >
+                    @for (method of setup()?.payment_methods || []; track method.id) {
+                      <option [value]="method.id">{{ method.name }}</option>
+                    }
+                  </select></label
+                >
+                <label class="ui-field"
+                  >Aplicado<input
+                    type="number"
+                    step="0.01"
+                    [formField]="tender.amount"
+                    [attr.aria-label]="'Importe aplicado ' + ($index + 1)"
+                /></label>
+                <label class="ui-field"
+                  >Recibido<input
+                    type="number"
+                    step="0.01"
+                    [value]="paymentModel().payments[$index].received_amount"
+                    (input)="updateReceived($index, $event)"
+                    [attr.aria-label]="'Valor recibido ' + ($index + 1)"
+                /></label>
+                @if (paymentRequiresReference(paymentModel().payments[$index].payment_method_id)) {
+                  <label class="ui-field"
+                    >Referencia<input
+                      [formField]="tender.reference"
+                      [attr.aria-label]="'Referencia ' + ($index + 1)"
+                  /></label>
+                }
+                <button
+                  type="button"
+                  class="ui-button ui-button--text ui-button--icon"
+                  (click)="removePayment($index)"
+                  [disabled]="paymentModel().payments.length === 1"
+                  aria-label="Quitar medio de pago"
+                >
+                  <app-icon class="app-icon" aria-hidden="true" name="remove_circle" />
+                </button>
+              </div>
+            }
+            @if (availablePaymentMethod()) {
+              <button
+                type="button"
+                class="ui-button ui-button--secondary ui-button--sm tender-add"
+                (click)="addPayment()"
+                [disabled]="!canAddPayment()"
+              >
+                <app-icon class="app-icon" aria-hidden="true" name="add" />Otro medio
+              </button>
+            }
+          </fieldset>
+          @if (selectedCustomer()) {
+            <section
+              class="credit-section customer-credit-section"
+              aria-labelledby="customer-credit-title"
+            >
+              <div class="credit-heading">
+                <div>
+                  <h3 id="customer-credit-title">Saldo a favor</h3>
+                  @if (creditsLoading()) {
+                    <p>Consultando saldo disponible…</p>
+                  } @else {
+                    <p>
+                      {{ customerCreditTotal() | currency: 'USD' : 'symbol' : '1.2-2' }} disponible
+                      para este cliente.
+                    </p>
+                  }
+                </div>
+                <label class="credit-toggle">
+                  <input
+                    type="checkbox"
+                    [checked]="advanceAmount() > 0"
+                    [disabled]="creditsLoading() || customerCreditTotal() <= 0"
+                    (change)="toggleCustomerCredit($event)"
+                  />
+                  <span>Usar</span>
+                </label>
+              </div>
+              @if (advanceAmount() > 0) {
+                <p class="credit-amount-note">
+                  Se aplicarán {{ advanceAmount() | currency: 'USD' : 'symbol' : '1.2-2' }} a esta
+                  venta.
+                </p>
+              }
+            </section>
+          }
+          @if (cashExcess() > 0 && selectedCustomer()) {
+            <section
+              class="credit-section customer-credit-section"
+              aria-labelledby="new-credit-title"
+            >
+              <div class="credit-heading">
+                <div>
+                  <h3 id="new-credit-title">Diferencia recibida</h3>
+                  <p>Elige si se entrega como cambio o se conserva para una compra futura.</p>
+                </div>
+                <label class="credit-toggle">
+                  <input
+                    type="checkbox"
+                    [checked]="keepExcessAsAdvance()"
+                    (change)="toggleKeepExcess($event)"
+                  />
+                  <span>Guardar saldo</span>
+                </label>
+              </div>
+            </section>
+          }
+          @if (canUseCredit()) {
+            <section class="credit-section" aria-labelledby="credit-title">
+              <div class="credit-heading">
+                <div>
+                  <h3 id="credit-title">Venta a crédito</h3>
+                  <p>Actívala únicamente para financiar el saldo de esta venta.</p>
+                </div>
+                <label class="credit-toggle">
+                  <input
+                    type="checkbox"
+                    [checked]="creditEnabled()"
+                    (change)="toggleCredit($event)"
+                  />
+                  <span>Activar</span>
+                </label>
+              </div>
+              @if (creditEnabled()) {
+                <label class="ui-field"
+                  >Importe a crédito<input
+                    type="number"
+                    step="0.01"
+                    [formField]="paymentForm.credit_amount"
+                /></label>
+                <label class="ui-field"
+                  >Plazo<select [formField]="paymentForm.payment_term_id">
+                    <option value="">Selecciona un plazo</option>
+                    @for (term of setup()?.payment_terms || []; track term.id) {
+                      <option [value]="term.id">{{ term.name }} · {{ term.days }} días</option>
+                    }
+                  </select></label
+                >
+              }
+            </section>
+          }
+          <aside class="payment-reconcile" aria-label="Conciliación del cobro">
+            <div>
+              <span>Total</span
+              ><strong>{{ total() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+            </div>
+            <div>
+              <span>Cobrado</span
+              ><strong>{{ paidAmount() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+            </div>
+            <div>
+              <span>Crédito</span
+              ><strong>{{
+                paymentModel().credit_amount | currency: 'USD' : 'symbol' : '1.2-2'
+              }}</strong>
+            </div>
+            @if (advanceAmount() > 0) {
+              <div>
+                <span>Saldo a favor usado</span>
+                <strong>{{ advanceAmount() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+              </div>
+            }
+            <div class="pending" [class.balanced]="pendingAmount() === 0">
+              <span>Pendiente</span
+              ><strong>{{ pendingAmount() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+            </div>
+            @if (overappliedAmount() > 0) {
+              <div class="overapplied">
+                <span>Exceso aplicado</span
+                ><strong>{{ overappliedAmount() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+              </div>
+            }
+            @if (cashChange() > 0) {
+              <div class="change">
+                <span>Cambio</span
+                ><strong>{{ cashChange() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+              </div>
+            }
+            @if (generatedAdvance() > 0) {
+              <div class="change">
+                <span>Nuevo saldo a favor</span>
+                <strong>{{ generatedAdvance() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+              </div>
+            }
+          </aside>
+          @if (error()) {
+            <p class="ui-alert ui-alert--error" role="alert">{{ error() }}</p>
+          }
+        </div>
+        <footer class="ui-modal__footer">
+          <button type="button" class="ui-button ui-button--secondary" (click)="closeDialog()">
+            Volver</button
+          ><button
+            type="submit"
+            class="ui-button ui-button--primary ui-button--lg"
+            [disabled]="paymentForm().invalid() || !paymentReady() || isSubmitting()"
+          >
+            {{ isSubmitting() ? 'Registrando…' : 'Confirmar venta' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (dialog() === 'movement') {
+  <div class="ui-modal-backdrop">
+    <section
+      class="ui-modal pos-modal"
+      appFocusTrap
+      (focusTrapEscape)="closeDialog()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="movement-title"
+    >
+      <header class="ui-modal__header">
+        <div>
+          <h2 id="movement-title">Movimiento manual</h2>
+          <p>Todo ingreso o salida exige un motivo auditable.</p>
+        </div>
+        <button
+          type="button"
+          class="ui-button ui-button--text ui-button--icon"
+          (click)="closeDialog()"
+          aria-label="Cerrar"
+        >
+          <app-icon class="app-icon" aria-hidden="true" name="close" />
+        </button>
+      </header>
+      <form (submit)="submitMovement(); $event.preventDefault()">
+        <div class="ui-modal__body form-stack">
+          <label class="ui-field"
+            >Tipo<select [formField]="movementForm.type">
+              <option value="cash_in">Ingreso de efectivo</option>
+              <option value="cash_out">Salida de efectivo</option>
+              <option value="withdrawal">Retiro</option>
+              <option value="deposit">Depósito</option>
+            </select></label
+          ><label class="ui-field"
+            >Importe<input type="number" step="0.01" [formField]="movementForm.amount" /></label
+          ><label class="ui-field"
+            >Motivo<textarea rows="3" [formField]="movementForm.reason"></textarea></label
+          ><label class="ui-field"
+            >Referencia opcional<input [formField]="movementForm.reference"
+          /></label>
+        </div>
+        <footer class="ui-modal__footer">
+          <button type="button" class="ui-button ui-button--secondary" (click)="closeDialog()">
+            Cancelar</button
+          ><button
+            type="submit"
+            class="ui-button ui-button--primary"
+            [disabled]="movementForm().invalid() || isSubmitting()"
+            [attr.aria-busy]="isSubmitting()"
+          >
+            {{ isSubmitting() ? 'Registrando…' : 'Registrar' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (dialog() === 'closing') {
+  <div class="ui-modal-backdrop">
+    <section
+      class="ui-modal pos-modal"
+      appFocusTrap
+      (focusTrapEscape)="closeDialog()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="closing-title"
+    >
+      <header class="ui-modal__header">
+        <div>
+          <h2 id="closing-title">Cerrar turno</h2>
+          <p>Cuenta el efectivo físicamente antes de continuar.</p>
+        </div>
+        @if (!closeReport()) {
+          <button
+            type="button"
+            class="ui-button ui-button--text ui-button--icon"
+            (click)="closeDialog()"
+            aria-label="Cerrar"
+          >
+            <app-icon class="app-icon" aria-hidden="true" name="close" />
+          </button>
+        }
+      </header>
+      @if (closeReport(); as report) {
+        <div class="ui-modal__body close-summary">
+          <div>
+            <span>Ventas ({{ report.sales_count }})</span
+            ><strong>{{ report.sales_total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+          </div>
+          <div>
+            <span>Ticket promedio</span
+            ><strong>{{ report.average_ticket | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+          </div>
+          <div>
+            <span>Cobrado</span
+            ><strong>{{ report.collected_total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+          </div>
+          <div>
+            <span>Crédito</span
+            ><strong>{{ report.credit_total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+          </div>
+          <div>
+            <span>Efectivo esperado</span
+            ><strong>{{ report.expected_cash | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+          </div>
+          <div [class.difference-alert]="report.session.difference !== '0.00'">
+            <span>Diferencia</span
+            ><strong>{{ report.session.difference | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+          </div>
+          <section class="method-summary">
+            <h3>Por medio de pago</h3>
+            @for (method of report.payments_by_method | keyvalue; track method.key) {
+              <p>
+                <span>{{ method.key }}</span
+                ><strong>{{ method.value | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+              </p>
+            }
+          </section>
+        </div>
+        <footer class="ui-modal__footer">
+          <button
+            type="button"
+            class="ui-button ui-button--primary"
+            (click)="
+              dialog.set('opening');
+              closeReport.set(null);
+              openingModel.set({ cash_register_id: '', opening_amount: 0, notes: '' })
+            "
+          >
+            Abrir otro turno
+          </button>
+        </footer>
+      } @else if (session()?.status === 'closing') {
+        <div class="ui-modal__body approval-pending">
+          <app-icon class="app-icon" aria-hidden="true" name="approval" />
+          <h3>Esperando aprobación</h3>
+          <p>
+            La diferencia de
+            {{ session()?.difference | currency: 'USD' : 'symbol' : '1.2-2' }} supera la tolerancia
+            de esta caja. Un supervisor debe aprobarla desde Cajas y turnos.
+          </p>
+        </div>
+        <footer class="ui-modal__footer">
+          <button type="button" class="ui-button ui-button--primary" (click)="closeDialog()">
+            Entendido
+          </button>
+        </footer>
+      } @else {
+        <form (submit)="submitClosing(); $event.preventDefault()">
+          <div class="ui-modal__body form-stack">
+            @if (denominationCounts().length > 0) {
+              <fieldset class="denomination-count">
+                <legend>Conteo por denominación</legend>
+                @for (row of denominationCounts(); track row.denomination; let index = $index) {
+                  <label
+                    ><span>{{ row.denomination | currency: 'USD' : 'symbol' : '1.2-2' }}</span
+                    ><input
+                      type="number"
+                      min="0"
+                      step="1"
+                      [value]="row.quantity"
+                      [attr.aria-label]="'Cantidad de ' + row.denomination"
+                      (input)="updateDenomination(index, $event)"
+                    /><strong>{{
+                      row.denomination * row.quantity | currency: 'USD' : 'symbol' : '1.2-2'
+                    }}</strong></label
+                  >
+                }
+                <p>
+                  Total contado
+                  <strong>{{ denominationTotal() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+                </p>
+              </fieldset>
+            }
+            <label class="ui-field"
+              >Efectivo contado<input
+                type="number"
+                step="0.01"
+                [formField]="closingForm.counted_cash"
+            /></label>
+            @if (session()?.expected_cash) {
+              <p class="expected-cash">
+                Esperado según movimientos:
+                <strong>{{
+                  session()?.expected_cash | currency: 'USD' : 'symbol' : '1.2-2'
+                }}</strong>
+              </p>
+            }
+            <label class="ui-field"
+              >Motivo de diferencia<input
+                [formField]="closingForm.difference_reason"
+                placeholder="Obligatorio si el conteo no coincide" /></label
+            ><label class="ui-field"
+              >Observaciones<textarea rows="3" [formField]="closingForm.notes"></textarea>
+            </label>
+            <div class="ui-alert ui-alert--warning">
+              Después del cierre no se podrán agregar ventas ni movimientos a este turno.
+            </div>
+          </div>
+          <footer class="ui-modal__footer">
+            <button type="button" class="ui-button ui-button--secondary" (click)="closeDialog()">
+              Cancelar</button
+            ><button
+              type="submit"
+              class="ui-button ui-button--danger"
+              [disabled]="closingForm().invalid() || isSubmitting()"
+            >
+              {{ isSubmitting() ? 'Cerrando…' : 'Cerrar turno' }}
+            </button>
+          </footer>
+        </form>
+      }
+    </section>
+  </div>
+}
+
+@if (dialog() === 'suspended') {
+  <div class="ui-modal-backdrop">
+    <section
+      class="ui-modal pos-modal"
+      appFocusTrap
+      (focusTrapEscape)="closeDialog()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="suspended-title"
+    >
+      <header class="ui-modal__header">
+        <div>
+          <h2 id="suspended-title">Ventas suspendidas</h2>
+          <p>Guardadas sin movimientos de caja ni inventario.</p>
+        </div>
+        <button
+          type="button"
+          class="ui-button ui-button--text ui-button--icon"
+          (click)="closeDialog()"
+          aria-label="Cerrar"
+        >
+          <app-icon class="app-icon" aria-hidden="true" name="close" />
+        </button>
+      </header>
+      <div class="ui-modal__body suspended-list">
+        @for (sale of suspendedSales(); track sale.id) {
+          <article>
+            <div>
+              <strong>{{ sale.partner?.name || 'Consumidor final' }}</strong
+              ><span
+                >{{ sale.items.length }} líneas ·
+                {{ sale.total | currency: 'USD' : 'symbol' : '1.2-2' }}</span
+              >
+            </div>
+            <button
+              type="button"
+              class="ui-button ui-button--secondary"
+              (click)="resumeSale(sale)"
+              [disabled]="isSubmitting()"
+              [attr.aria-busy]="isSubmitting()"
+            >
+              {{ isSubmitting() ? 'Recuperando…' : 'Recuperar' }}
+            </button>
+          </article>
+        } @empty {
+          <div class="modal-empty">
+            <app-icon class="app-icon" aria-hidden="true" name="task_alt" />
+            <p class="ui-empty-copy"><app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="pause_circle" />No hay ventas suspendidas.</p>
+          </div>
+        }
+      </div>
+    </section>
+  </div>
+}
+
+@if (dialog() === 'customer') {
+  <div class="ui-modal-backdrop">
+    <section
+      class="ui-modal pos-modal"
+      appFocusTrap
+      (focusTrapEscape)="closeDialog()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="customer-title"
+    >
+      <header class="ui-modal__header">
+        <div>
+          <h2 id="customer-title">Crear cliente</h2>
+          <p>Datos mínimos para continuar la venta.</p>
+        </div>
+        <button
+          type="button"
+          class="ui-button ui-button--text ui-button--icon"
+          (click)="closeDialog()"
+          aria-label="Cerrar"
+        >
+          <app-icon class="app-icon" aria-hidden="true" name="close" />
+        </button>
+      </header>
+      <form (submit)="submitCustomer(); $event.preventDefault()">
+        <div class="ui-modal__body customer-form">
+          <label class="ui-field"
+            >Identificación<input
+              [formField]="customerForm.identification"
+              autocomplete="off" /></label
+          ><label class="ui-field"
+            >Nombre<input [formField]="customerForm.name" autocomplete="name" /></label
+          ><label class="ui-field"
+            >Correo<input
+              type="email"
+              [formField]="customerForm.email"
+              autocomplete="email" /></label
+          ><label class="ui-field"
+            >Teléfono<input type="tel" [formField]="customerForm.phone" autocomplete="tel" /></label
+          ><label class="ui-field customer-address"
+            >Dirección<textarea
+              rows="2"
+              [formField]="customerForm.address"
+              autocomplete="street-address"
+            ></textarea>
+          </label>
+        </div>
+        <footer class="ui-modal__footer">
+          <button type="button" class="ui-button ui-button--secondary" (click)="closeDialog()">
+            Cancelar</button
+          ><button
+            type="submit"
+            class="ui-button ui-button--primary"
+            [disabled]="customerForm().invalid() || isSubmitting()"
+            [attr.aria-busy]="isSubmitting()"
+          >
+            {{ isSubmitting() ? 'Creando…' : 'Crear y seleccionar' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (dialog() === 'refund') {
+  <div class="ui-modal-backdrop">
+    <section
+      class="ui-modal pos-modal refund-modal"
+      appFocusTrap
+      (focusTrapEscape)="closeDialog()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="refund-title"
+    >
+      <header class="ui-modal__header">
+        <div>
+          <h2 id="refund-title">Devolución parcial</h2>
+          <p>Registra los artículos recibidos y el medio usado para reembolsar.</p>
+        </div>
+        <button
+          type="button"
+          class="ui-button ui-button--text ui-button--icon"
+          (click)="closeDialog()"
+          aria-label="Cerrar"
+        >
+          <app-icon class="app-icon" aria-hidden="true" name="close" />
+        </button>
+      </header>
+
+      <div class="ui-modal__body refund-body">
+        @if (refundConfirmation(); as confirmation) {
+          <div class="refund-confirmation" role="status">
+            <app-icon class="app-icon" aria-hidden="true" name="task_alt" />
+            <div>
+              <strong>Devolución registrada</strong>
+              <p>{{ confirmation }}</p>
+            </div>
+          </div>
+          <div class="refund-fiscal-warning" role="note">
+            <app-icon class="app-icon" aria-hidden="true" name="warning" />
+            <p>
+              Este movimiento operativo no reemplaza la nota de crédito electrónica. Emítela en el
+              proceso fiscal correspondiente.
+            </p>
+          </div>
+        } @else if (refundSale(); as sale) {
+          <button type="button" class="refund-back" (click)="refundSale.set(null)">
+            ← Volver a ventas
+          </button>
+          <div class="refund-sale-heading">
+            <div>
+              <span>Comprobante</span><strong>{{ sale.number }}</strong>
+            </div>
+            <div>
+              <span>Total original</span><strong>{{ sale.total | currency: 'USD' }}</strong>
+            </div>
+          </div>
+          <div class="refund-lines">
+            @for (row of refundForm.items; track $index) {
+              <div class="refund-line">
+                <div>
+                  <strong>{{ sale.items[$index].description }}</strong>
+                  <span
+                    >Disponible:
+                    {{
+                      sale.items[$index].refundable_quantity ?? sale.items[$index].quantity
+                    }}</span
+                  >
+                </div>
+                <label class="ui-field"
+                  >Cantidad
+                  <input type="number" step="0.000001" [formField]="row.quantity" />
+                </label>
+              </div>
+            }
+          </div>
+          <div class="refund-fields">
+            <label class="ui-field"
+              >Medio de reembolso
+              <select [formField]="refundForm.payment_method_id">
+                @for (method of setup()?.payment_methods ?? []; track method.id) {
+                  <option [value]="method.id">{{ method.name }}</option>
+                }
+              </select>
+            </label>
+            <label class="ui-field">Referencia<input [formField]="refundForm.reference" /></label>
+            <label class="ui-field refund-reason"
+              >Motivo<textarea rows="2" [formField]="refundForm.reason"></textarea>
+            </label>
+            <label class="restock-toggle"
+              ><input type="checkbox" [formField]="refundForm.restock" /><span
+                >Reintegrar existencias al inventario</span
+              ></label
+            >
+          </div>
+          <div class="refund-estimate">
+            <span>Reembolso estimado</span><strong>{{ estimatedRefund() | currency: 'USD' }}</strong
+            ><small>El servidor recalculará impuestos y redondeos exactos.</small>
+          </div>
+        } @else {
+          <div class="refund-sales">
+            @for (sale of refundableSales(); track sale.id) {
+              <button type="button" class="refund-sale" (click)="selectRefundSale(sale)">
+                <span
+                  ><strong>{{ sale.number }}</strong
+                  ><small>{{ sale.partner?.name ?? 'Consumidor final' }}</small></span
+                >
+                <span
+                  ><strong>{{ sale.total | currency: 'USD' }}</strong
+                  ><small>{{ sale.issue_date | date: 'shortDate' }}</small></span
+                >
+              </button>
+            } @empty {
+              <div class="empty-state">
+                <app-icon class="app-icon" aria-hidden="true" name="assignment_return" />
+                <p class="ui-empty-copy"><app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="assignment_return" />No hay ventas disponibles para devolución en esta caja.</p>
+              </div>
+            }
+          </div>
+        }
+      </div>
+      <footer class="ui-modal__footer">
+        <button type="button" class="ui-button ui-button--secondary" (click)="closeDialog()">
+          Cerrar
+        </button>
+        @if (refundSale()) {
+          <button
+            type="button"
+            class="ui-button ui-button--primary"
+            (click)="submitRefund()"
+            [disabled]="refundForm().invalid() || estimatedRefund() <= 0 || isSubmitting()"
+            [attr.aria-busy]="isSubmitting()"
+          >
+            {{ isSubmitting() ? 'Registrando…' : 'Registrar devolución' }}
+          </button>
+        }
+      </footer>
+    </section>
+  </div>
+}

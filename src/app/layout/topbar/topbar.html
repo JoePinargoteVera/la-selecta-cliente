@@ -1,0 +1,47 @@
+<header class="selecta-topbar">
+  <div class="topbar-context">
+    <button type="button" class="app-menu-button" (click)="navigationShell.toggleMobileSidebar()" [attr.aria-expanded]="navigationShell.mobileSidebarOpen()" aria-controls="mobile-sidebar" aria-label="Abrir menú principal"><app-icon name="menu" /></button>
+    <a routerLink="/dashboard" class="topbar-brand">La Selecta</a><span class="topbar-divider" aria-hidden="true"></span>
+    <span class="topbar-section">{{ sectionLabel() }}</span>
+  </div>
+  <div class="topbar-actions">
+    @if (currentUser(); as user) { <a routerLink="/profile" class="topbar-user"><span class="topbar-avatar">{{ user.name.charAt(0) }}</span><span>{{ user.name }}</span></a> }
+    <button type="button" (click)="notificationsOpen.set(!notificationsOpen())" [attr.aria-expanded]="notificationsOpen()" aria-controls="business-notification-panel" [attr.aria-label]="'Notificaciones, ' + unreadNotifications() + ' sin leer'" class="topbar-notification-button topbar-icon"><app-icon name="notifications" />@if (unreadNotifications() > 0) { <span class="topbar-notification-count">{{ unreadNotifications() }}</span> }</button>
+    <button type="button" class="topbar-icon" (click)="cycleTheme()" [attr.aria-label]="'Cambiar tema: ' + themeModeLabel()"><app-icon [name]="themeIcon()" /></button>
+    <button type="button" class="topbar-icon" aria-label="Cerrar sesión" (click)="logout()"><app-icon name="logout" /></button>
+  </div>
+</header>
+
+@if (notificationsOpen()) {
+  <section id="business-notification-panel" class="topbar-notifications" aria-label="Notificaciones de la empresa">
+    <h2>Notificaciones</h2>
+    <div class="topbar-notifications__list">
+      @for (item of notifications(); track item.id) {
+        <article [class.is-unread]="!item.read_at"><div><strong>{{ item.title }}</strong><time [attr.datetime]="item.created_at">{{ item.created_at | date:'dd/MM/yyyy HH:mm' }}</time></div><p>{{ item.body }}</p>
+          @if (!item.read_at) { <button type="button" (click)="markNotificationRead(item)">Marcar como leída</button> }
+        </article>
+      } @empty { <p class="topbar-notifications__empty">No hay notificaciones.</p> }
+    </div>
+    <a routerLink="/notifications" class="topbar-notifications__all" (click)="notificationsOpen.set(false)">Ver todas las notificaciones</a>
+  </section>
+}
+
+@if (logoutConfirmationOpen()) {
+  <div class="ui-modal-backdrop">
+    <section class="ui-modal topbar-logout-dialog" appFocusTrap (focusTrapEscape)="cancelLogout()" role="dialog" aria-modal="true" aria-labelledby="logout-confirmation-title">
+      <header class="ui-modal__header">
+        <div>
+          <h2 id="logout-confirmation-title">¿Cerrar sesión?</h2>
+          <p>Terminarás tu sesión actual en este dispositivo.</p>
+        </div>
+      </header>
+      <footer class="ui-modal__footer">
+        <button type="button" class="ui-button ui-button--secondary" (click)="cancelLogout()" [disabled]="isLoggingOut()">Cancelar</button>
+        <button type="button" class="ui-button ui-button--danger" (click)="confirmLogout()" [disabled]="isLoggingOut()" [attr.aria-busy]="isLoggingOut()">
+          @if (isLoggingOut()) { <app-icon class="app-icon ui-button__spinner" aria-hidden="true" name="progress_activity" /> Cerrando sesión… }
+          @else { Cerrar sesión }
+        </button>
+      </footer>
+    </section>
+  </div>
+}

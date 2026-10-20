@@ -1,0 +1,363 @@
+<main class="cash-page" aria-labelledby="cash-title">
+  <div class="cash-shell">
+    <header class="cash-heading">
+      <div>
+        <h1 id="cash-title">Cajas y turnos</h1>
+        <p>Supervisa aperturas, cobros, diferencias y configuración de cada terminal.</p>
+      </div>
+      @if (canManage()) {
+        <button type="button" class="ui-button ui-button--primary" (click)="openCreate()">
+          <app-icon class="app-icon" aria-hidden="true" name="add" />Nueva caja
+        </button>
+      }
+    </header>
+
+    @if (error()) {
+      <div class="ui-alert ui-alert--error" role="alert">
+        <span>{{ error() }}</span
+        ><button type="button" class="ui-button ui-button--text" (click)="error.set(null)">
+          Cerrar
+        </button>
+      </div>
+    }
+
+    <form class="cash-filters" (appAutoFilter)="applyFilters()" (submit)="applyFilters(); $event.preventDefault()">
+      <label class="ui-field"
+        >Caja<select [formField]="filterForm.cash_register_id">
+          <option value="">Todas</option>
+          @for (register of registers(); track register.id) {
+            <option [value]="register.id">{{ register.name }}</option>
+          }
+        </select></label
+      >
+      <label class="ui-field"
+        >Cajero<select [formField]="filterForm.user_id">
+          <option value="">Todos</option>
+          @for (cashier of dashboard()?.cashiers || []; track cashier.id) {
+            <option [value]="cashier.id">{{ cashier.name }}</option>
+          }
+        </select></label
+      >
+      <label class="ui-field"
+        >Estado<select [formField]="filterForm.status">
+          <option value="">Todos</option>
+          <option value="open">Abierto</option>
+          <option value="closing">Por aprobar</option>
+          <option value="closed">Cerrado</option>
+        </select></label
+      >
+      <label class="ui-field">Desde<input type="date" [formField]="filterForm.from" /></label>
+      <label class="ui-field">Hasta<input type="date" [formField]="filterForm.to" /></label>
+    </form>
+
+    @if (dashboard(); as report) {
+      <section class="cash-totals" aria-label="Resumen de turnos">
+        <article>
+          <span>Vendido</span
+          ><strong>{{ report.totals.sales | currency: 'USD' : 'symbol' : '1.2-2' }}</strong
+          ><small>{{ report.totals.sessions }} turnos</small>
+        </article>
+        <article>
+          <span>Cobrado</span
+          ><strong>{{ report.totals.collected | currency: 'USD' : 'symbol' : '1.2-2' }}</strong
+          ><small>Crédito {{ report.totals.credit | currency: 'USD' : 'symbol' : '1.2-2' }}</small>
+        </article>
+        <article>
+          <span>Diferencia neta</span
+          ><strong>{{ report.totals.differences | currency: 'USD' : 'symbol' : '1.2-2' }}</strong
+          ><small>{{ report.totals.pending_approval }} por aprobar</small>
+        </article>
+      </section>
+
+      <section class="turns-panel" aria-labelledby="turns-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="turns-title">Turnos operativos</h2>
+            <p>Resultados por caja y cajero para el período seleccionado.</p>
+          </div>
+          <span>{{ report.rows.length }} resultados</span>
+        </div>
+        <div class="ui-table-region" tabindex="0" aria-label="Reporte de turnos">
+          <table appPaginateTable class="ui-table">
+            <thead>
+              <tr>
+                <th>Caja / cajero</th>
+                <th>Apertura</th>
+                <th>Estado</th>
+                <th class="numeric">Ventas</th>
+                <th class="numeric">Cobrado</th>
+                <th class="numeric">Efectivo</th>
+                <th class="numeric">Diferencia</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of report.rows; track row.session.id) {
+                <tr>
+                  <td data-label="Caja / cajero">
+                    <strong>{{ row.session.register.name }}</strong
+                    ><small>{{ row.session.cashier?.name || 'Cajero' }}</small>
+                  </td>
+                  <td data-label="Apertura">{{ row.session.opened_at | date: 'dd MMM yyyy, HH:mm' }}</td>
+                  <td data-label="Estado">
+                    <span class="turn-status" [attr.data-status]="row.session.status">{{
+                      row.session.status === 'open'
+                        ? 'Abierto'
+                        : row.session.status === 'closing'
+                          ? 'Por aprobar'
+                          : 'Cerrado'
+                    }}</span>
+                  </td>
+                  <td data-label="Ventas" class="numeric">
+                    {{ row.sales_total | currency: 'USD' : 'symbol' : '1.2-2' }}
+                  </td>
+                  <td data-label="Cobrado" class="numeric">
+                    {{ row.collected_total | currency: 'USD' : 'symbol' : '1.2-2' }}
+                  </td>
+                  <td data-label="Efectivo" class="numeric">
+                    {{ row.expected_cash | currency: 'USD' : 'symbol' : '1.2-2' }}
+                  </td>
+                  <td data-label="Diferencia" class="numeric">
+                    {{
+                      row.session.difference == null
+                        ? '—'
+                        : (row.session.difference | currency: 'USD' : 'symbol' : '1.2-2')
+                    }}
+                  </td>
+                  <td data-label="Acción">
+                    <div class="turn-actions">
+                      <button type="button" class="ui-button ui-button--text ui-button--sm" (click)="selectedTurn.set(row)">Ver detalle</button>
+                    @if (row.session.status === 'closing' && canApprove()) {
+                      <button
+                        type="button"
+                        class="ui-button ui-button--secondary ui-button--sm"
+                        (click)="approve(row.session)"
+                      >
+                        Aprobar cierre
+                      </button>
+                    }
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="8">
+                    <div class="empty-turns">
+                      <app-icon class="app-icon" aria-hidden="true" name="event_busy" />
+                      <p>No hay turnos con estos filtros.</p>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    <section class="registers-panel" aria-labelledby="registers-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="registers-title">Terminales configuradas</h2>
+          <p>Bodega, punto de emisión y reglas operativas persistidas.</p>
+        </div>
+      </div>
+      <div class="register-grid">
+        @for (register of registers(); track register.id) {
+          <article>
+            <div class="register-title">
+              <app-icon class="app-icon" aria-hidden="true" name="point_of_sale" />
+              <div>
+                <h3>{{ register.name }}</h3>
+                <p>{{ register.code }} · {{ register.active ? 'Activa' : 'Inactiva' }}</p>
+              </div>
+            </div>
+            <dl>
+              <div>
+                <dt>Bodega</dt>
+                <dd>{{ register.warehouse?.name || 'Sin bodega' }}</dd>
+              </div>
+              <div>
+                <dt>Emisión</dt>
+                <dd>{{ register.establishment || '—' }}-{{ register.emission_point || '—' }}</dd>
+              </div>
+              <div>
+                <dt>Tolerancia</dt>
+                <dd>
+                  {{
+                    register.settings?.difference_tolerance || 0
+                      | currency: 'USD' : 'symbol' : '1.2-2'
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt>Ticket</dt>
+                <dd>{{ register.settings?.receipt_width_mm || 80 }} mm</dd>
+              </div>
+            </dl>
+            <div class="register-actions">
+              <button type="button" class="ui-button ui-button--text" (click)="showRegisterTurns(register)">Ver turnos</button>
+              @if (canManage()) {
+                <button type="button" class="ui-button ui-button--secondary" (click)="openEdit(register)">Configurar</button>
+                <button type="button" class="ui-button ui-button--text register-delete" (click)="deleteRegister(register)" [disabled]="isLoading()" [attr.aria-busy]="isLoading()">{{ isLoading() ? 'Eliminando…' : 'Eliminar' }}</button>
+              }
+            </div>
+          </article>
+        } @empty {
+          <div class="empty-registers ui-empty-copy"><app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="point_of_sale" /><p>No hay cajas configuradas.</p></div>
+        }
+      </div>
+    </section>
+  </div>
+</main>
+
+@if (selectedTurn(); as turn) {
+  <div class="ui-modal-backdrop">
+    <section class="ui-modal turn-detail" appFocusTrap (focusTrapEscape)="selectedTurn.set(null)" role="dialog" aria-modal="true" aria-labelledby="turn-detail-title">
+      <header class="ui-modal__header">
+        <div><h2 id="turn-detail-title">Turno de {{ turn.session.register.name }}</h2><p>{{ turn.session.cashier?.name || 'Cajero sin identificar' }} · {{ turn.session.opened_at | date: 'dd MMM yyyy, HH:mm' }}</p></div>
+        <button type="button" class="ui-button ui-button--text ui-button--icon" (click)="selectedTurn.set(null)" aria-label="Cerrar detalle"><app-icon class="app-icon" aria-hidden="true" name="close" /></button>
+      </header>
+      <div class="ui-modal__body turn-detail__body">
+        <section aria-labelledby="turn-people-title">
+          <h3 id="turn-people-title">Responsables y horario</h3>
+          <dl class="turn-detail__facts">
+            <div><dt>Cajero</dt><dd>{{ turn.session.cashier?.name || 'Sin identificar' }}</dd></div>
+            <div><dt>Abrió</dt><dd>{{ turn.session.opener?.name || turn.session.cashier?.name || 'Sin identificar' }}</dd></div>
+            <div><dt>Apertura</dt><dd>{{ turn.session.opened_at | date: 'dd MMM yyyy, HH:mm' }}</dd></div>
+            @if (turn.session.closing_started_at) { <div><dt>Solicitó cierre</dt><dd>{{ turn.session.closing_requester?.name || turn.session.cashier?.name || 'Sin identificar' }} · {{ turn.session.closing_started_at | date: 'dd MMM yyyy, HH:mm' }}</dd></div> }
+            @if (turn.session.closed_at) { <div><dt>Cerró</dt><dd>{{ turn.session.closer?.name || 'Sin identificar' }} · {{ turn.session.closed_at | date: 'dd MMM yyyy, HH:mm' }}</dd></div> }
+            @if (turn.session.approved_at) { <div><dt>Aprobó</dt><dd>{{ turn.session.approver?.name || 'Sin identificar' }} · {{ turn.session.approved_at | date: 'dd MMM yyyy, HH:mm' }}</dd></div> }
+          </dl>
+        </section>
+        <section aria-labelledby="turn-cash-title">
+          <h3 id="turn-cash-title">Arqueo de efectivo</h3>
+          <dl class="turn-detail__facts">
+            <div><dt>Fondo inicial</dt><dd>{{ turn.session.opening_amount | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+            @if (turn.session.expected_cash != null) { <div><dt>Efectivo esperado</dt><dd>{{ turn.session.expected_cash | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
+            @if (turn.session.counted_cash != null) { <div><dt>Efectivo contado</dt><dd>{{ turn.session.counted_cash | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
+            @if (turn.session.difference != null) { <div><dt>Diferencia</dt><dd>{{ turn.session.difference | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div> }
+          </dl>
+          @if (turn.session.status !== 'open') {
+            <h4>Monedas y billetes contados</h4>
+            @if (turn.session.count_breakdown?.length) {
+              <dl class="turn-detail__denominations">
+                @for (item of turn.session.count_breakdown; track item.denomination) {
+                  <div><dt>{{ item.denomination | currency: 'USD' : 'symbol' : '1.2-2' }} × {{ item.quantity }}</dt><dd>{{ item.denomination * item.quantity | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+                }
+              </dl>
+            } @else { <p class="turn-detail__muted">No se registró un desglose de denominaciones.</p> }
+          }
+        </section>
+        <section aria-labelledby="turn-notes-title">
+          <h3 id="turn-notes-title">Notas e incidencias</h3>
+          <dl class="turn-detail__notes">
+            <div><dt>Apertura</dt><dd>{{ turn.session.opening_notes || 'Sin observaciones' }}</dd></div>
+            @if (turn.session.status !== 'open') {
+              <div><dt>Cierre</dt><dd>{{ turn.session.closing_notes || 'Sin observaciones' }}</dd></div>
+              <div><dt>Incidencia o motivo de diferencia</dt><dd>{{ turn.session.difference_reason || 'No se registró una incidencia' }}</dd></div>
+            }
+          </dl>
+        </section>
+      </div>
+      <footer class="ui-modal__footer"><button type="button" class="ui-button ui-button--secondary" (click)="selectedTurn.set(null)">Cerrar</button></footer>
+    </section>
+  </div>
+}
+
+@if (editorOpen()) {
+  <div class="ui-modal-backdrop">
+    <section
+      class="ui-modal"
+      appFocusTrap
+      (focusTrapEscape)="editorOpen.set(false)"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="register-editor-title"
+    >
+      <header class="ui-modal__header">
+        <div>
+          <h2 id="register-editor-title">{{ editingId() ? 'Configurar caja' : 'Nueva caja' }}</h2>
+          <p>Define su bodega, emisión, arqueo y formato de ticket.</p>
+        </div>
+        <button
+          type="button"
+          class="ui-button ui-button--text ui-button--icon"
+          (click)="editorOpen.set(false)"
+          aria-label="Cerrar"
+        >
+          <app-icon class="app-icon" aria-hidden="true" name="close" />
+        </button>
+      </header>
+      <form (submit)="saveRegister(); $event.preventDefault()">
+        <div class="ui-modal__body editor-grid">
+          <label class="ui-field">Nombre<input [formField]="registerForm.name" /></label
+          ><label class="ui-field"
+            >Código de terminal<input [value]="editingId() ? registerModel().code : ''" readonly [placeholder]="editingId() ? '' : 'Se asignará al guardar'" /><span class="ui-field__hint">{{ editingId() ? 'Código asignado a esta caja.' : 'Se genera automáticamente: CAJ-001, CAJ-002…' }}</span></label
+          ><label class="ui-field editor-wide"
+            >Bodega<select [formField]="registerForm.warehouse_id">
+              <option value="">Sin bodega</option>
+              @for (warehouse of warehouses(); track warehouse.id) {
+                <option [value]="warehouse.id" [disabled]="!warehouse.active">
+                  {{ warehouse.name }}
+                </option>
+              }
+            </select></label
+          ><label class="ui-field"
+            >Establecimiento<input
+              inputmode="numeric"
+              placeholder="001"
+              [formField]="registerForm.establishment" /></label
+          ><label class="ui-field"
+            >Punto de emisión<input
+              inputmode="numeric"
+              placeholder="001"
+              [formField]="registerForm.emission_point" /></label
+          ><label class="ui-field"
+            >Tolerancia de diferencia<input
+              type="number"
+              step="0.01"
+              [formField]="registerForm.difference_tolerance"
+            /><span class="ui-field__hint">Sobre este importe se exige aprobación.</span></label
+          ><label class="ui-field"
+            >Ancho de ticket<select [formField]="registerForm.receipt_width_mm">
+              <option value="58">58 mm</option>
+              <option value="80">80 mm</option>
+            </select></label
+          ><label class="ui-field editor-wide"
+            >Denominaciones<textarea
+              rows="3"
+              [formField]="registerForm.denominations"
+              placeholder="0.01, 0.05, 0.10, 1, 5, 10, 20"
+            ></textarea
+            ><span class="ui-field__hint"
+              >Valores separados por comas para el conteo del cierre.</span
+            ></label
+          ><label class="active-toggle editor-wide"
+            ><input
+              type="checkbox"
+              class="ui-switch-input"
+              [formField]="registerForm.active"
+            /><span>Caja activa</span></label
+          >
+        </div>
+        <footer class="ui-modal__footer">
+          <button
+            type="button"
+            class="ui-button ui-button--secondary"
+            (click)="editorOpen.set(false)"
+          >
+            Cancelar</button
+          ><button
+            type="submit"
+            class="ui-button ui-button--primary"
+            [disabled]="registerForm().invalid() || isLoading()"
+            [attr.aria-busy]="isLoading()"
+          >
+            {{ isLoading() ? 'Guardando…' : 'Guardar caja' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}

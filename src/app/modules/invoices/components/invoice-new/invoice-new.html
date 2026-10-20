@@ -1,0 +1,709 @@
+<main class="invoice-new-main adaptive-invoice-new-main">
+  <div class="field-stack field-stack--comfortable invoice-new-section adaptive-invoice-new-section">
+    <header
+      class="invoice-new-header adaptive-invoice-new-header"
+    >
+      <div class="invoice-new-row adaptive-invoice-new-section-2">
+        <div>
+          <h1 class="invoice-new-h1 adaptive-invoice-new-h1">
+            Nueva factura
+          </h1>
+          <p class="invoice-new-p adaptive-invoice-new-p">
+            Selecciona cliente y productos con buscadores rapidos para emitir correctamente al SRI.
+          </p>
+        </div>
+        <div class="header-actions">
+          <details class="shortcut-help">
+            <summary>Atajos de teclado</summary>
+            <div>
+              <kbd>Alt</kbd> + <kbd>C</kbd> Cliente · <kbd>Alt</kbd> + <kbd>P</kbd> Producto ·
+              <kbd>Ctrl</kbd> + <kbd>Enter</kbd> Guardar
+            </div>
+          </details>
+          <button type="button" (click)="goBack()" class="ui-button ui-button--secondary">
+            Volver
+          </button>
+        </div>
+      </div>
+    </header>
+
+    @if (draftRestored()) {
+      <div class="ui-alert ui-alert--info" role="status">
+        <app-icon class="app-icon" aria-hidden="true" name="restore" />
+        Recuperamos el borrador guardado en esta pestaña.
+      </div>
+    }
+
+    <form [formGroup]="invoiceForm" (ngSubmit)="onSubmit()" novalidate>
+      <div class="invoice-workspace-grid">
+        <div class="invoice-workspace-main">
+          <section class="invoice-card">
+            @if (isFinalConsumer()) {
+              <div
+                class="final-consumer-meter"
+                [class.final-consumer-meter--error]="finalConsumerLimitExceeded()"
+                role="status"
+              >
+                <div>
+                  <app-icon class="app-icon" aria-hidden="true" name="receipt_long" />
+                  <span
+                    ><strong>Consumidor final</strong
+                    ><small>Transacción al contado, sin cliente ni cartera</small></span
+                  >
+                </div>
+                <div class="final-consumer-meter__amount">
+                  <strong>{{ totals().total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+                  @if (finalConsumerLimitExceeded()) {
+                    <small
+                      >Supera el límite por
+                      {{ totals().total - 50 | currency: 'USD' : 'symbol' : '1.2-2' }}</small
+                    >
+                  } @else {
+                    <small
+                      >Disponible
+                      {{ finalConsumerRemaining() | currency: 'USD' : 'symbol' : '1.2-2' }}</small
+                    >
+                  }
+                </div>
+              </div>
+            }
+
+            <div class="invoice-buyer-grid">
+              <div class="invoice-field invoice-field--customer">
+                <label for="invoice-customer-search" class="invoice-field__label">
+                  Cliente o consumidor final
+                </label>
+
+                <div class="invoice-search">
+                  <input
+                    #customerSearchInput
+                    id="invoice-customer-search"
+                    type="text"
+                    [value]="customerSearch()"
+                    (input)="onCustomerSearchInput($event)"
+                    (focus)="showCustomerResults.set(true)"
+                    (keydown)="onCustomerSearchKeydown($event)"
+                    (blur)="onSearchBlur($event, 'customer')"
+                    class="invoice-control"
+                    placeholder="Cédula, RUC, nombre o escribe 999"
+                    autocomplete="off"
+                    aria-describedby="invoice-customer-help"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    [attr.aria-expanded]="showCustomerResults()"
+                    aria-controls="invoice-customer-results"
+                    [attr.aria-activedescendant]="
+                      activeCustomerIndex() >= 0
+                        ? 'invoice-customer-option-' + activeCustomerIndex()
+                        : null
+                    "
+                  />
+
+                  @if (showCustomerResults() && filteredCustomers().length > 0) {
+                    <div
+                      id="invoice-customer-results"
+                      role="listbox"
+                      (focusout)="onResultsFocusOut($event, 'customer')"
+                      class="invoice-search-results"
+                    >
+                      @for (customer of filteredCustomers(); track customer.id) {
+                        <button
+                          type="button"
+                          [id]="'invoice-customer-option-' + $index"
+                          role="option"
+                          [attr.aria-selected]="activeCustomerIndex() === $index"
+                          (focus)="activeCustomerIndex.set($index)"
+                          (click)="selectCustomer(customer)"
+                          class="invoice-search-option"
+                        >
+                          <p class="invoice-new-p-2">{{ customer.name }}</p>
+                          <p class="invoice-new-p-3">
+                            {{ customer.identification || 'Sin identificacion' }}
+                          </p>
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+                <div id="invoice-customer-help" class="invoice-field__feedback">
+                  @if (
+                    invoiceForm.controls.partner_id.invalid &&
+                    invoiceForm.controls.partner_id.touched
+                  ) {
+                    <p class="field-error" role="alert">
+                      Debes seleccionar un cliente para continuar.
+                    </p>
+                  } @else {
+                    <p class="field-help">Escribe 999 y se completará como 9999999999.</p>
+                  }
+                </div>
+              </div>
+
+              <div class="invoice-field invoice-field--currency">
+                <label for="invoice-currency" class="invoice-field__label">Moneda</label>
+                <select id="invoice-currency" formControlName="currency" class="invoice-control">
+                  <option value="USD">USD</option>
+                </select>
+                <div class="invoice-field__feedback" aria-hidden="true"></div>
+              </div>
+
+              <div class="invoice-field invoice-field--payment">
+                <label for="invoice-payment-method" class="invoice-field__label"
+                  >Forma de pago</label
+                >
+                <select
+                  id="invoice-payment-method"
+                  formControlName="payment_method_id"
+                  class="invoice-control"
+                >
+                  <option value="">Selecciona una forma</option>
+                  @for (method of activePaymentMethods(); track method.id) {
+                    <option [value]="method.id">{{ method.name }}</option>
+                  }
+                </select>
+                <div class="invoice-field__feedback">
+                  @if (
+                    invoiceForm.controls.payment_method_id.invalid &&
+                    invoiceForm.controls.payment_method_id.touched
+                  ) {
+                    <p class="field-error" role="alert">Selecciona una forma de pago.</p>
+                  }
+                </div>
+              </div>
+
+              <div class="invoice-field invoice-field--issue">
+                <span class="invoice-field__label">Emisión</span>
+                <label class="invoice-state-control">
+                  <input
+                    type="checkbox"
+                    formControlName="issue_now"
+                    [attr.title]="canIssueInvoice() ? null : 'No tienes permiso para emitir al SRI'"
+                  />
+                  <span class="invoice-state-control__track" aria-hidden="true"><span></span></span>
+                  <span class="invoice-state-control__body"><strong>Emitir al SRI</strong></span>
+                </label>
+                <div class="invoice-field__feedback" aria-hidden="true"></div>
+              </div>
+
+              @if (allowCreditSales() && !isFinalConsumer()) {
+                <label class="invoice-credit-toggle">
+                  <input type="checkbox" formControlName="is_credit_sale" class="ui-switch-input" />
+                  <span
+                    ><strong class="invoice-new-strong">Venta a crédito</strong
+                    ><small class="invoice-new-p-3"
+                      >Actívala únicamente cuando el cliente pagará después de la emisión.</small
+                    ></span
+                  >
+                </label>
+                @if (invoiceForm.controls.is_credit_sale.value) {
+                  <div class="invoice-credit-fields">
+                    @if (activePaymentTerms().length === 0) {
+                      <div class="ui-alert ui-alert--warning" role="alert">
+                        <app-icon class="app-icon" aria-hidden="true" name="event_busy" />
+                        Un administrador debe crear y activar al menos un plazo de crédito en
+                        Configuración → Pagos.
+                      </div>
+                    } @else {
+                      <div class="invoice-field">
+                        <label for="invoice-payment-term" class="invoice-field__label"
+                          >Plazo autorizado</label
+                        >
+                        <select
+                          id="invoice-payment-term"
+                          formControlName="payment_term_id"
+                          class="invoice-control"
+                        >
+                          <option value="">Selecciona un plazo</option>
+                          @for (term of activePaymentTerms(); track term.id) {
+                            <option [value]="term.id">
+                              {{ term.name }} · {{ term.days }} días
+                            </option>
+                          }
+                        </select>
+                        <div class="invoice-field__feedback">
+                          @if (
+                            invoiceForm.controls.payment_term_id.invalid &&
+                            invoiceForm.controls.payment_term_id.touched
+                          ) {
+                            <p class="field-error" role="alert">
+                              Selecciona uno de los plazos definidos por el administrador.
+                            </p>
+                          }
+                        </div>
+                      </div>
+                      <p>
+                        El sistema calculará automáticamente el vencimiento desde la fecha de
+                        emisión.
+                      </p>
+                    }
+                  </div>
+                }
+              }
+            </div>
+
+            @if (activePaymentMethods().length === 0) {
+              <div class="ui-alert ui-alert--warning" role="alert">
+                <app-icon class="app-icon" aria-hidden="true" name="payments" />
+                <span
+                  >No hay formas de pago activas. Un administrador debe crearlas en Configuración →
+                  Pagos antes de guardar la factura.</span
+                >
+              </div>
+            }
+
+            @if (!isFinalConsumer() && selectedCustomer()) {
+              <div
+                class="invoice-new-surface"
+              >
+                <p class="invoice-new-p-4">
+                  Cliente seleccionado
+                </p>
+                <p class="invoice-new-p-5">
+                  {{ selectedCustomer()?.name }}
+                </p>
+                <p class="invoice-new-p-3">
+                  {{ selectedCustomer()?.identification || 'Sin identificacion' }}
+                </p>
+              </div>
+            }
+
+            @if (showQuickCreateCustomer()) {
+              <div class="field-stack field-stack--compact invoice-new-surface-2">
+                <div>
+                  <p class="invoice-new-p-2">Cliente no encontrado</p>
+                  <p class="invoice-new-p-6">
+                    Crea el cliente con la identificacion
+                    <span class="invoice-new-span">{{ customerSearch() }}</span> sin salir de esta factura.
+                  </p>
+                </div>
+
+                <div [formGroup]="newCustomerForm" class="invoice-new-grid adaptive-invoice-new-section-3">
+                  <label class="invoice-new-label">
+                    <span
+                      class="invoice-new-span-2"
+                      >Cedula / RUC</span
+                    >
+                    <input
+                      formControlName="identification"
+                      class="invoice-new-input"
+                      placeholder="0912345678 o 1790012345001"
+                    />
+                  </label>
+                  <label class="invoice-new-label adaptive-invoice-new-label">
+                    <span
+                      class="invoice-new-span-2"
+                      >Nombre</span
+                    >
+                    <input
+                      formControlName="name"
+                      class="invoice-new-input"
+                      placeholder="Nombre o razon social"
+                    />
+                  </label>
+                  <label class="invoice-new-label">
+                    <span
+                      class="invoice-new-span-2"
+                      >Email (opcional)</span
+                    >
+                    <input
+                      formControlName="email"
+                      type="email"
+                      class="invoice-new-input"
+                      placeholder="cliente@correo.com"
+                    />
+                  </label>
+                  <label class="invoice-new-label">
+                    <span
+                      class="invoice-new-span-2"
+                      >Telefono (opcional)</span
+                    >
+                    <input
+                      formControlName="phone"
+                      class="invoice-new-input"
+                      placeholder="+593..."
+                    />
+                  </label>
+                  <label class="invoice-new-label adaptive-invoice-new-label">
+                    <span
+                      class="invoice-new-span-2"
+                      >Direccion (opcional)</span
+                    >
+                    <input
+                      formControlName="address"
+                      class="invoice-new-input"
+                      placeholder="Direccion fiscal"
+                    />
+                  </label>
+                </div>
+
+                @if (
+                  newCustomerForm.controls.name.touched && newCustomerForm.controls.name.invalid
+                ) {
+                  <p class="invoice-new-p-7">
+                    El nombre es obligatorio y debe tener al menos 3 caracteres.
+                  </p>
+                }
+                @if (
+                  newCustomerForm.controls.identification.touched &&
+                  newCustomerForm.controls.identification.invalid
+                ) {
+                  <p class="invoice-new-p-7">
+                    Ingresa una identificacion valida de al menos 10 digitos.
+                  </p>
+                }
+                @if (
+                  newCustomerForm.controls.email.touched && newCustomerForm.controls.email.invalid
+                ) {
+                  <p class="invoice-new-p-7">El correo ingresado no es valido.</p>
+                }
+                @if (customerCreateError()) {
+                  <p class="invoice-new-p-7">{{ customerCreateError() }}</p>
+                }
+
+                <button
+                  type="button"
+                  (click)="createCustomerFromInvoice()"
+                  [disabled]="isCreatingCustomer() || !canCreateCustomer()"
+                  [attr.title]="
+                    canCreateCustomer() ? null : 'No tienes permiso para crear clientes'
+                  "
+                  class="ui-button ui-button--primary"
+                >
+                  @if (isCreatingCustomer()) {
+                    Creando cliente...
+                  } @else {
+                    Crear y seleccionar cliente
+                  }
+                </button>
+              </div>
+            }
+          </section>
+
+          <section class="invoice-card invoice-card--products">
+            <div class="product-search-header">
+              <div class="invoice-field invoice-field--product-search">
+                <label for="invoice-product-search" class="invoice-field__label">
+                  Buscar producto
+                </label>
+
+                <div class="invoice-search">
+                  <input
+                    #productSearchInput
+                    id="invoice-product-search"
+                    type="text"
+                    [value]="productSearch()"
+                    (input)="onProductSearchInput($event)"
+                    (focus)="onProductSearchFocus()"
+                    (keydown)="onProductSearchKeydown($event)"
+                    (blur)="onSearchBlur($event, 'product')"
+                    class="invoice-control"
+                    placeholder="Buscar por nombre, SKU o codigo de barras"
+                    autocomplete="off"
+                    aria-describedby="invoice-product-help"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    [attr.aria-expanded]="showProductResults()"
+                    aria-controls="invoice-product-results"
+                    [attr.aria-activedescendant]="
+                      activeProductIndex() >= 0
+                        ? 'invoice-product-option-' + activeProductIndex()
+                        : null
+                    "
+                  />
+
+                  @if (showProductResults() && filteredProducts().length > 0) {
+                    <div
+                      id="invoice-product-results"
+                      role="listbox"
+                      (focusout)="onResultsFocusOut($event, 'product')"
+                      class="invoice-search-results invoice-search-results--products"
+                    >
+                      @for (product of filteredProducts(); track product.id) {
+                        <app-invoice-product-result
+                          [product]="product"
+                          [optionIndex]="$index"
+                          [active]="activeProductIndex() === $index"
+                          [disabled]="!canAddProductFromSearch(product)"
+                          [stockLabel]="getProductStockLabel(product)"
+                          (focused)="activeProductIndex.set($event)"
+                          (selected)="addProductFromSearch($event)"
+                        />
+                      }
+                    </div>
+                  }
+                </div>
+                <div id="invoice-product-help" class="invoice-field__feedback">
+                  @if (isProductSearchLoading()) {
+                    <p class="field-help" role="status" aria-live="polite">
+                      Consultando catálogo...
+                    </p>
+                  } @else if (productSearchError()) {
+                    <p class="field-error" role="alert">{{ productSearchError() }}</p>
+                  } @else {
+                    <p class="field-help">
+                      Busca en el servidor o escanea un código y presiona Enter.
+                    </p>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div formArrayName="items" class="invoice-lines">
+              @if (items.controls.length === 0) {
+                <div
+                  class="invoice-new-surface-3"
+                >
+                  Usa el buscador para agregar productos a la factura.
+                </div>
+              } @else {
+                @for (item of items.controls; track $index) {
+                  <div [formGroupName]="$index" class="invoice-line">
+                    <div class="invoice-line__heading">
+                      <div>
+                        <strong>{{ getProductLabelByItem($index) }}</strong>
+                        <span [class.invoice-line__stock--error]="isItemOverStock($index)">{{
+                          getItemStockLabel($index)
+                        }}</span>
+                      </div>
+                      <button
+                        type="button"
+                        (click)="removeItem($index)"
+                        class="invoice-line__remove"
+                        aria-label="Quitar producto"
+                      >
+                        <app-icon class="app-icon" aria-hidden="true" name="delete" />
+                        <span>Quitar</span>
+                      </button>
+                    </div>
+
+                    <div class="invoice-line-fields">
+                      <div class="invoice-line-field invoice-line-field--description">
+                        <label [attr.for]="'invoice-item-description-' + $index">Detalle</label>
+                        <input
+                          [id]="'invoice-item-description-' + $index"
+                          formControlName="description"
+                          [attr.aria-invalid]="
+                            item.get('description')?.touched && item.get('description')?.invalid
+                          "
+                          [attr.aria-describedby]="
+                            item.get('description')?.touched && item.get('description')?.invalid
+                              ? 'invoice-item-description-error-' + $index
+                              : null
+                          "
+                          class="invoice-line-control"
+                        />
+                        <div class="invoice-line-field__feedback">
+                          @if (
+                            item.get('description')?.touched && item.get('description')?.invalid
+                          ) {
+                            <p
+                              [id]="'invoice-item-description-error-' + $index"
+                              class="field-error"
+                              role="alert"
+                            >
+                              Escribe un detalle de al menos 3 caracteres.
+                            </p>
+                          }
+                        </div>
+                      </div>
+
+                      <div class="invoice-line-field invoice-line-field--quantity">
+                        <label [attr.for]="'invoice-item-quantity-' + $index">{{
+                          getItemQuantityLabel($index)
+                        }}</label>
+                        <input
+                          [id]="'invoice-item-quantity-' + $index"
+                          type="number"
+                          min="0.000001"
+                          [attr.max]="getItemQuantityMax($index)"
+                          [attr.step]="getItemQuantityStep($index)"
+                          inputmode="decimal"
+                          formControlName="quantity"
+                          class="invoice-line-control"
+                          [class.invoice-new-state]="isItemOverStock($index)"
+                          [attr.aria-invalid]="
+                            (item.get('quantity')?.touched && item.get('quantity')?.invalid) ||
+                            isItemOverStock($index)
+                          "
+                          [attr.aria-describedby]="
+                            item.get('quantity')?.touched && item.get('quantity')?.invalid
+                              ? 'invoice-item-quantity-error-' + $index
+                              : isItemOverStock($index)
+                                ? 'invoice-item-stock-error-' + $index
+                                : null
+                          "
+                        />
+                        <div class="invoice-line-field__feedback">
+                          @if (item.get('quantity')?.touched && item.get('quantity')?.invalid) {
+                            <p
+                              [id]="'invoice-item-quantity-error-' + $index"
+                              class="field-error"
+                              role="alert"
+                            >
+                              Debe ser mayor que cero y respetar la precisión de la unidad.
+                            </p>
+                          }
+                        </div>
+                      </div>
+
+                      <div class="invoice-line-field invoice-line-field--price">
+                        <label [attr.for]="'invoice-item-price-' + $index">Precio unitario</label>
+                        <input
+                          [id]="'invoice-item-price-' + $index"
+                          type="number"
+                          min="0"
+                          step="0.000001"
+                          inputmode="decimal"
+                          formControlName="unit_price"
+                          readonly
+                          aria-readonly="true"
+                          title="Precio definido en el catálogo del producto"
+                          [attr.aria-invalid]="
+                            item.get('unit_price')?.touched && item.get('unit_price')?.invalid
+                          "
+                          [attr.aria-describedby]="
+                            item.get('unit_price')?.touched && item.get('unit_price')?.invalid
+                              ? 'invoice-item-price-error-' + $index
+                              : null
+                          "
+                          class="invoice-line-control invoice-line-control--locked"
+                        />
+                        <div class="invoice-line-field__feedback">
+                          @if (item.get('unit_price')?.touched && item.get('unit_price')?.invalid) {
+                            <p
+                              [id]="'invoice-item-price-error-' + $index"
+                              class="field-error"
+                              role="alert"
+                            >
+                              No puede ser negativo.
+                            </p>
+                          }
+                        </div>
+                      </div>
+
+                      <div class="invoice-line-field invoice-line-field--discount">
+                        <label [attr.for]="'invoice-item-discount-' + $index">Descuento</label>
+                        <input
+                          [id]="'invoice-item-discount-' + $index"
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          inputmode="decimal"
+                          formControlName="discount"
+                          [attr.aria-invalid]="
+                            item.get('discount')?.touched && item.get('discount')?.invalid
+                          "
+                          [attr.aria-describedby]="
+                            item.get('discount')?.touched && item.get('discount')?.invalid
+                              ? 'invoice-item-discount-error-' + $index
+                              : null
+                          "
+                          class="invoice-line-control"
+                        />
+                        <div class="invoice-line-field__feedback">
+                          @if (item.get('discount')?.touched && item.get('discount')?.invalid) {
+                            <p
+                              [id]="'invoice-item-discount-error-' + $index"
+                              class="field-error"
+                              role="alert"
+                            >
+                              No puede ser negativo.
+                            </p>
+                          }
+                        </div>
+                      </div>
+
+                      <div class="invoice-line-field invoice-line-field--tax">
+                        <label>IVA</label>
+                        <div class="invoice-line-control invoice-line-control--read-only">
+                          {{ getItemTaxLabel($index) }}
+                        </div>
+                        <div class="invoice-line-field__feedback" aria-hidden="true"></div>
+                      </div>
+                    </div>
+
+                    @if (isItemOverStock($index)) {
+                      <p
+                        [id]="'invoice-item-stock-error-' + $index"
+                        class="invoice-new-p-8"
+                        role="alert"
+                      >
+                        La cantidad supera el stock disponible para este producto.
+                      </p>
+                    }
+
+                    <div class="invoice-line-totals">
+                      <span
+                        >Subtotal comercial
+                        <strong>{{
+                          getLineSubtotal($index) | currency: 'USD' : 'symbol' : '1.2-2'
+                        }}</strong></span
+                      >
+                      <span
+                        >IVA
+                        <strong>{{
+                          getLineTax($index) | currency: 'USD' : 'symbol' : '1.2-2'
+                        }}</strong></span
+                      >
+                      <span
+                        >Total
+                        <strong>{{
+                          getLineTotal($index) | currency: 'USD' : 'symbol' : '1.2-2'
+                        }}</strong></span
+                      >
+                    </div>
+                  </div>
+                }
+              }
+            </div>
+
+            @if (stockValidationMessage()) {
+              <div class="invoice-new-surface-4">
+                {{ stockValidationMessage() }}
+              </div>
+            }
+          </section>
+        </div>
+
+        <aside class="invoice-summary-sticky" aria-label="Resumen y guardado">
+          <app-invoice-totals-summary
+            [totals]="totals()"
+            [loading]="isPreviewLoading()"
+            [error]="previewError()"
+            [verified]="!!invoicePreview() && !previewError()"
+            [online]="isOnline()"
+            (retry)="retryPreview()"
+          />
+
+          @if (apiError()) {
+            <div class="ui-alert ui-alert--error" role="alert">{{ apiError() }}</div>
+          }
+
+          <button
+            type="submit"
+            [disabled]="
+              isSubmitting() ||
+              isLoading() ||
+              isRefreshingStock() ||
+              isPreviewLoading() ||
+              !!previewError() ||
+              finalConsumerLimitExceeded() ||
+              !!stockValidationMessage() ||
+              !isOnline()
+            "
+            class="ui-button ui-button--primary submit-invoice"
+          >
+            @if (isRefreshingStock()) {
+              Validando stock...
+            } @else if (isSubmitting() || isLoading()) {
+              Procesando...
+            } @else {
+              Guardar factura
+            }
+          </button>
+          <p class="submit-hint">También puedes guardar con <kbd>Ctrl</kbd> + <kbd>Enter</kbd>.</p>
+        </aside>
+      </div>
+    </form>
+  </div>
+</main>

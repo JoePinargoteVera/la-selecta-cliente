@@ -1,0 +1,244 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+  background: var(--background);
+}
+.customer-sidebar {
+  position: fixed;
+  z-index: 50;
+  inset: 0 auto 0 0;
+  display: flex;
+  width: 16rem;
+  clip-path: inset(0 11rem 0 0);
+  flex-direction: column;
+  gap: 1.75rem;
+  overflow: hidden;
+  border-right: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent);
+  background: var(--surface-container-low);
+  padding: 1.5rem 1rem;
+  transition: clip-path 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.customer-sidebar:hover,
+.customer-sidebar:focus-within {
+  clip-path: inset(0);
+}
+.customer-sidebar__brand {
+  display: flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 0.5rem;
+}
+.customer-sidebar__brand > .app-icon {
+  display: grid;
+  width: 2.5rem;
+  min-width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: var(--radius-lg);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.customer-sidebar__brand > div,
+.customer-sidebar__profile > span:last-child {
+  display: grid;
+  min-width: 0;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.customer-sidebar:hover
+  :is(.customer-sidebar__brand > div, .customer-sidebar__profile > span:last-child, .nav-label),
+.customer-sidebar:focus-within
+  :is(.customer-sidebar__brand > div, .customer-sidebar__profile > span:last-child, .nav-label) {
+  opacity: 1;
+}
+.customer-sidebar small {
+  color: var(--on-surface-variant);
+  font-size: 0.67rem;
+}
+.customer-sidebar nav {
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 0.3rem;
+  overflow-y: auto;
+}
+.customer-sidebar nav a,
+.customer-sidebar__profile {
+  position: relative;
+  display: flex;
+  min-height: var(--control-height);
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: var(--radius-lg);
+  padding: 0.55rem 0.75rem;
+  color: var(--on-surface-variant);
+  font-size: 0.83rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.customer-sidebar nav a:hover,
+.customer-sidebar__profile:hover,
+.customer-sidebar :is(a.active) {
+  background: var(--surface-container);
+  color: var(--primary);
+}
+.customer-sidebar nav a > .app-icon,
+.customer-sidebar__profile > .app-icon {
+  width: 1.5rem;
+  min-width: 1.5rem;
+  font-size: 1.25rem;
+}
+.nav-label {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.nav-count {
+  display: grid;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  position: absolute;
+  top: 0.2rem;
+  left: 2rem;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary) !important;
+}
+.customer-sidebar:hover .nav-count,
+.customer-sidebar:focus-within .nav-count {
+  right: 0.45rem;
+  left: auto;
+}
+.customer-sidebar__profile {
+  border-top: 1px solid var(--outline-variant);
+  border-radius: 0;
+  padding-top: 1rem;
+}
+.customer-topbar {
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  right: 0;
+  left: 5rem;
+  display: flex;
+  height: 4rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  padding: 0 2rem;
+  backdrop-filter: blur(12px);
+}
+.customer-topbar > div:first-of-type {
+  display: grid;
+}
+.customer-topbar small {
+  color: var(--on-surface-variant);
+  font-size: 0.7rem;
+}
+.customer-topbar__actions {
+  display: flex;
+  gap: 0.2rem;
+}
+.mobile-menu {
+  display: none;
+}
+.customer-main {
+  min-height: 100dvh;
+  margin-left: 5rem;
+  padding-top: 4rem;
+}
+.customer-content {
+  width: min(100%, 92rem);
+  margin: 0 auto;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+}
+.mobile-menu-backdrop {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  background: var(--modal-scrim);
+  backdrop-filter: blur(4px);
+}
+.customer-mobile-menu {
+  display: flex;
+  width: min(20rem, 88vw);
+  height: 100dvh;
+  flex-direction: column;
+  background: var(--surface-container-lowest);
+  box-shadow: var(--shadow-modal);
+}
+.customer-mobile-menu header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  border-bottom: 1px solid var(--outline-variant);
+}
+.customer-mobile-menu header > div {
+  display: grid;
+}
+.customer-mobile-menu nav {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  flex: 1;
+  overflow: auto;
+  padding: 1rem;
+}
+.customer-mobile-menu nav a {
+  display: flex;
+  min-height: var(--control-height);
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: var(--radius-lg);
+  padding: 0.6rem 0.75rem;
+  color: var(--on-surface-variant);
+  font-weight: 700;
+}
+.customer-mobile-menu nav a:hover,
+.customer-mobile-menu nav a.active {
+  background: var(--surface-container-low);
+  color: var(--primary);
+}
+.customer-mobile-menu footer {
+  padding: 1rem;
+  border-top: 1px solid var(--outline-variant);
+}
+.customer-mobile-menu footer button {
+  width: 100%;
+}
+@media (max-width: 79.999rem) {
+  .customer-sidebar {
+    display: none;
+  }
+  .customer-topbar {
+    left: 0;
+    padding: 0 1rem;
+  }
+  .mobile-menu {
+    display: inline-flex;
+  }
+  .customer-main {
+    margin-left: 0;
+  }
+  .customer-content {
+    padding: 1.25rem 1rem;
+  }
+}
+@media (max-width: 30rem) {
+  .customer-topbar > div:first-of-type small {
+    display: none;
+  }
+}
+
+.customer-sidebar { background:var(--sidebar-background); color:var(--sidebar-foreground); border:0; }
+.customer-sidebar nav a, .customer-sidebar__profile { color:var(--sidebar-muted); }
+.customer-sidebar nav a:hover { background:rgb(255 255 255 / 7%); color:var(--sidebar-foreground); }
+.customer-sidebar nav a.active { background:var(--sidebar-selected-background); color:var(--sidebar-selected-foreground); }
+.customer-sidebar__brand small, .customer-sidebar__profile small { color:var(--sidebar-muted); }
+.customer-sidebar__brand > .app-icon { background:transparent; color:var(--inverse-primary); }
+.customer-topbar { background:var(--surface-container-lowest); box-shadow:none; }

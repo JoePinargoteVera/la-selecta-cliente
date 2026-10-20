@@ -1,0 +1,30 @@
+<div
+  class="record-field"
+  [class.record-field--editing]="editing()"
+  [class.record-field--invalid]="!!error()"
+>
+  <label class="record-field__label">
+    <span [id]="labelId">{{ label() }}</span>
+    <ng-content />
+    @if (hint()) {
+      <small [id]="hintId" class="record-field__hint">{{ hint() }}</small>
+    }
+    @if (error()) {
+      <small [id]="errorId" class="record-field__error" role="alert">{{ error() }}</small>
+    }
+  </label>
+  @if (editable()) {
+    <button
+      type="button"
+      class="record-field__edit"
+      [disabled]="disabled()"
+      (click)="edit.emit()"
+      [attr.aria-label]="
+        (editing() ? 'Finalizar edición de ' : 'Editar ') + label().toLocaleLowerCase()
+      "
+      [attr.aria-pressed]="editing()"
+    >
+      <app-icon aria-hidden="true" [name]="editing() ? 'check' : 'edit'" />
+    </button>
+  }
+</div>

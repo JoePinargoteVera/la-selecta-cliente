@@ -1,0 +1,103 @@
+<main class="device-page">
+  <div class="device-shell">
+    <header class="device-heading">
+      <div><h1>Dispositivos e impresoras</h1><p>Administra los periféricos de esta estación de trabajo.</p></div>
+      <button type="button" class="ui-button ui-button--secondary" (click)="refresh()" [disabled]="loading()" [attr.aria-busy]="loading()">
+        @if (!loading()) { <app-icon class="app-icon" aria-hidden="true" name="refresh" /> }{{ loading() ? 'Actualizando…' : 'Actualizar estado' }}
+      </button>
+    </header>
+
+    <div class="device-summary" aria-live="polite">
+      <span><b>{{ detectedCount() }}</b> detectados con permiso del navegador</span>
+      <span><b>{{ devices().length - detectedCount() }}</b> registrados sin detectar</span>
+      <span>Estado local de este navegador</span>
+    </div>
+
+    @if (!secure) {
+      <div class="device-notice" role="alert">El acceso a USB, HID y puertos serie requiere HTTPS o localhost.</div>
+    }
+    @if (message()) { <div class="device-notice" role="status">{{ message() }}</div> }
+
+    <div class="device-workspace">
+      <nav class="device-rail" aria-label="Tipos de dispositivo">
+        <h2>Dispositivos</h2>
+        @for (item of categories; track item.id) {
+          <button type="button" [class.active]="category() === item.id" (click)="category.set(item.id)" [attr.aria-current]="category() === item.id ? 'page' : null">
+            <app-icon class="app-icon" aria-hidden="true" [name]="item.icon" />{{ item.label }}
+          </button>
+        }
+      </nav>
+
+      <div class="device-main">
+        <div class="device-list-pane">
+          <div class="pane-heading"><h2>Periféricos de esta estación</h2><span>{{ visibleDevices().length }} en la lista</span></div>
+
+          @if (category() === 'all' || category() === 'printer') {
+            <div class="browser-printer">
+              <app-icon class="app-icon" aria-hidden="true" name="print" />
+              <div><strong>Impresión del navegador</strong><small>Tickets de 58/80 mm mediante el diálogo del sistema</small></div>
+              <span class="state unknown">Estado no verificable</span>
+            </div>
+          }
+
+          <div class="device-list" role="list" aria-label="Dispositivos autorizados y registrados">
+            @for (device of visibleDevices(); track device.id) {
+              <button type="button" role="listitem" [class.selected]="selectedId() === device.id" (click)="selectedId.set(device.id)">
+                <app-icon class="app-icon" aria-hidden="true" [name]="device.kind === 'printer' ? 'print' : device.kind === 'scanner' ? 'barcode_scanner' : device.kind === 'scale' ? 'scale' : 'usb'" />
+                <span class="device-list-copy"><strong>{{ device.name }}</strong><small>{{ kindLabel(device.kind) }} · {{ transportLabel(device.transport) }}</small></span>
+                <span class="state" [class.detected]="device.detected">{{ statusLabel(device) }}</span>
+              </button>
+            } @empty { <p class="empty-state ui-empty-copy"><app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="print_disabled" />No hay dispositivos autorizados en esta categoría.</p> }
+          </div>
+        </div>
+
+        <aside class="device-detail" aria-label="Detalles y acciones del dispositivo">
+          @if (selected(); as device) {
+            <div class="detail-head"><app-icon class="app-icon" aria-hidden="true" name="devices" /><div><h2>{{ device.name }}</h2><p>{{ kindLabel(device.kind) }} · {{ transportLabel(device.transport) }}</p></div></div>
+            <span class="state" [class.detected]="device.detected">{{ statusLabel(device) }}</span>
+            <p class="detail-note">USB, HID y serie muestran permisos y presencia del navegador. Bluetooth puede conservar permisos aunque esté fuera de alcance. Red almacena la dirección; el funcionamiento requiere un conector y el protocolo del modelo.</p>
+            <label>Nombre en esta estación<input type="text" maxlength="80" [value]="device.name" (change)="rename(device, $any($event.target).value)" /></label>
+            <label>Uso previsto<select [value]="device.kind" (change)="changeKind(device, $any($event.target).value)">
+              <option value="printer">Impresora</option><option value="scanner">Lector de códigos</option><option value="scale">Báscula</option><option value="other">Otro</option>
+            </select></label>
+            <dl><div><dt>Conexión</dt><dd>{{ transportLabel(device.transport) }}</dd></div><div><dt>Identificador</dt><dd>{{ device.identity }}</dd></div></dl>
+            @if (device.kind === 'printer' && device.transport === 'serial') {
+              <div class="receipt-setup">
+                <strong>Tickets automáticos</strong>
+                <p>Impresora térmica ESC/POS por puerto serie autorizado.</p>
+                <label>Velocidad (baudios)<input #baudRate type="number" min="1200" max="115200" step="1" [value]="receiptPrinter()?.id === device.id ? receiptPrinter()!.baudRate : 9600" /></label>
+                <button type="button" class="ui-button ui-button--secondary" (click)="selectReceiptPrinter(device, +baudRate.value)">{{ receiptPrinter()?.id === device.id ? 'Actualizar configuración' : 'Usar para tickets' }}</button>
+                @if (receiptPrinter()?.id === device.id) { <button type="button" class="text-action" (click)="clearReceiptPrinter()">Desactivar impresión automática</button> }
+              </div>
+            }
+            <button type="button" class="text-action" (click)="remove(device)">Quitar registro local</button>
+          } @else {
+            <div class="detail-empty"><app-icon class="app-icon" aria-hidden="true" name="touch_app" /><h2>Selecciona un dispositivo</h2><p>Consulta su conexión, estado y uso previsto.</p></div>
+          }
+        </aside>
+      </div>
+    </div>
+
+    <section class="device-actions" aria-label="Conectar y probar dispositivos">
+      <div class="action-heading"><h2>Agregar dispositivo</h2><p>El permiso se concede en este navegador y en esta computadora.</p></div>
+      <div class="pair-controls">
+        <label>Tipo<select [value]="pairingKind()" (change)="pairingKind.set($any($event.target).value)"><option value="printer">Impresora</option><option value="scanner">Lector de códigos</option><option value="scale">Báscula</option><option value="other">Otro</option></select></label>
+        <label>Conexión<select [value]="pairingTransport()" (change)="pairingTransport.set($any($event.target).value)"><option value="serial">Puerto serie</option><option value="hid">HID</option><option value="usb">USB</option><option value="bluetooth">Bluetooth LE</option><option value="network">Red</option></select></label>
+        @if (pairingTransport() === 'network') {
+          <label>Nombre<input type="text" maxlength="80" placeholder="Caja principal" [value]="networkName()" (input)="networkName.set($any($event.target).value)" /></label>
+          <label>Dirección<input type="text" placeholder="192.168.1.50" [value]="networkHost()" (input)="networkHost.set($any($event.target).value)" /></label>
+          <label>Puerto<input type="number" min="1" max="65535" [value]="networkPort()" (input)="networkPort.set(+$any($event.target).value)" /></label>
+        }
+        <button type="button" class="ui-button ui-button--primary" [disabled]="!capabilities[pairingTransport()]" (click)="pair()">{{ pairingTransport() === 'network' ? 'Guardar dirección' : 'Elegir dispositivo' }}</button>
+      </div>
+      @if (!capabilities[pairingTransport()]) { <p class="capability-note">Esta conexión no está disponible en el navegador actual.</p> }
+      @if (pairingTransport() === 'bluetooth') { <p class="capability-note">Bluetooth LE permite autorizar dispositivos GATT. Una impresora Bluetooth clásica puede aparecer como puerto serie; la impresión directa necesita un conector compatible.</p> }
+      @if (pairingTransport() === 'network') { <p class="capability-note">La dirección queda guardada en esta estación. La web no abre conexiones TCP directas a impresoras de red convencionales.</p> }
+    </section>
+
+    <section class="device-tests" aria-label="Pruebas de periféricos">
+      <div><h2>Prueba de impresión</h2><p>Abre un ticket de prueba. Confirma el resultado en la impresora.</p><button type="button" class="ui-button ui-button--secondary" (click)="printTest()">Imprimir prueba</button></div>
+      <div><h2>Prueba de lector</h2><p>Enfoca el campo, escanea un código y presiona Enter. Los lectores tipo teclado no anuncian su conexión al navegador.</p><label class="scan-field">Código recibido<input #scanProbe type="text" autocomplete="off" placeholder="Escanea aquí" (keydown.enter)="verifyScan(scanProbe.value); scanProbe.value = ''; $event.preventDefault()" /></label>@if (scanResult()) { <span class="scan-success" role="status">Lectura recibida: {{ scanResult() }}</span> }</div>
+    </section>
+  </div>
+</main>

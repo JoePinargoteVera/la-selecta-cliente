@@ -1,0 +1,253 @@
+<main class="portal-page">
+  <header class="portal-header">
+    <a class="portal-brand" routerLink="/portal"
+      ><app-icon class="app-icon" aria-hidden="true" name="architecture" /><span
+        ><strong>La Selecta</strong><small>Portal de clientes</small></span
+      ></a
+    ><a class="ui-button ui-button--text" routerLink="/login">Acceso administrativo</a>
+  </header>
+  <section class="portal-hero" aria-labelledby="portal-title">
+    <h1 id="portal-title">Tus comprobantes, en un solo lugar</h1>
+    <p>
+      Crea tu cuenta con los datos registrados por el emisor. Tu correo debe estar confirmado antes
+      de iniciar sesión.
+    </p>
+  </section>
+  <section class="portal-console ui-panel ui-panel--raised">
+    <div class="portal-tabs" role="tablist" aria-label="Tipo de consulta">
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="selectedMode() === 'customer'"
+        (click)="selectMode('customer')"
+      >
+        <app-icon class="app-icon" aria-hidden="true" name="person" />Mi cuenta</button
+      ><button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="selectedMode() === 'final-consumer'"
+        (click)="selectMode('final-consumer')"
+      >
+        <app-icon class="app-icon" aria-hidden="true" name="receipt_long" />Consumidor final
+      </button>
+    </div>
+    @if (selectedMode() === 'customer') {
+      <div class="portal-form-panel" role="tabpanel">
+        <div class="portal-auth-switch">
+          <button
+            type="button"
+            [attr.aria-pressed]="authMode() === 'login'"
+            (click)="selectAuthMode('login')"
+          >
+            Iniciar sesión</button
+          ><button
+            type="button"
+            [attr.aria-pressed]="authMode() === 'register'"
+            (click)="selectAuthMode('register')"
+          >
+            Crear cuenta
+          </button>
+        </div>
+        @if (message()) {
+          <div class="portal-success" role="status">
+            <app-icon class="app-icon" aria-hidden="true" name="mark_email_read" />
+            <div>
+              <strong>Revisa tu correo</strong>
+              <p>{{ message() }}</p>
+              <button
+                class="ui-button ui-button--text"
+                type="button"
+                [disabled]="isLoading()"
+                (click)="resendVerification()"
+              >
+                Reenviar confirmación
+              </button>
+            </div>
+          </div>
+        }
+        @if (authMode() === 'login') {
+          <div>
+            <h2>Bienvenido</h2>
+            <p>Ingresa con el correo y la contraseña de tu cuenta.</p>
+          </div>
+          <form (submit)="login(); $event.preventDefault()" [attr.aria-busy]="isLoading()">
+            <label class="ui-field" for="portal-login-email"
+              >Correo<input
+                id="portal-login-email"
+                type="email"
+                autocomplete="email"
+                [formField]="loginForm.email"
+              />
+              @if (loginForm.email().touched() && loginForm.email().errors().length) {
+                <small class="ui-field__error">{{ loginForm.email().errors()[0].message }}</small>
+              }</label
+            ><label class="ui-field" for="portal-login-password"
+              >Contraseña<input
+                id="portal-login-password"
+                type="password"
+                autocomplete="current-password"
+                [formField]="loginForm.password"
+              />
+              @if (loginForm.password().touched() && loginForm.password().errors().length) {
+                <small class="ui-field__error">{{
+                  loginForm.password().errors()[0].message
+                }}</small>
+              }
+            </label>
+            <ng-container [ngTemplateOutlet]="requestError" />
+            <button
+              class="ui-button ui-button--primary ui-button--lg"
+              type="submit"
+              [disabled]="isLoading() || loginForm().invalid()"
+            >
+              {{ isLoading() ? 'Ingresando…' : 'Iniciar sesión' }}
+            </button>
+            @if (isLoading()) {
+              <p role="status">
+                Comprobando tus datos. La solicitud puede tardar hasta 15 segundos.
+              </p>
+            }
+          </form>
+        } @else {
+          <div>
+            <h2>Crea tu cuenta</h2>
+            <p>
+              La identificación y el correo deben coincidir con los datos registrados como cliente.
+            </p>
+          </div>
+          <form (submit)="register(); $event.preventDefault()" [attr.aria-busy]="isLoading()">
+            <label class="ui-field" for="portal-identification"
+              >Cédula o RUC<input
+                id="portal-identification"
+                inputmode="numeric"
+                [formField]="registerForm.identification"
+              />
+              @if (
+                registerForm.identification().touched() &&
+                registerForm.identification().errors().length
+              ) {
+                <small class="ui-field__error">{{
+                  registerForm.identification().errors()[0].message
+                }}</small>
+              }</label
+            ><label class="ui-field" for="portal-register-email"
+              >Correo registrado<input
+                id="portal-register-email"
+                type="email"
+                autocomplete="email"
+                [formField]="registerForm.email"
+              />
+              @if (registerForm.email().touched() && registerForm.email().errors().length) {
+                <small class="ui-field__error">{{
+                  registerForm.email().errors()[0].message
+                }}</small>
+              }</label
+            ><label class="ui-field" for="portal-password"
+              >Contraseña<input
+                id="portal-password"
+                type="password"
+                autocomplete="new-password"
+                [formField]="registerForm.password"
+              />
+              @if (registerForm.password().touched() && registerForm.password().errors().length) {
+                <small class="ui-field__error">{{
+                  registerForm.password().errors()[0].message
+                }}</small>
+              }</label
+            ><label class="ui-field" for="portal-password-confirmation"
+              >Confirmar contraseña<input
+                id="portal-password-confirmation"
+                type="password"
+                autocomplete="new-password"
+                [formField]="registerForm.password_confirmation"
+              />
+              @if (
+                registerForm.password_confirmation().touched() &&
+                registerForm.password_confirmation().errors().length
+              ) {
+                <small class="ui-field__error">{{
+                  registerForm.password_confirmation().errors()[0].message
+                }}</small>
+              }
+            </label>
+            <ng-container [ngTemplateOutlet]="requestError" />
+            <button
+              class="ui-button ui-button--primary ui-button--lg"
+              type="submit"
+              [disabled]="isLoading() || registerForm().invalid()"
+            >
+              {{ isLoading() ? 'Creando cuenta…' : 'Crear cuenta' }}
+            </button>
+            @if (isLoading()) {
+              <p role="status">
+                Registrando tus datos. La solicitud puede tardar hasta 15 segundos.
+              </p>
+            }
+          </form>
+        }
+      </div>
+    } @else {
+      <div class="portal-form-panel" role="tabpanel">
+        <div>
+          <h2>Factura de consumidor final</h2>
+          <p>Ingresa los 49 dígitos de la clave de acceso que aparecen en tu comprobante.</p>
+        </div>
+        <form (submit)="verifyFinalConsumer(); $event.preventDefault()">
+          <label class="ui-field" for="portal-access-key"
+            >Clave de acceso<input
+              id="portal-access-key"
+              inputmode="numeric"
+              [formField]="finalForm.access_key"
+            />
+            @if (finalForm.access_key().touched() && finalForm.access_key().errors().length) {
+              <small class="ui-field__error">{{
+                finalForm.access_key().errors()[0].message
+              }}</small>
+            }
+          </label>
+          <ng-container [ngTemplateOutlet]="requestError" />
+          <button
+            class="ui-button ui-button--primary ui-button--lg"
+            type="submit"
+            [disabled]="isLoading() || finalForm().invalid()"
+          >
+            {{ isLoading() ? 'Consultando…' : 'Verificar comprobante' }}
+          </button>
+        </form>
+        @if (finalDocument(); as invoice) {
+          <article class="portal-result">
+            <div>
+              <small>Factura autorizada</small>
+              <h3>{{ invoice.number }}</h3>
+              <p>{{ invoice.issuer.name }} · RUC {{ invoice.issuer.ruc }}</p>
+            </div>
+            <div class="portal-result__amount">
+              <small>Emisión</small><span>{{ invoice.issue_date | date: 'dd/MM/yyyy' }}</span
+              ><strong>{{ invoice.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+            </div>
+            <div class="portal-result__actions">
+              <button
+                class="ui-button ui-button--secondary"
+                type="button"
+                (click)="downloadFinal('ride')"
+              >
+                Descargar RIDE</button
+              ><button
+                class="ui-button ui-button--secondary"
+                type="button"
+                (click)="downloadFinal('xml')"
+              >
+                Descargar XML
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+</main>
+<ng-template #requestError>
+  @if (error()) {
+    <div class="ui-alert ui-alert--error" role="alert">{{ error() }}</div>
+  }
+</ng-template>

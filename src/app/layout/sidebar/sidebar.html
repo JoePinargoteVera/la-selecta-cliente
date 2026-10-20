@@ -1,0 +1,93 @@
+<aside
+  class="selecta-sidebar"
+  id="sidebar"
+>
+  <div class="sidebar-content">
+    <a class="sidebar-brand" routerLink="/dashboard" aria-label="La Selecta, inicio"><img class="sidebar-brand__mark" src="brand/selecta-mark.svg" width="48" height="48" alt=""><div class="logo-text"><strong>La Selecta</strong><p>Tercena y despensa</p></div></a>
+
+    <nav class="sidebar-nav" aria-label="Navegaci&oacute;n principal">
+      @for (group of visibleGroups(); track group.label) {
+        @if (group.items.length === 1) {
+          @for (item of group.items; track item.path) {
+            <a class="nav-direct-link" [routerLink]="item.path" routerLinkActive="nav-link--active" [routerLinkActiveOptions]="{ exact: item.exact === true }" ariaCurrentWhenActive="page">
+              <app-icon class="app-icon nav-parent-icon" aria-hidden="true" [name]="item.icon" />
+              <span class="nav-label">{{ item.label }}</span>
+            </a>
+          }
+        } @else {
+          <section class="nav-group">
+            <button type="button" class="nav-group__trigger" [id]="'nav-group-trigger-' + group.id" [attr.aria-controls]="'nav-group-panel-' + group.id" [attr.aria-expanded]="isGroupExpanded(group.id)" (click)="toggleGroup(group.id)">
+              <app-icon class="app-icon nav-parent-icon" aria-hidden="true" [name]="group.icon" />
+              <span class="nav-label">{{ group.label }}</span>
+              <app-icon class="app-icon nav-group__chevron nav-label" aria-hidden="true" name="expand_more" />
+            </button>
+            @if (isGroupExpanded(group.id)) {
+              <div class="nav-group__items" [id]="'nav-group-panel-' + group.id" role="group" [attr.aria-labelledby]="'nav-group-trigger-' + group.id">
+                @for (item of group.items; track item.path) {
+                  <a class="nav-sub-link" [routerLink]="item.path" routerLinkActive="nav-link--active" [routerLinkActiveOptions]="{ exact: item.exact === true }" ariaCurrentWhenActive="page">
+                    <app-icon class="app-icon nav-sub-icon" aria-hidden="true" [name]="item.icon" />
+                    <span class="nav-label">{{ item.label }}</span>
+                  </a>
+                }
+              </div>
+            }
+          </section>
+        }
+      }
+    </nav>
+
+    <a class="sidebar-profile" routerLink="/profile" routerLinkActive="sidebar-profile--active" aria-label="Abrir perfil y seguridad">
+      <div class="sidebar-row-4">
+        <app-icon class="app-icon sidebar-span" aria-hidden="true" name="person" />
+      </div>
+      <div class="logo-text">
+        <p class="sidebar-p-2">{{ userName() }}</p>
+        <p class="sidebar-p-3">{{ userRole() }}</p>
+      </div>
+      <app-icon class="app-icon sidebar-profile__chevron logo-text" aria-hidden="true" name="chevron_right" />
+    </a>
+  </div>
+</aside>
+
+@if (navigationShell.mobileSidebarOpen()) {
+  <div class="mobile-sidebar-backdrop adaptive-sidebar-section" (click)="navigationShell.closeMobileSidebar()">
+    <aside id="mobile-sidebar" class="mobile-sidebar" role="dialog" aria-modal="true" aria-labelledby="mobile-nav-title" appFocusTrap (focusTrapEscape)="navigationShell.closeMobileSidebar()" (click)="$event.stopPropagation()">
+      <header>
+        <div class="mobile-sidebar__brand">
+          <app-icon class="app-icon" aria-hidden="true" name="architecture" />
+          <div>
+            <h2 id="mobile-nav-title">La Selecta</h2>
+            <p>{{ userName() }} &middot; {{ userRole() }}</p>
+          </div>
+        </div>
+        <button type="button" class="mobile-sidebar__close" (click)="navigationShell.closeMobileSidebar()" aria-label="Cerrar navegaci&oacute;n">
+          <app-icon class="app-icon" aria-hidden="true" name="close" />
+        </button>
+      </header>
+
+      <nav class="mobile-sidebar__navigation" aria-label="Navegaci&oacute;n principal">
+        @for (group of visibleGroups(); track group.label) {
+          <section>
+            <h3>{{ group.label }}</h3>
+            <div>
+              @for (item of group.items; track item.path) {
+                <a [routerLink]="item.path" routerLinkActive="nav-link--active" [routerLinkActiveOptions]="{ exact: item.exact === true }" (click)="navigationShell.closeMobileSidebar()">
+                  <app-icon class="app-icon" aria-hidden="true" [name]="item.icon" />
+                  <span>{{ item.label }}</span>
+                </a>
+              }
+            </div>
+          </section>
+        }
+      </nav>
+
+      <footer>
+        <a class="mobile-sidebar__profile" routerLink="/profile" routerLinkActive="nav-link--active" (click)="navigationShell.closeMobileSidebar()">
+          <app-icon class="app-icon" aria-hidden="true" name="person" />
+          <span><strong>{{ userName() }}</strong><small>{{ userRole() }} &middot; Perfil y seguridad</small></span>
+          <app-icon class="app-icon" aria-hidden="true" name="chevron_right" />
+        </a>
+      </footer>
+    </aside>
+  </div>
+}

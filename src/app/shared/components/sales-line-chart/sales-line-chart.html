@@ -1,0 +1,29 @@
+@if (points().length) {
+  <div class="line-chart" role="img" [attr.aria-label]="title() + ', en dólares estadounidenses'">
+    <span class="axis-title">Monto (USD)</span>
+    <svg viewBox="0 0 600 208" preserveAspectRatio="none" aria-hidden="true">
+      <line x1="42" y1="28" x2="576" y2="28" class="grid-line" />
+      <line x1="42" y1="103" x2="576" y2="103" class="grid-line" />
+      <line x1="42" [attr.y1]="chart().zero" x2="576" [attr.y2]="chart().zero" class="zero-line" />
+      <line x1="42" y1="178" x2="576" y2="178" class="grid-line" />
+      <path [attr.d]="chart().sales" class="line sales" />
+      @if (secondaryLabel()) { <path [attr.d]="chart().collected" class="line collected" /> }
+      @for (point of chart().markers; track point.date) {
+        <circle [attr.cx]="point.x" [attr.cy]="point.salesY" r="3.5" class="marker sales" />
+        @if (secondaryLabel()) { <circle [attr.cx]="point.x" [attr.cy]="point.collectedY" r="3.5" class="marker collected" /> }
+      }
+    </svg>
+    <div class="axis-values" aria-hidden="true"><span>{{ money(chart().maximum) }}</span><span>{{ money(chart().minimum) }}</span></div>
+    <div class="date-labels" aria-hidden="true">
+      <span>{{ dateLabel(points()[0].date) }}</span>
+      @if (points().length > 2) { <span>{{ dateLabel(middleDate()) }}</span> }
+      <span>{{ dateLabel(points()[points().length - 1].endDate ?? points()[points().length - 1].date) }}</span>
+    </div>
+  </div>
+  <div class="line-legend" aria-hidden="true"><span class="sales">{{ primaryLabel() }}</span>@if (secondaryLabel(); as label) { <span class="collected">{{ label }}</span> }</div>
+  <ul class="sales-line-chart-ul">
+    @for (point of points(); track point.date) {
+      <li>{{ point.date }} a {{ point.endDate ?? point.date }}: {{ primaryLabel() }} {{ money(point.sales) }}@if (secondaryLabel(); as label) {, {{ label }} {{ money(point.collected) }}}</li>
+    }
+  </ul>
+} @else { <p class="empty-copy ui-empty-copy"><app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="show_chart" />No hay datos para graficar en este período.</p> }

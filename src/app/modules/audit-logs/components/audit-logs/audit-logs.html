@@ -1,0 +1,240 @@
+<main class="admin-page audit-page">
+  <div class="admin-shell audit-shell">
+    <header class="page-heading audit-page__header">
+      <div>
+        <h1>Auditoria</h1>
+        <p>Consulta cambios, responsables y evidencia de cada operacion administrativa.</p>
+      </div>
+      <button
+        type="button"
+        (click)="loadLogs()"
+        [disabled]="isLoading()"
+        class="ui-button ui-button--secondary"
+      >
+        <app-icon class="app-icon" aria-hidden="true" name="refresh" />
+        {{ isLoading() ? 'Actualizando...' : 'Actualizar' }}
+      </button>
+    </header>
+
+    <section class="audit-control-deck" aria-label="Explorar auditoria">
+      <div class="audit-filter-bar" aria-label="Filtros de auditoria">
+        <label class="audit-search">
+          <app-icon class="app-icon" aria-hidden="true" name="search" />
+          <span class="audit-logs-span">Buscar en auditoria</span>
+          <input
+            [ngModel]="query()"
+            (ngModelChange)="query.set($event)"
+            placeholder="Buscar accion, tabla, usuario o registro"
+          />
+        </label>
+        <label
+          ><span>Accion</span
+          ><select [ngModel]="actionFilter()" (ngModelChange)="actionFilter.set($event)">
+            <option value="">Todas las acciones</option>
+            @for (action of actionOptions(); track action) {
+              <option [value]="action">{{ action }}</option>
+            }
+          </select></label
+        >
+        <label
+          ><span>Origen</span
+          ><select [ngModel]="tableFilter()" (ngModelChange)="tableFilter.set($event)">
+            <option value="">Todas las tablas</option>
+            @for (table of tableOptions(); track table) {
+              <option [value]="table">{{ table }}</option>
+            }
+          </select></label
+        >
+        <button
+          type="button"
+          class="ui-button ui-button--text"
+          (click)="clearFilters()"
+          [disabled]="!query() && !actionFilter() && !tableFilter()"
+        >
+          Limpiar
+        </button>
+      </div>
+      <div class="audit-summary" aria-live="polite">
+        <div>
+          <span>Resultados</span><strong>{{ visibleLogs() }}</strong>
+        </div>
+        <div>
+          <span>Eventos cargados</span><strong>{{ totalLogs() }}</strong>
+        </div>
+        <p>
+          <app-icon class="app-icon" aria-hidden="true" name="info" /> Abre un evento para
+          comparar su valor anterior y posterior.
+        </p>
+      </div>
+    </section>
+
+    <section
+      class="audit-ledger"
+      aria-labelledby="audit-history-title"
+      [attr.aria-busy]="isLoading()"
+    >
+      <div class="audit-ledger__header">
+        <div>
+          <h2 id="audit-history-title">Registro de actividad</h2>
+          <p>La informacion se mantiene en una tabla para comparar eventos sin perder contexto.</p>
+        </div>
+      </div>
+      <div class="ui-table-region" tabindex="0" aria-label="Registro de actividad desplazable">
+        <table appPaginateTable class="ui-table">
+          <thead>
+            <tr>
+              <th>Momento</th>
+              <th>Accion</th>
+              <th>Origen</th>
+              <th>Registro</th>
+              <th>Responsable</th>
+              <th><span class="audit-logs-span">Detalle</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (isLoading()) {
+              <tr>
+                <td colspan="6" class="audit-ledger__message" role="status">
+                  Cargando historial de auditoria...
+                </td>
+              </tr>
+            } @else if (error()) {
+              <tr>
+                <td
+                  colspan="6"
+                  class="audit-ledger__message audit-ledger__message--error"
+                  role="alert"
+                >
+                  {{ error() }}
+                </td>
+              </tr>
+            } @else if (filteredLogs().length === 0) {
+              <tr>
+                <td colspan="6" class="audit-ledger__message">
+                  <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="history" />
+                  No hay eventos que coincidan con estos filtros.
+                </td>
+              </tr>
+            } @else {
+              @for (log of filteredLogs(); track trackByLogId($index, log)) {
+                <tr>
+                  <td data-label="Momento">
+                    <time [attr.datetime]="log.created_at || null">{{
+                      log.created_at | date: 'dd MMM yyyy, HH:mm'
+                    }}</time>
+                  </td>
+                  <td data-label="Accion">
+                    <span class="audit-action">{{ log.action }}</span>
+                  </td>
+                  <td data-label="Origen">{{ log.table_name }}</td>
+                  <td data-label="Registro" class="audit-id">{{ log.record_id || 'Sin identificador' }}</td>
+                  <td data-label="Responsable">
+                    <strong class="audit-user">{{ responsibleName(log) }}</strong>
+                    @if (log.user?.email) {
+                      <small>{{ log.user?.email }}</small>
+                    }
+                  </td>
+                  <td data-label="Detalle" class="audit-ledger__action">
+                    <button
+                      type="button"
+                      class="ui-button ui-button--text row-action"
+                      (click)="openDetail(log)"
+                    >
+                      Ver detalle
+                      <app-icon class="app-icon" aria-hidden="true"
+                         name="visibility" />
+                    </button>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  @if (selectedLog(); as log) {
+    <div class="ui-modal-backdrop">
+      <section
+        class="ui-modal audit-detail-modal"
+        appFocusTrap
+        (focusTrapEscape)="closeDetail()"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="audit-detail-title"
+      >
+        <header class="ui-modal__header">
+          <div>
+            <p class="audit-detail-modal__context">{{ log.action }} · {{ log.table_name }}</p>
+            <h2 id="audit-detail-title" tabindex="-1">Detalle del evento</h2>
+          </div>
+          <button
+            type="button"
+            class="audit-detail-modal__close"
+            (click)="closeDetail()"
+            aria-label="Cerrar detalle"
+          >
+            <app-icon class="app-icon" aria-hidden="true" name="close" />
+          </button>
+        </header>
+        <div class="ui-modal__body audit-detail-modal__body">
+          <dl class="audit-detail-meta">
+            <div>
+              <dt>Momento</dt>
+              <dd>{{ log.created_at | date: 'dd MMM yyyy, HH:mm:ss' }}</dd>
+            </div>
+            <div>
+              <dt>Responsable</dt>
+              <dd>
+                <strong>{{ responsibleName(log) }}</strong>
+                @if (log.user?.email) {
+                  <small>{{ log.user?.email }}</small>
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Registro</dt>
+              <dd class="audit-id">{{ log.record_id || 'Sin identificador' }}</dd>
+            </div>
+          </dl>
+          <div class="audit-diff-grid">
+            <section>
+              <h3>Antes</h3>
+              <div class="audit-field-list" tabindex="0">
+                @if (payloadEntries(log.old_data).length === 0) {
+                  <p class="audit-empty">No había información anterior.</p>
+                }
+                @for (field of payloadEntries(log.old_data); track field.label) {
+                  <div class="audit-field">
+                    <span>{{ field.label }}</span
+                    ><strong>{{ field.value }}</strong>
+                  </div>
+                }
+              </div>
+            </section>
+            <section>
+              <h3>Después</h3>
+              <div class="audit-field-list" tabindex="0">
+                @if (payloadEntries(log.new_data).length === 0) {
+                  <p class="audit-empty">No hay información posterior.</p>
+                }
+                @for (field of payloadEntries(log.new_data); track field.label) {
+                  <div class="audit-field">
+                    <span>{{ field.label }}</span
+                    ><strong>{{ field.value }}</strong>
+                  </div>
+                }
+              </div>
+            </section>
+          </div>
+        </div>
+        <footer class="audit-detail-modal__footer">
+          <button type="button" class="ui-button ui-button--secondary" (click)="closeDetail()">
+            Cerrar
+          </button>
+        </footer>
+      </section>
+    </div>
+  }
+</main>

@@ -1,0 +1,18 @@
+<main class="admin-page access-denied-page">
+  <section aria-labelledby="access-denied-title">
+    <app-icon class="access-denied-page__icon app-icon" aria-hidden="true" name="lock_person" />
+    <p class="access-denied-page__eyebrow">Acceso restringido</p>
+    <h1 id="access-denied-title">No tienes acceso a {{ requestedModule }}</h1>
+    <p class="access-denied-page__message">
+      Tu sesi&oacute;n est&aacute; activa, pero el rol asignado no incluye el permiso necesario para entrar o realizar esta operaci&oacute;n.
+    </p>
+    <div class="access-denied-page__guidance">
+      <app-icon class="app-icon" aria-hidden="true" name="info" />
+      <p>Si necesitas trabajar aqu&iacute;, solicita al administrador que revise tu rol. Volver a intentarlo sin cambiar los permisos no habilitar&aacute; el acceso.</p>
+    </div>
+    <a routerLink="/dashboard" class="ui-button ui-button--primary">
+      <app-icon class="app-icon" aria-hidden="true" name="arrow_back" />
+      Volver al panel
+    </a>
+  </section>
+</main>

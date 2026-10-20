@@ -1,0 +1,109 @@
+<header class="page-heading">
+  <div>
+    <app-icon class="app-icon page-heading__icon" aria-hidden="true"
+       name="request_quote" />
+    <h1>Mi cotización</h1>
+    <p>Estimación temporal; no crea una venta ni reserva existencias.</p>
+  </div>
+  <a class="ui-button ui-button--secondary" routerLink="/portal/catalog"
+    ><app-icon class="app-icon" aria-hidden="true" name="add" />Agregar productos</a
+  >
+</header>
+@if (!store.count()) {
+  <div class="portal-state ui-panel">
+    <app-icon class="app-icon" aria-hidden="true" name="request_quote" />
+    <h2>Tu cotización está vacía</h2>
+    <p>Explora el catálogo y agrega productos para calcular valores referenciales.</p>
+  </div>
+} @else if (!preview() && loading()) {
+  <div class="portal-state" role="status">Recalculando con datos vigentes…</div>
+} @else if (!preview() && !validQuantities()) {
+  <section class="quote-lines" aria-label="Corrige las cantidades de la cotización">
+    @for (item of store.items(); track item.productId) {
+      <div class="quote-line">
+        <div class="quote-line__product"><strong>Producto {{ item.productId }}</strong><small>Introduce una cantidad válida para calcular.</small></div>
+        <label class="ui-field quote-line__quantity"><span class="portal-quote-span">Cantidad del producto {{ item.productId }}</span>
+          <input type="number" min="0.000001" max="999999" step="any" [ngModel]="item.quantity" (ngModelChange)="change(item.productId, $event)" />
+        </label>
+        <span></span><button class="ui-button ui-button--text ui-button--sm" type="button" (click)="remove(item.productId)">Quitar</button>
+      </div>
+    }
+  </section>
+} @else if (!preview() && error()) {
+  <div class="portal-state ui-panel" role="alert">{{ error() }}</div>
+} @else if (livePreview(); as q) {
+  <p class="quote-update-status" role="status" aria-live="polite">
+    @if (!validQuantities()) { Introduce una cantidad válida mayor que cero. }
+    @else if (loading()) { Importes actualizados. Verificando precios y promociones… }
+    @else if (error()) { Importes estimados. {{ error() }} }
+    @else { Precios e impuestos calculados con datos vigentes. }
+  </p>
+  <section class="quote-lines" aria-label="Productos cotizados">
+    <div class="quote-lines__head" aria-hidden="true">
+      <span>Producto</span><span>Cantidad</span><span>Importe</span><span></span>
+    </div>
+    @for (line of q.lines; track line.product_id) {
+      <div class="quote-line">
+        <div class="quote-line__product">
+          <strong>{{ line.description }}</strong>
+          <small>{{ line.source_unit_price | currency: q.currency }} por unidad</small>
+          @if (+line.discount > 0) {
+            <small class="quote-line__discount">Descuento: −{{ line.discount | currency: q.currency }}</small>
+          }
+        </div>
+        <label class="ui-field quote-line__quantity">
+          <span class="portal-quote-span">Cantidad de {{ line.description }}</span>
+          <input type="number" min="0.000001" max="999999" step="any"
+            [attr.aria-invalid]="!validQuantities() ? true : null"
+            [ngModel]="quantityFor(line.product_id)"
+            (ngModelChange)="change(line.product_id, $event)" />
+        </label>
+        @if (validQuantities()) {
+          <strong class="quote-line__amount">{{ line.total | currency: q.currency }}</strong>
+        } @else {
+          <span class="quote-line__amount" aria-label="Importe pendiente">—</span>
+        }
+        <button class="ui-button ui-button--text ui-button--sm" type="button"
+          [attr.aria-label]="'Quitar ' + line.description" (click)="remove(line.product_id)">Quitar</button>
+      </div>
+    }
+    @for (item of q.unavailable_items; track item.product_id) {
+      @if (quantityFor(item.product_id)) {
+      <div class="quote-line">
+        <div class="quote-line__product"><strong>{{ item.name || 'Producto no disponible' }}</strong>
+          <small>Ya no puede calcularse: {{ item.reason }}</small></div>
+        <span></span><span></span>
+        <button class="ui-button ui-button--text ui-button--sm" type="button"
+          (click)="remove(item.product_id)">Quitar</button>
+      </div>
+      }
+    }
+  </section>
+  @if (q.totals && validQuantities()) {
+    <aside class="totals-summary" aria-live="polite" aria-label="Totales de la cotización">
+      <dl>
+        <div>
+          <dt>Subtotal antes de descuentos</dt>
+          <dd>{{ q.totals.gross_subtotal | currency: q.currency }}</dd>
+        </div>
+        <div class="totals-summary__discount">
+          <dt>Descuentos</dt>
+          <dd>−{{ q.totals.discount_total | currency: q.currency }}</dd>
+        </div>
+        <div>
+          <dt>Subtotal después de descuentos</dt>
+          <dd>{{ q.totals['subtotal'] | currency: q.currency }}</dd>
+        </div>
+        <div>
+          <dt>Impuestos</dt>
+          <dd>{{ q.totals['tax_total'] | currency: q.currency }}</dd>
+        </div>
+        <div class="totals-summary__total">
+          <dt>Total referencial</dt>
+          <dd>{{ q.totals['total'] | currency: q.currency }}</dd>
+        </div>
+      </dl>
+    </aside>
+  }
+  <p>{{ q.disclaimer }}</p>
+}

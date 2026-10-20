@@ -1,0 +1,53 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.record-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.record-field__label {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 0.5rem;
+  margin: 0;
+}
+.record-field__label > span {
+  color: var(--on-surface-variant);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.record-field__edit {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.5rem;
+  height: 2.5rem;
+  margin-top: 1.7rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-lg);
+  color: var(--primary);
+  background: var(--surface-container-lowest);
+  cursor: pointer;
+}
+.record-field__edit:hover,
+.record-field__edit[aria-pressed='true'] {
+  color: var(--on-primary-container);
+  background: var(--primary-container);
+  border-color: var(--primary);
+}
+.record-field__edit:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.record-field__hint {
+  color: var(--on-surface-variant);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+.record-field__error {
+  color: var(--error);
+  font-size: 0.75rem;
+}

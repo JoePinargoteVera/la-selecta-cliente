@@ -1,0 +1,626 @@
+<main class="workspace-page">
+  <div class="workspace-content">
+    <div class="page-heading invoice-row adaptive-invoice-section">
+      <div>
+        <h1 class="invoice-h1">Facturación</h1>
+        <p class="invoice-p">Control de facturas emitidas y estados SRI.</p>
+      </div>
+      <button
+        routerLink="/pos"
+        [disabled]="!canCreateInvoice()"
+        [attr.title]="canCreateInvoice() ? null : 'No tienes permiso para crear facturas'"
+        class="ui-button ui-button--primary"
+      >
+        Nueva venta
+      </button>
+    </div>
+
+    <div class="erp-metrics invoice-grid adaptive-invoice-section-2">
+      <div class="invoice-surface">
+        <p class="invoice-p-2">
+          Facturas visibles
+        </p>
+        <p class="invoice-p-3">{{ filteredInvoices().length }}</p>
+      </div>
+      <div class="invoice-surface">
+        <p class="invoice-p-2">
+          Total acumulado
+        </p>
+        <p class="invoice-p-4">
+          {{ totalAmount() | currency: 'USD' : 'symbol' : '1.2-2' }}
+        </p>
+      </div>
+      <div class="invoice-surface">
+        <p class="invoice-p-2">
+          Autorizadas
+        </p>
+        <p class="invoice-p-3">{{ authorizedCount() }}</p>
+      </div>
+    </div>
+
+    <div
+      class="invoice-row-2"
+      role="group"
+      aria-label="Filtrar facturas por estado"
+    >
+      <button
+        (click)="selectedStatus.set('all')"
+        [class.invoice-tr-3]="selectedStatus() === 'all'"
+        class="invoice-button adaptive-invoice-button"
+      >
+        Todas
+      </button>
+      <button
+        (click)="selectedStatus.set('authorized')"
+        [class.invoice-tr-3]="selectedStatus() === 'authorized'"
+        class="invoice-button adaptive-invoice-button"
+      >
+        Autorizadas
+      </button>
+      <button
+        (click)="selectedStatus.set('processing')"
+        [class.invoice-tr-3]="selectedStatus() === 'processing'"
+        class="invoice-button adaptive-invoice-button"
+      >
+        En proceso
+      </button>
+      <button
+        (click)="selectedStatus.set('draft')"
+        [class.invoice-tr-3]="selectedStatus() === 'draft'"
+        class="invoice-button adaptive-invoice-button"
+      >
+        Borrador
+      </button>
+    </div>
+
+    <div
+      class="ui-table-region invoice-surface-2"
+      tabindex="0"
+      role="region"
+      aria-label="Listado de facturas"
+    >
+      <table appPaginateTable class="ui-table">
+        <thead>
+          <tr class="invoice-tr">
+            <th
+              class="invoice-th"
+            >
+              Numero
+            </th>
+            <th
+              class="invoice-th"
+            >
+              Cliente
+            </th>
+            <th
+              class="invoice-th"
+            >
+              Fecha y hora
+            </th>
+            <th
+              class="invoice-th"
+            >
+              Atendió
+            </th>
+            <th
+              class="invoice-th"
+            >
+              Total
+            </th>
+            <th
+              class="invoice-th"
+            >
+              Saldo
+            </th>
+            <th
+              class="invoice-th"
+            >
+              Estado
+            </th>
+            <th
+              class="invoice-th-2"
+            >
+              Acciones
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (isLoading()) {
+            <tr>
+              <td colspan="8" class="invoice-td">
+                Cargando facturas...
+              </td>
+            </tr>
+          } @else if (error()) {
+            <tr>
+              <td colspan="8" class="invoice-td-2">{{ error() }}</td>
+            </tr>
+          } @else if (filteredInvoices().length === 0) {
+            <tr>
+              <td colspan="8" class="invoice-td">
+                <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="receipt_long" />
+                No hay facturas para mostrar.
+              </td>
+            </tr>
+          } @else {
+            @for (invoice of filteredInvoices(); track trackByInvoiceId($index, invoice)) {
+              <tr class="invoice-tr-2 adaptive-invoice-tr">
+                <td data-label="Numero" class="invoice-td-3">
+                  {{ getLegalInvoiceNumber(invoice) }}
+                </td>
+                <td data-label="Cliente" class="invoice-td-4">
+                  {{
+                    invoice.is_final_consumer
+                      ? 'Consumidor final'
+                      : invoice.partner?.name || 'Cliente no disponible'
+                  }}
+                </td>
+                <td data-label="Fecha y hora" class="invoice-td-5">
+                  {{
+                    invoice.transaction_at || invoice.issued_at || invoice.issue_date
+                      | date: 'dd/MM/yyyy, HH:mm'
+                  }}
+                </td>
+                <td data-label="Atendió" class="invoice-td-5">
+                  {{ invoice.seller?.name || 'No registrado' }}
+                </td>
+                <td data-label="Total" class="invoice-td-3">
+                  {{ invoice.total | currency: 'USD' : 'symbol' : '1.2-2' }}
+                </td>
+                <td data-label="Saldo" class="invoice-td-6">
+                  {{ invoice.balance ?? invoice.total | currency: 'USD' : 'symbol' : '1.2-2'
+                  }}<span class="invoice-span">{{
+                    invoice.payment_status || 'unpaid'
+                  }}</span>
+                </td>
+                <td data-label="Estado" class="invoice-td-5">
+                  {{ getDisplayStatus(invoice) }}
+                </td>
+                <td data-label="Acciones" class="invoice-td-7">
+                  <button
+                    type="button"
+                    (click)="openInvoiceView(invoice)"
+                    class="ui-button ui-button--text ui-button--icon row-action"
+                    aria-label="Visualizar factura"
+                  >
+                    <app-icon class="app-icon invoice-span-2" data-icon="visibility"
+                       name="visibility" />
+                  </button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+@if (selectedInvoice(); as invoice) {
+  <div class="ui-modal-backdrop ui-modal-backdrop--end">
+    <button
+      type="button"
+      (click)="closeInvoiceView()"
+      class="invoice-button-2"
+      aria-label="Cerrar visualizacion"
+    ></button>
+
+    <aside
+      #invoiceDialog
+      appFocusTrap
+      class="ui-modal ui-modal--drawer invoice-dialog invoice-aside"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="invoice-dialog-title"
+    >
+      <header class="ui-modal__header invoice-dialog__header">
+        <div class="invoice-dialog__identity">
+          <p class="invoice-p-5">Factura</p>
+          <h2 id="invoice-dialog-title" class="invoice-h2">
+            {{ getLegalInvoiceNumber(invoice) }}
+          </h2>
+          <p class="invoice-p-6">
+            {{
+              invoice.is_final_consumer
+                ? 'Consumidor final'
+                : invoice.partner?.name || 'Cliente no disponible'
+            }}
+          </p>
+        </div>
+
+        <div class="invoice-dialog__actions">
+          <button
+            type="button"
+            (click)="sendSelectedInvoiceByEmail()"
+            [disabled]="isSendingEmail() || !canEmailSelectedInvoice()"
+            [attr.title]="
+              !isSriAuthorized(invoice)
+                ? 'La factura debe estar autorizada por el SRI'
+                : invoice.is_final_consumer
+                  ? 'Consumidor final no tiene un correo asociado'
+                  : !invoice.partner?.email
+                    ? 'El cliente no tiene correo registrado'
+                    : !canSendInvoice()
+                      ? 'No tienes permiso para enviar facturas'
+                      : 'Reenvía el RIDE PDF y XML autorizado'
+            "
+            class="ui-button ui-button--secondary"
+          >
+            <app-icon class="app-icon" aria-hidden="true" name="mail" />
+            @if (isSendingEmail()) {
+              Enviando...
+            } @else {
+              <span class="invoice-action-copy invoice-action-copy--wide">Reenviar por correo</span>
+              <span class="invoice-action-copy invoice-action-copy--compact">Reenviar</span>
+            }
+          </button>
+          <button
+            type="button"
+            (click)="openSelectedInvoicePdf()"
+            [disabled]="isGeneratingPdf() || !canGeneratePdf(invoice)"
+            [attr.title]="
+              canGeneratePdf(invoice)
+                ? 'Abrir la factura en una pestaña nueva'
+                : 'La factura debe estar autorizada por el SRI'
+            "
+            class="ui-button ui-button--primary"
+          >
+            @if (isGeneratingPdf()) {
+              Abriendo...
+            } @else {
+              Abrir factura
+            }
+          </button>
+        </div>
+        <button
+          #invoiceDialogClose
+          type="button"
+          (click)="closeInvoiceView()"
+          class="ui-button ui-button--text ui-button--icon invoice-dialog__close"
+          aria-label="Cerrar"
+        >
+          <app-icon class="app-icon" data-icon="close" aria-hidden="true" name="close" />
+        </button>
+      </header>
+
+      <div class="ui-modal__body field-stack field-stack--comfortable invoice-section-2">
+        @if (viewError()) {
+          <div class="invoice-surface-3" role="alert">
+            {{ viewError() }}
+          </div>
+        }
+
+        @if (invoice.is_final_consumer) {
+          <div class="ui-alert ui-alert--info" role="note">
+            <app-icon class="app-icon" aria-hidden="true" name="print" />
+            Entrega el RIDE al comprador una vez que el comprobante esté autorizado.
+          </div>
+        }
+
+        <section
+          class="sri-process"
+          [class.sri-process--authorized]="isSriAuthorized(invoice)"
+          [class.sri-process--failure]="isSriFailure(invoice)"
+          aria-labelledby="invoice-sri-process-title"
+          aria-live="polite"
+        >
+          <div class="sri-process__main">
+            <div class="sri-process__copy">
+              <div class="sri-process__heading">
+                <div class="sri-process__title">
+                  <div class="sri-process__icon" aria-hidden="true">
+                    <app-icon class="app-icon" [name]="isSriAuthorized(invoice)
+                          ? 'verified'
+                          : isSriFailure(invoice)
+                            ? 'error'
+                            : 'sync_alt'" />
+                  </div>
+                  <h3 id="invoice-sri-process-title">Estado de emisión SRI</h3>
+                </div>
+                <span class="sri-process__status">{{ getSriStatusLabel(invoice) }}</span>
+              </div>
+              <p>{{ getSriStatusDescription(invoice) }}</p>
+              <dl class="sri-process__metadata">
+                <div>
+                  <dt>Etapa</dt>
+                  <dd>{{ getSriStageLabel(invoice) }}</dd>
+                </div>
+                <div>
+                  <dt>Intentos</dt>
+                  <dd>{{ invoice.sri_process?.attempts ?? 0 }}</dd>
+                </div>
+              </dl>
+              @if (getSriLastError(invoice); as lastError) {
+                <div class="sri-process__error" role="note">
+                  <strong>Último error</strong>
+                  <p>{{ lastError }}</p>
+                </div>
+              }
+              @if (!canIssueInvoice() && !isSriAuthorized(invoice)) {
+                <p class="sri-process__permission">
+                  No tienes permiso para emitir o reintentar facturas.
+                </p>
+              }
+            </div>
+          </div>
+
+          <div class="sri-process__actions">
+            @if (canRefreshInvoiceSri(invoice)) {
+              <button
+                type="button"
+                class="ui-button ui-button--secondary"
+                (click)="refreshSelectedInvoiceSri()"
+                [disabled]="isRefreshingSri() || isProcessingSri()"
+              >
+                <app-icon class="app-icon" aria-hidden="true" name="refresh" />
+                {{ isRefreshingSri() ? 'Actualizando…' : 'Actualizar estado' }}
+              </button>
+            }
+            @if (canSendInvoiceToSri(invoice) || canRetryInvoiceSri(invoice)) {
+              <button
+                type="button"
+                class="ui-button ui-button--primary"
+                (click)="processSelectedInvoiceSri()"
+                [disabled]="isProcessingSri() || isRefreshingSri()"
+              >
+                <app-icon class="app-icon" aria-hidden="true" name="send" />
+                @if (isProcessingSri()) {
+                  Enviando…
+                } @else if (canRetryInvoiceSri(invoice)) {
+                  Reintentar envío
+                } @else {
+                  Enviar al SRI
+                }
+              </button>
+            }
+          </div>
+        </section>
+
+        <section class="invoice-facts invoice-section-3 adaptive-invoice-section-3">
+          <div class="invoice-surface-4">
+            <p class="invoice-p-7">Estado</p>
+            <p class="invoice-p-8">
+              {{ getDisplayStatus(invoice) }}
+            </p>
+          </div>
+          <div class="invoice-surface-4">
+            <p class="invoice-p-7">Fecha</p>
+            <p class="invoice-p-8">
+              {{ invoice.issue_date | date: 'dd/MM/yyyy' }}
+            </p>
+          </div>
+          <div class="invoice-surface-4">
+            <p class="invoice-p-7">
+              Base imponible
+            </p>
+            <p class="invoice-p-8">
+              {{ invoice.subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}
+            </p>
+          </div>
+          <div class="invoice-surface-5">
+            <p class="invoice-p-9">Total</p>
+            <p class="invoice-p-10">
+              {{ invoice.total | currency: 'USD' : 'symbol' : '1.2-2' }}
+            </p>
+          </div>
+        </section>
+
+        <section class="invoice-payment-summary invoice-section-4">
+          <div class="invoice-payment-summary__facts">
+            <div>
+              <p class="invoice-p-7">Cobrado</p>
+              <p class="invoice-p-11">
+                {{ invoice.paid_amount ?? 0 | currency: 'USD' : 'symbol' : '1.2-2' }}
+              </p>
+            </div>
+            <div>
+              <p class="invoice-p-7">Saldo</p>
+              <p class="invoice-p-10">
+                {{ invoice.balance ?? invoice.total | currency: 'USD' : 'symbol' : '1.2-2' }}
+              </p>
+            </div>
+            <div>
+              <p class="invoice-p-7">
+                Vencimiento
+              </p>
+              <p class="invoice-p-11">
+                {{ invoice.due_date ? (invoice.due_date | date: 'dd/MM/yyyy') : 'Al contado' }}
+              </p>
+            </div>
+            @if (invoice.sale_condition === 'credit') {
+              <a routerLink="/receivables" class="ui-button ui-button--secondary">Abrir cartera</a>
+            } @else {
+              <span class="status-badge status-badge--success">Venta al contado</span>
+            }
+          </div>
+        </section>
+
+        <section class="transaction-detail" aria-labelledby="transaction-detail-title">
+          <header>
+            <div>
+              <h3 id="transaction-detail-title">Datos de la transacción</h3>
+              <p>Responsable, momento del cobro y valores recibidos.</p>
+            </div>
+            <app-icon class="app-icon" aria-hidden="true" name="point_of_sale" />
+          </header>
+          <dl class="transaction-detail__meta">
+            <div>
+              <dt>Atendió</dt>
+              <dd>{{ invoice.seller?.name || 'No registrado' }}</dd>
+            </div>
+            <div>
+              <dt>Fecha y hora</dt>
+              <dd>
+                {{
+                  invoice.transaction_at || invoice.issued_at || invoice.created_at
+                    | date: 'dd/MM/yyyy, HH:mm:ss'
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt>Tipo de venta</dt>
+              <dd>{{ invoice.is_pos ? 'Punto de venta' : 'Facturación' }}</dd>
+            </div>
+          </dl>
+          @if (invoice.payments?.length) {
+            <div class="transaction-payments">
+              @for (payment of invoice.payments; track payment.id) {
+                <article>
+                  <div class="transaction-payments__method">
+                    <app-icon class="app-icon" aria-hidden="true" name="payments" /><span
+                      ><strong>{{ payment.payment_method?.name || payment.method }}</strong>
+                      @if (payment.reference) {
+                        <small>Referencia: {{ payment.reference }}</small>
+                      }
+                    </span>
+                  </div>
+                  <dl>
+                    <div>
+                      <dt>Aplicado</dt>
+                      <dd>{{ payment.amount | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+                    </div>
+                    <div>
+                      <dt>Recibido</dt>
+                      <dd>
+                        {{
+                          payment.received_amount ?? payment.amount
+                            | currency: 'USD' : 'symbol' : '1.2-2'
+                        }}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Cambio</dt>
+                      <dd>{{ payment.change_amount | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+                    </div>
+                  </dl>
+                </article>
+              }
+            </div>
+          } @else {
+            <p class="transaction-detail__empty">
+              Esta factura no tiene un cobro asociado. Puede corresponder a una venta a crédito o a
+              un documento creado fuera del POS.
+            </p>
+          }
+        </section>
+
+        <section class="invoice-section-5">
+          <div class="invoice-surface-6">
+            <p class="invoice-p-12">
+              {{
+                invoice.is_final_consumer ? 'Datos tributarios del comprador' : 'Datos del cliente'
+              }}
+            </p>
+          </div>
+          <div class="invoice-grid-2 adaptive-invoice-section-4">
+            <div>
+              <p class="invoice-p-13">Identificacion</p>
+              <p class="invoice-p-14">
+                {{
+                  invoice.is_final_consumer
+                    ? '9999999999999'
+                    : invoice.partner?.identification || 'No registrado'
+                }}
+              </p>
+            </div>
+            <div>
+              <p class="invoice-p-13">Email</p>
+              <p class="invoice-p-14">
+                {{
+                  invoice.is_final_consumer
+                    ? 'No aplica'
+                    : invoice.partner?.email || 'No registrado'
+                }}
+              </p>
+            </div>
+            <div class="adaptive-invoice-section-5">
+              <p class="invoice-p-13">Direccion</p>
+              <p class="invoice-p-14">
+                {{
+                  invoice.is_final_consumer
+                    ? 'No aplica'
+                    : invoice.partner?.address || 'No registrada'
+                }}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="invoice-section-5">
+          <div class="invoice-row-3">
+            <p class="invoice-p-12">Detalle</p>
+            <p class="invoice-p-15">{{ invoice.items.length }} item(s)</p>
+          </div>
+          <div
+            class="ui-table-region"
+            tabindex="0"
+            role="region"
+            aria-label="Detalle de la factura"
+          >
+            <table appPaginateTable class="ui-table invoice-detail-table">
+              <thead>
+                <tr class="invoice-tr-3">
+                  <th
+                    class="invoice-th-3"
+                  >
+                    Descripcion
+                  </th>
+                  <th
+                    class="invoice-th-4"
+                  >
+                    Cant.
+                  </th>
+                  <th
+                    class="invoice-th-4"
+                  >
+                    P. unitario
+                  </th>
+                  <th
+                    class="invoice-th-4"
+                  >
+                    Total
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of invoice.items; track item.id ?? $index) {
+                  <tr>
+                    <td data-label="Descripción" class="invoice-td-8">
+                      {{ item.description }}
+                    </td>
+                    <td
+                      data-label="Cantidad"
+                      class="invoice-td-9"
+                    >
+                      {{ item.quantity }}
+                    </td>
+                    <td
+                      data-label="P. unitario"
+                      class="invoice-td-9"
+                    >
+                      {{
+                        item.source_unit_price ?? item.unit_price
+                          | currency: 'USD' : 'symbol' : '1.2-2'
+                      }}
+                    </td>
+                    <td
+                      data-label="Total"
+                      class="invoice-td-10"
+                    >
+                      {{
+                        item.total ??
+                          item.quantity * (item.source_unit_price ?? item.unit_price) -
+                            (item.source_discount ?? item.discount ?? 0)
+                          | currency: 'USD' : 'symbol' : '1.2-2'
+                      }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </div>
+}

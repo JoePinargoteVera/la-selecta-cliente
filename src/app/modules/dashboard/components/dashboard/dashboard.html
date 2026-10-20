@@ -1,0 +1,360 @@
+<main class="analytics-page">
+  <div class="analytics-shell">
+    <header class="page-heading">
+      <div>
+        <h1>Tu negocio hoy</h1>
+        <p>Operación de hoy frente a ayer. Consulta otros períodos en Reportes.</p>
+      </div>
+      <div class="heading-actions">
+        <a routerLink="/reports" class="text-button">Abrir análisis completo</a>
+        <button
+          type="button"
+          routerLink="/pos"
+          class="ui-button ui-button--primary primary-button"
+          [disabled]="!canCreateInvoice()"
+        >
+          Nueva venta
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="error-state" role="alert">
+        <span>{{ error() }}</span>
+        <button type="button" (click)="reload()">Reintentar</button>
+      </div>
+    }
+
+    @if (isLoading() && !report()) {
+      <section class="dashboard-loading" aria-live="polite" aria-busy="true">
+        <div></div>
+        <div></div>
+        <div></div>
+        <p>Reconstruyendo el período y su comparación…</p>
+      </section>
+    } @else if (report(); as dashboard) {
+      <div class="dashboard-overview">
+        @if (dashboard.operation; as operation) {
+          <section
+            class="executive-ledger operation-ledger"
+            aria-label="Actividad del punto de venta de hoy"
+          >
+            <div class="ledger-context">
+              <div>
+                <h2>Actividad de caja · Hoy</h2>
+                <p>Ventas completadas, incluso si el SRI todavía está procesando el comprobante.</p>
+              </div>
+            </div>
+            <div class="ledger-row revenue-row">
+              @for (metric of operationMetrics(); track metric.label) {
+                <article class="ledger-metric" [title]="metric.help">
+                  <div class="metric-label">
+                    <span>{{ metric.label }}</span
+                    ><small>{{ kindLabel(metric) }}</small>
+                  </div>
+                  <strong>{{ metricValue(metric) }}</strong>
+                  <p>{{ comparison(metric) }}</p>
+                </article>
+              }
+            </div>
+            <div
+              class="comparison-chart product-chart"
+              role="list"
+              aria-label="Productos más vendidos en caja por ingreso neto"
+            >
+              <h3>Productos que lideran hoy · ingreso sin impuestos, antes de devoluciones</h3>
+              @for (product of operation.products; track product.id) {
+                <div class="product-line" role="listitem">
+                  <span>{{ product.name }}</span>
+                  <div>
+                    <i
+                      [style.width.%]="
+                        comparisonWidth(product.amount, operation.products[0].amount)
+                      "
+                    ></i>
+                  </div>
+                  <b>{{ money(product.amount) }}</b>
+                </div>
+              } @empty {
+                <p class="ui-empty-copy">
+                  <app-icon
+                    class="app-icon ui-empty-icon"
+                    aria-hidden="true"
+                    name="inventory_2"
+                  />Todavía no hay productos vendidos en caja hoy.
+                </p>
+              }
+            </div>
+          </section>
+        }
+        <section
+          class="executive-ledger billing-ledger"
+          aria-label="Resumen ejecutivo"
+          aria-live="polite"
+        >
+          <div class="ledger-context">
+            <div>
+              <h2>
+                Facturación autorizada ·
+                {{ dashboard.meta.period.to | date: 'dd MMM yyyy' }}
+              </h2>
+              <p>Acumulado de hoy frente al día completo de ayer · Comprobantes autorizados</p>
+            </div>
+            <span>USD · {{ dashboard.meta.timezone }}</span>
+          </div>
+
+          @for (group of billingMetricGroups(); track $index) {
+            <div class="ledger-row" [class.revenue-row]="$first" [class.result-row]="!$first">
+              @for (metric of group; track metric.label) {
+                <article class="ledger-metric" [attr.data-trend]="metric.trend">
+                  <div class="metric-label">
+                    <span>{{ metric.label }}</span>
+                    <small>{{ kindLabel(metric) }}</small>
+                  </div>
+                  <strong>{{ metricValue(metric) }}</strong>
+                  <p>{{ comparison(metric) }}</p>
+                </article>
+              }
+            </div>
+          }
+        </section>
+      </div>
+
+      <div class="dashboard-grid">
+        <section class="trend-panel">
+          <div class="section-heading">
+            <div>
+              <h2>Hoy frente a ayer</h2>
+              <p>Valores reales de ambos días. Hoy sigue en curso.</p>
+            </div>
+            <div class="chart-legend" aria-hidden="true">
+              <span data-series="sales">Vendido</span>
+              <span data-series="collected">Cobrado</span>
+              <span data-series="expenses">Gastos</span>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="comparison-chart" role="list" aria-label="Comparación de hoy con ayer">
+              @for (metric of revenueMetrics(); track metric.label) {
+                <article
+                  role="listitem"
+                  [attr.aria-label]="
+                    'vendido · ' +
+                    metric.label +
+                    ': hoy ' +
+                    metricValue(metric) +
+                    ', ayer ' +
+                    number(metric.previous, 2)
+                  "
+                >
+                  <h3>{{ metric.label }}</h3>
+                  <div class="comparison-line">
+                    <span>Hoy</span>
+                    <div>
+                      <i [style.width.%]="comparisonWidth(metric.value, metric.previous)"></i>
+                    </div>
+                    <b>{{ metricValue(metric) }}</b>
+                  </div>
+                  <div class="comparison-line previous">
+                    <span>Ayer</span>
+                    <div>
+                      <i [style.width.%]="comparisonWidth(metric.previous, metric.value)"></i>
+                    </div>
+                    <b>{{
+                      metric.unit === 'count' ? number(metric.previous, 0) : money(metric.previous)
+                    }}</b>
+                  </div>
+                </article>
+              }
+            </div>
+          </div>
+        </section>
+
+        <aside class="attention-panel">
+          <div class="section-heading">
+            <div>
+              <h2>Requiere atención</h2>
+              <p>Excepciones que pueden afectar caja u operación.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="attention-summary">
+              <a routerLink="/receivables">
+                <span>CxC vencida</span>
+                <strong>{{ dashboard.attention.overdue_receivables.length }}</strong>
+              </a>
+              <a routerLink="/purchases">
+                <span>CxP vencida</span>
+                <strong>{{ dashboard.attention.overdue_payables.length }}</strong>
+              </a>
+              <a routerLink="/inventory">
+                <span>Stock bajo</span>
+                <strong>{{ dashboard.attention.low_stock.length }}</strong>
+              </a>
+              <a routerLink="/invoices">
+                <span>SRI pendiente</span>
+                <strong>{{ dashboard.attention.pending_documents.total }}</strong>
+              </a>
+            </div>
+            @if (dashboard.attention.low_stock.length > 0) {
+              <div class="attention-list">
+                @for (
+                  alert of dashboard.attention.low_stock.slice(0, 4);
+                  track alert.product_id + alert.warehouse_id
+                ) {
+                  <div>
+                    <span
+                      ><b>{{ alert.product_name }}</b
+                      ><small>{{ alert.warehouse_name }}</small></span
+                    >
+                    <strong>{{ alert.available_stock }} / mín. {{ alert.min_stock }}</strong>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="quiet-state ui-empty-copy">
+                <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="inventory" />No
+                hay alertas de stock configurado en el alcance actual.
+              </p>
+            }
+          </div>
+        </aside>
+      </div>
+
+      <div class="dashboard-grid dashboard-visuals">
+        <section class="trend-panel">
+          <div class="section-heading">
+            <div>
+              <h2>Tendencia de ventas y cobros</h2>
+              <p>Últimos 7 días, incluido hoy en curso · importes diarios en USD.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <app-sales-line-chart
+              [points]="trendSeries()"
+              title="Ventas y cobros de los últimos 7 días"
+            ></app-sales-line-chart>
+          </div>
+        </section>
+        <section class="trend-panel">
+          <div class="section-heading">
+            <div>
+              <h2>Ventas por categoría</h2>
+              <p>Ingreso neto sin impuestos de los últimos 7 días.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <app-category-pie-chart
+              [items]="salesPieItems()"
+              title="Ventas por categoría de los últimos 7 días"
+            ></app-category-pie-chart>
+          </div>
+        </section>
+      </div>
+
+      <div class="dashboard-grid compact-insights">
+        <section class="trend-panel">
+          <div class="section-heading">
+            <div>
+              <h2>Ventas por usuario</h2>
+              <p>Comprobantes autorizados emitidos hoy.</p>
+            </div>
+          </div>
+          <div class="panel-body insight-list">
+            @for (user of dashboard.highlights.users || []; track user.id || user.name) {
+              <div>
+                <span
+                  ><b>{{ user.name }}</b
+                  ><small>{{ user.sales_count || 0 }} ventas</small></span
+                ><strong>{{ money(user.revenue || 0) }}</strong>
+              </div>
+            } @empty {
+              <p class="quiet-state ui-empty-copy">
+                <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="group" />Todavía
+                no hay ventas autorizadas por usuario.
+              </p>
+            }
+          </div>
+        </section>
+        <section class="trend-panel">
+          <div class="section-heading">
+            <div>
+              <h2>Cobros por método</h2>
+              <p>Movimientos netos recibidos hoy, menos reversos.</p>
+            </div>
+          </div>
+          <div class="panel-body insight-list">
+            @for (method of dashboard.highlights.payment_methods || []; track method.method) {
+              <div>
+                <span
+                  ><b>{{ methodLabel(method.method) }}</b
+                  ><small>{{ method.customers }} clientes</small></span
+                ><strong>{{ money(method.amount) }}</strong>
+              </div>
+            } @empty {
+              <p class="quiet-state ui-empty-copy">
+                <app-icon
+                  class="app-icon ui-empty-icon"
+                  aria-hidden="true"
+                  name="payments"
+                />Todavía no hay cobros registrados hoy.
+              </p>
+            }
+          </div>
+        </section>
+      </div>
+
+      <section class="ranking-panel">
+        <div class="section-heading">
+          <div>
+            <h2>Qué está moviendo el resultado</h2>
+            <p>Productos ordenados por ingreso neto, con su costo histórico y margen.</p>
+          </div>
+          <a routerLink="/reports" class="text-button">Ver todas las dimensiones</a>
+        </div>
+        @if (dashboard.highlights.products.length === 0) {
+          <div class="empty-state">
+            <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="inventory_2" />
+            <h3>Sin productos vendidos</h3>
+            <p>El ranking aparecerá cuando existan comprobantes autorizados en el período.</p>
+          </div>
+        } @else {
+          <div class="ui-table-region table-scroll" tabindex="0" aria-label="Facturas recientes">
+            <table appPaginateTable class="ui-table">
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th class="numeric">Unidades</th>
+                  <th class="numeric">Ingreso neto</th>
+                  <th class="numeric">COGS</th>
+                  <th class="numeric">Margen</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (product of dashboard.highlights.products; track product.id) {
+                  <tr>
+                    <td data-label="Producto">
+                      <b>{{ product.name }}</b
+                      ><small>{{ product.category }} · {{ product.sku || 'Sin SKU' }}</small>
+                    </td>
+                    <td data-label="Unidades" class="numeric">{{ number(product.units, 2) }}</td>
+                    <td data-label="Ingreso neto" class="numeric">{{ money(product.revenue) }}</td>
+                    <td data-label="COGS" class="numeric">{{ money(product.cogs) }}</td>
+                    <td data-label="Margen" class="numeric">
+                      <b>{{ money(product.gross_profit) }}</b
+                      ><small>{{ number(product.margin_percent) }}%</small>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <footer class="quality-note">
+          <app-icon class="app-icon" aria-hidden="true" name="info" />
+          <p>{{ dashboard.data_quality.note }}</p>
+        </footer>
+      </section>
+    }
+  </div>
+</main>

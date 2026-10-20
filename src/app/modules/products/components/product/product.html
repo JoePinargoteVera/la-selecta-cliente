@@ -1,0 +1,180 @@
+<main class="record-page">
+  <header class="record-page__heading">
+    <div>
+      <h1>Productos</h1>
+      <p>El catálogo de La Selecta: precios, clasificación y disponibilidad para la venta.</p>
+    </div>
+    <div class="record-actions">
+      <a routerLink="/inventory" class="ui-button ui-button--secondary"
+        ><app-icon aria-hidden="true" name="inventory_2" />Inventario</a
+      ><button
+        type="button"
+        routerLink="new"
+        class="ui-button ui-button--primary"
+        [disabled]="!canCreateProduct()"
+      >
+        <app-icon aria-hidden="true" name="add" />Nuevo producto
+      </button>
+    </div>
+  </header>
+  <section class="record-strip" aria-label="Resumen del catálogo">
+    <div>
+      <span>Productos en el catálogo</span><strong>{{ totalProducts() }}</strong
+      ><small>Total de registros</small>
+    </div>
+    <div>
+      <span>En esta página</span><strong>{{ filteredProducts().length }}</strong
+      ><small>Resultados del listado actual</small>
+    </div>
+    <div>
+      <span>Activos en esta página</span><strong>{{ activeProducts() }}</strong
+      ><small>Disponibles para operar</small>
+    </div>
+  </section>
+  <section class="record-register" aria-labelledby="product-register-title">
+    <div class="record-register__heading">
+      <div>
+        <h2 id="product-register-title">Catálogo de productos</h2>
+        <p>Abre una ficha para consultar o actualizar el producto.</p>
+      </div>
+      <label class="record-search"
+        ><app-icon aria-hidden="true" name="search" /><input
+          type="search"
+          [ngModel]="search()"
+          (ngModelChange)="onSearchChange($event)"
+          aria-label="Buscar productos por nombre, SKU o categoría"
+          placeholder="Nombre, SKU o categoría"
+        />
+        @if (search()) {
+          <button type="button" (click)="onSearchChange('')" aria-label="Limpiar búsqueda">
+            <app-icon aria-hidden="true" name="close" />
+          </button>
+        }
+      </label>
+    </div>
+    <div class="ui-table-region" tabindex="0" aria-label="Listado de productos">
+      <table
+        appPaginateTable
+        [remotePagination]="pagination()"
+        (pageRequested)="loadProducts($event)"
+        class="ui-table product-register-table"
+      >
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Clasificación</th>
+            <th class="numeric">Precio de venta</th>
+            <th class="numeric">Disponible</th>
+            <th>Estado</th>
+            <th><span class="sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (isLoading()) {
+            <tr>
+              <td colspan="6"><div class="ui-state" role="status">Cargando productos…</div></td>
+            </tr>
+          } @else if (error()) {
+            <tr>
+              <td colspan="6">
+                <div class="ui-state ui-state--error" role="alert">
+                  <p>{{ error() }}</p>
+                  <button
+                    type="button"
+                    class="ui-button ui-button--secondary"
+                    (click)="loadProducts()"
+                  >
+                    Reintentar
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @else {
+            @for (product of filteredProducts(); track product.id) {
+              <tr>
+                <td data-label="Producto">
+                  <div class="record-person">
+                    <div class="record-avatar">
+                      @if (product.images?.[0]; as image) {
+                        <img [src]="image.url" [alt]="image.alt_text || product.name" />
+                      } @else {
+                        <app-icon aria-hidden="true" name="inventory_2" />
+                      }
+                    </div>
+                    <div>
+                      <a [routerLink]="[product.id]" class="record-link">{{ product.name }}</a
+                      ><small
+                        >{{ product.sku || 'Sin SKU' }}
+                        @if (product.barcode) {
+                          · {{ product.barcode }}
+                        }
+                      </small>
+                    </div>
+                  </div>
+                </td>
+                <td data-label="Clasificación">
+                  <strong class="product-category">{{
+                    product.category_name || 'Sin categoría'
+                  }}</strong
+                  ><small class="cell-secondary">{{ getTypeLabel(product) }}</small>
+                </td>
+                <td data-label="Precio de venta" class="numeric">
+                  <strong>{{
+                    product.price ?? 0 | currency: product.currency || 'USD' : 'symbol' : '1.2-2'
+                  }}</strong
+                  ><small class="cell-secondary">{{
+                    product.tax_included ? 'Impuesto incluido' : 'Antes de impuestos'
+                  }}</small>
+                </td>
+                <td data-label="Disponible" class="numeric">
+                  @if (product.type === 'service' || product.track_inventory === false) {
+                    <span class="cell-secondary">No controla stock</span>
+                  } @else if (product.available_stock != null) {
+                    <strong>{{ product.available_stock | number: '1.0-3' }}</strong
+                    ><small class="cell-secondary">{{ product.base_unit?.symbol || 'und' }}</small>
+                  } @else {
+                    <span class="cell-secondary">Sin información</span>
+                  }
+                </td>
+                <td data-label="Estado">
+                  <span class="record-status" [class.record-status--inactive]="!product.active">{{
+                    getStatusLabel(product)
+                  }}</span>
+                </td>
+                <td data-label="Ficha">
+                  <a
+                    [routerLink]="[product.id]"
+                    class="ui-button ui-button--text"
+                    [attr.aria-label]="'Ver ficha de ' + product.name"
+                    >Ver ficha<app-icon aria-hidden="true" name="visibility"
+                  /></a>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6">
+                  <div class="ui-state">
+                    <app-icon aria-hidden="true" name="inventory_2" /><strong>{{
+                      search() ? 'No hay coincidencias' : 'El catálogo está vacío'
+                    }}</strong>
+                    <p>
+                      {{
+                        search()
+                          ? 'Prueba con otro nombre, código o categoría.'
+                          : 'Registra un producto para empezar a vender.'
+                      }}
+                    </p>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    <footer class="record-table-note">
+      Los precios y las existencias corresponden a los productos de esta página.
+    </footer>
+  </section>
+</main>
+<router-outlet />

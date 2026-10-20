@@ -1,0 +1,54 @@
+<main class="register-main">
+  <div class="ui-panel ui-panel--raised register-section">
+    <h2 class="register-h2">
+      {{ isDesktopMode ? 'Configurar empresa y administrador' : 'Crear cuenta' }}
+    </h2>
+    <p class="register-p">
+      {{ isDesktopMode ? 'Registra los datos de la empresa y crea la cuenta del usuario administrador para iniciar.' : 'Crea una empresa y su cuenta administradora.' }}
+    </p>
+
+    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="field-stack">
+      <div>
+        <label for="register-name" class="register-label">Nombre</label>
+        <input id="register-name" formControlName="name" autocomplete="name" class="register-input" />
+      </div>
+      <div>
+        <label for="register-email" class="register-label">Correo</label>
+        <input id="register-email" formControlName="email" type="email" autocomplete="email" class="register-input" />
+      </div>
+      <div>
+        <label for="register-password" class="register-label">Contraseña</label>
+        <input id="register-password" formControlName="password" type="password" autocomplete="new-password" class="register-input" />
+      </div>
+      <div>
+        <label for="register-company" class="register-label">Empresa</label>
+        <input id="register-company" formControlName="company_name" autocomplete="organization" class="register-input" />
+      </div>
+      <div>
+        <label for="register-ruc" class="register-label">RUC</label>
+        <input id="register-ruc" formControlName="company_ruc" inputmode="numeric" maxlength="13" class="register-input" />
+      </div>
+
+      @if (error()) {
+        <div class="register-surface" role="alert">{{ error() }}</div>
+      }
+
+      <button
+        type="submit"
+        [disabled]="isLoading() || registerForm.invalid"
+        class="ui-button ui-button--primary register-button"
+      >
+        @if (isLoading()) {
+          Registrando...
+        } @else {
+          {{ isDesktopMode ? 'Crear empresa y administrador' : 'Crear cuenta' }}
+        }
+      </button>
+    </form>
+
+    <p class="register-p-2">
+      ¿Ya tienes cuenta?
+      <a routerLink="/login" class="register-a">Inicia sesión</a>
+    </p>
+  </div>
+</main>

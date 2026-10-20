@@ -1,0 +1,691 @@
+<main class="record-page">
+  <header class="record-page__heading">
+    <div>
+      <h1>Promociones</h1>
+      <p>Ofertas del negocio, condiciones de aplicación y calendario comercial.</p>
+    </div>
+    @if (canManage) {
+      <button type="button" class="ui-button ui-button--primary" (click)="create()">
+        <app-icon aria-hidden="true" name="add" />Nueva promoción
+      </button>
+    }
+  </header>
+  @if (error()) {
+    <div class="ui-alert ui-alert--error" role="alert">{{ error() }}</div>
+  }
+  @if (message()) {
+    <div class="ui-alert" role="status">{{ message() }}</div>
+  }
+  <section class="offer-operation" aria-label="Aplicación de promociones">
+    <div class="offer-operation__copy">
+      <app-icon aria-hidden="true" name="local_offer" />
+      <div>
+        <h2>Aplicación automática</h2>
+        <p>
+          {{
+            enabled()
+              ? 'Las ofertas activadas se aplican cuando cumplen sus condiciones y horario.'
+              : 'La aplicación de promociones está pausada.'
+          }}
+        </p>
+      </div>
+    </div>
+    <div class="record-actions">
+      <span class="record-status" [class.record-status--inactive]="!enabled()">{{
+        enabled() ? 'Habilitada' : 'Pausada'
+      }}</span>
+      @if (canManage) {
+        <button type="button" class="ui-button ui-button--secondary" (click)="toggleAll()">
+          {{ enabled() ? 'Pausar aplicación' : 'Habilitar aplicación' }}
+        </button>
+      }
+    </div>
+  </section>
+  <section class="record-register" aria-labelledby="offers-title">
+    <div class="record-register__heading">
+      <div>
+        <h2 id="offers-title">Ofertas configuradas</h2>
+        <p>{{ promotions().length }} promociones · {{ activeCount() }} activadas</p>
+      </div>
+      <span class="offer-register-note">Consulta las condiciones antes de activar una oferta.</span>
+    </div>
+    @if (loading()) {
+      <div class="ui-state" role="status">Cargando promociones…</div>
+    } @else {
+      <div class="ui-table-region" tabindex="0" aria-label="Ofertas configuradas">
+        <table class="ui-table offer-table">
+          <thead>
+            <tr>
+              <th>Promoción</th>
+              <th>Beneficio</th>
+              <th>Alcance y vigencia</th>
+              <th>Estado</th>
+              <th><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (promotion of promotions(); track promotion.id) {
+              <tr>
+                <td>
+                  <button type="button" class="record-link offer-name" (click)="view(promotion)">
+                    {{ promotion.name }}</button
+                  ><small>{{ promotion.description || 'Sin descripción adicional' }}</small>
+                </td>
+                <td>
+                  <strong class="offer-benefit">{{ benefit(promotion) }}</strong>
+                  @if (promotion.kind === 'loyalty') {
+                    <small>{{ promotion.required_purchases }} compras necesarias</small>
+                  }
+                </td>
+                <td>
+                  <strong>{{ scopeLabel(promotion) }}</strong
+                  ><small
+                    >{{ promotion.starts_at | date: 'dd MMM yyyy' }} –
+                    {{ promotion.ends_at | date: 'dd MMM yyyy' }}</small
+                  >
+                </td>
+                <td>
+                  <span class="record-status" [class.record-status--inactive]="!promotion.active">{{
+                    promotion.active ? 'Activada' : 'Pausada'
+                  }}</span>
+                </td>
+                <td>
+                  <div class="record-actions">
+                    <button
+                      type="button"
+                      class="ui-button ui-button--text"
+                      (click)="view(promotion)"
+                      [attr.aria-label]="'Ver promoción ' + promotion.name"
+                    >
+                      Ver detalle
+                    </button>
+                    @if (canManage) {
+                      <button
+                        type="button"
+                        class="ui-button ui-button--secondary ui-button--icon"
+                        (click)="edit(promotion)"
+                        [attr.aria-label]="'Editar ' + promotion.name"
+                      >
+                        <app-icon aria-hidden="true" name="edit" /></button
+                      ><button
+                        type="button"
+                        class="ui-button ui-button--text"
+                        (click)="toggle(promotion)"
+                      >
+                        {{ promotion.active ? 'Pausar' : 'Activar' }}
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5">
+                  <div class="ui-state">
+                    <app-icon aria-hidden="true" name="local_offer" /><strong
+                      >Todavía no hay promociones</strong
+                    >
+                    <p>Crea una oferta y define su beneficio, alcance y vigencia.</p>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+  <section class="record-register" aria-labelledby="festivities-title">
+    <div class="record-register__heading">
+      <div>
+        <h2 id="festivities-title">Calendario de festividades</h2>
+        <p>Fechas que puedes asociar a las promociones.</p>
+      </div>
+      @if (canManage) {
+        <button
+          type="button"
+          class="ui-button ui-button--secondary"
+          (click)="
+            festival = { name: '', description: '', starts_on: '', ends_on: '', active: true };
+            showFestivityForm = true
+          "
+        >
+          <app-icon aria-hidden="true" name="add" />Agregar festividad
+        </button>
+      }
+    </div>
+    <div class="festival-register">
+      @for (festivity of festivities(); track festivity.id) {
+        <div>
+          <div>
+            <strong>{{ festivity.name }}</strong
+            ><small
+              >{{ festivity.starts_on | date: 'dd MMM yyyy' }} –
+              {{ festivity.ends_on | date: 'dd MMM yyyy' }}</small
+            >
+          </div>
+          <span class="record-status" [class.record-status--inactive]="!festivity.active">{{
+            festivity.active ? 'Activa' : 'Pausada'
+          }}</span>
+          @if (canManage) {
+            <button
+              type="button"
+              class="ui-button ui-button--text"
+              (click)="editFestivity(festivity)"
+            >
+              Editar
+            </button>
+          }
+        </div>
+      } @empty {
+        <p class="festival-empty">
+          No hay festividades registradas. Puedes crear promociones sin asociarlas a una fecha
+          especial.
+        </p>
+      }
+    </div>
+  </section>
+
+  @if (selectedPromotion(); as promotion) {
+    <div class="record-overlay">
+      <button
+        type="button"
+        class="record-scrim"
+        (click)="closeDetail()"
+        aria-label="Cerrar detalle de promoción"
+      ></button>
+      <section
+        class="record-sheet record-sheet--compact"
+        appFocusTrap
+        (focusTrapEscape)="closeDetail()"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="promotion-detail-title"
+      >
+        <header class="record-sheet__header">
+          <div>
+            <h2 id="promotion-detail-title">Detalle de promoción</h2>
+            <p>Beneficio y condiciones de aplicación.</p>
+          </div>
+          <button
+            type="button"
+            class="ui-button ui-button--text ui-button--icon"
+            (click)="closeDetail()"
+            aria-label="Cerrar detalle"
+          >
+            <app-icon aria-hidden="true" name="close" />
+          </button>
+        </header>
+        <div class="record-sheet__body">
+          <div class="record-layout">
+            <aside class="record-context">
+              <div class="record-context__mark">
+                <app-icon aria-hidden="true" name="local_offer" />
+              </div>
+              <h3>{{ promotion.name }}</h3>
+              <p>{{ promotion.description || 'Sin descripción adicional' }}</p>
+              <span class="record-status" [class.record-status--inactive]="!promotion.active">{{
+                promotion.active ? 'Activada' : 'Pausada'
+              }}</span>
+              <dl>
+                <div>
+                  <dt>Beneficio</dt>
+                  <dd>{{ benefit(promotion) }}</dd>
+                </div>
+                <div>
+                  <dt>Aplica a</dt>
+                  <dd>{{ scopeLabel(promotion) }}</dd>
+                </div>
+              </dl>
+            </aside>
+            <div class="record-sections">
+              <section class="record-section">
+                <div class="record-section__heading">
+                  <div>
+                    <h3>Condiciones de la oferta</h3>
+                    <p>Alcance y reglas configuradas para el descuento.</p>
+                  </div>
+                </div>
+                <dl class="offer-detail-grid">
+                  <div>
+                    <dt>Alcance</dt>
+                    <dd>{{ scopeLabel(promotion) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Beneficio</dt>
+                    <dd>{{ benefit(promotion) }}</dd>
+                  </div>
+                  @if (promotion.kind === 'loyalty') {
+                    <div>
+                      <dt>Compras necesarias</dt>
+                      <dd>{{ promotion.required_purchases }}</dd>
+                    </div>
+                  }
+                  <div>
+                    <dt>Prioridad</dt>
+                    <dd>{{ promotion.priority }}</dd>
+                  </div>
+                  <div>
+                    <dt>Festividad</dt>
+                    <dd>{{ festivityLabel(promotion) }}</dd>
+                  </div>
+                </dl>
+              </section>
+              <section class="record-section">
+                <div class="record-section__heading">
+                  <div>
+                    <h3>Vigencia y horario</h3>
+                    <p>La oferta se aplica dentro de este período.</p>
+                  </div>
+                </div>
+                <dl class="offer-detail-grid">
+                  <div>
+                    <dt>Desde</dt>
+                    <dd>{{ promotion.starts_at | date: 'dd MMM yyyy · HH:mm' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Hasta</dt>
+                    <dd>{{ promotion.ends_at | date: 'dd MMM yyyy · HH:mm' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Días de aplicación</dt>
+                    <dd>{{ daysLabel(promotion) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Horario diario</dt>
+                    <dd>
+                      {{ promotion.time_from || 'Inicio del día' }} –
+                      {{ promotion.time_to || 'Fin del día' }}
+                    </dd>
+                  </div>
+                </dl>
+              </section>
+              <aside class="record-note">
+                <app-icon aria-hidden="true" name="info" />
+                <p>
+                  {{
+                    enabled()
+                      ? 'La aplicación automática está habilitada. También deben cumplirse la vigencia y el estado de esta oferta.'
+                      : 'La aplicación automática está pausada para todas las promociones.'
+                  }}
+                </p>
+              </aside>
+            </div>
+          </div>
+        </div>
+        <footer class="record-sheet__footer">
+          <button type="button" class="ui-button ui-button--secondary" (click)="closeDetail()">
+            Cerrar
+          </button>
+          @if (canManage) {
+            <button type="button" class="ui-button ui-button--primary" (click)="edit(promotion)">
+              <app-icon aria-hidden="true" name="edit" />Editar promoción
+            </button>
+          }
+        </footer>
+      </section>
+    </div>
+  }
+
+  @if (showForm) {
+    <div class="record-overlay">
+      <button
+        type="button"
+        class="record-scrim"
+        (click)="closeEditor()"
+        aria-label="Cerrar editor de promoción"
+      ></button>
+      <form
+        #promotionForm="ngForm"
+        class="record-sheet"
+        (ngSubmit)="save()"
+        appFocusTrap
+        (focusTrapEscape)="closeEditor()"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="promotion-editor-title"
+      >
+        <header class="record-sheet__header">
+          <div>
+            <h2 id="promotion-editor-title">
+              {{ draft.id ? 'Editar promoción' : 'Nueva promoción' }}
+            </h2>
+            <p>Define el beneficio y las condiciones para aplicarlo.</p>
+          </div>
+          <button
+            type="button"
+            class="ui-button ui-button--text ui-button--icon"
+            (click)="closeEditor()"
+            [disabled]="saving()"
+            aria-label="Cerrar editor"
+          >
+            <app-icon aria-hidden="true" name="close" />
+          </button>
+        </header>
+        <div class="record-sheet__body">
+          <div class="record-layout">
+            <aside class="record-context">
+              <div class="record-context__mark">
+                <app-icon aria-hidden="true" name="local_offer" />
+              </div>
+              <h3>{{ draft.name || 'Tu nueva oferta' }}</h3>
+              <p>{{ benefit(draft) }}</p>
+              <dl>
+                <div>
+                  <dt>Alcance</dt>
+                  <dd>{{ scopeLabel(draft) }}</dd>
+                </div>
+                <div>
+                  <dt>Días</dt>
+                  <dd>{{ daysLabel(draft) }}</dd>
+                </div>
+                <div>
+                  <dt>Estado al guardar</dt>
+                  <dd>{{ draft.active ? 'Activada' : 'Pausada' }}</dd>
+                </div>
+              </dl>
+              <p>El beneficio y la vigencia deben coincidir con lo que vas a ofrecer al cliente.</p>
+            </aside>
+            <div class="record-sections">
+              @if (error()) {
+                <div class="ui-alert ui-alert--error" role="alert">{{ error() }}</div>
+              }
+              <section class="record-section">
+                <div class="record-section__heading">
+                  <div>
+                    <h3>Identidad de la oferta</h3>
+                    <p>Un nombre claro para reconocer la promoción al vender.</p>
+                  </div>
+                </div>
+                <div class="record-grid">
+                  <label class="record-wide"
+                    >Nombre<input
+                      name="name"
+                      [(ngModel)]="draft.name"
+                      required
+                      maxlength="120" /></label
+                  ><label class="record-wide"
+                    >Descripción<textarea
+                      name="description"
+                      [(ngModel)]="draft.description"
+                      maxlength="1000"
+                      rows="3"
+                    ></textarea>
+                  </label>
+                </div>
+              </section>
+              <section class="record-section">
+                <div class="record-section__heading">
+                  <div>
+                    <h3>Beneficio y alcance</h3>
+                    <p>Elige el descuento y los productos a los que se aplica.</p>
+                  </div>
+                </div>
+                <div class="record-grid">
+                  <label
+                    >Tipo de beneficio<select name="kind" [(ngModel)]="draft.kind">
+                      <option value="percent">Porcentaje</option>
+                      <option value="fixed">Importe fijo por unidad</option>
+                      <option value="bundle">Paga X y lleva Y</option>
+                      <option value="loyalty">Compras acumuladas</option>
+                    </select></label
+                  >
+                  @if (draft.kind !== 'bundle') {
+                    <label
+                      >{{ draft.kind === 'fixed' ? 'Descuento por unidad ($)' : 'Descuento (%)'
+                      }}<input
+                        name="value"
+                        type="number"
+                        min="0"
+                        [max]="draft.kind === 'fixed' ? 1000000 : 100"
+                        step="0.01"
+                        [(ngModel)]="draft.value"
+                        required
+                    /></label>
+                  } @else {
+                    <label
+                      >Paga<input
+                        name="buy"
+                        type="number"
+                        min="1"
+                        [(ngModel)]="draft.buy_quantity"
+                        required /></label
+                    ><label
+                      >Lleva<input
+                        name="get"
+                        type="number"
+                        min="2"
+                        [(ngModel)]="draft.get_quantity"
+                        required
+                    /></label>
+                  }
+                  @if (draft.kind === 'loyalty') {
+                    <label
+                      >Compras necesarias<input
+                        name="required"
+                        type="number"
+                        min="1"
+                        [(ngModel)]="draft.required_purchases"
+                        required
+                    /></label>
+                  }
+                  <label
+                    >Aplica a<select name="scope" [(ngModel)]="draft.scope">
+                      <option value="all">Todo el catálogo</option>
+                      <option value="category">Una categoría</option>
+                      <option value="product">Un producto</option>
+                    </select></label
+                  >
+                  @if (draft.scope === 'category') {
+                    <label
+                      >Categoría<select name="category" [(ngModel)]="draft.category_id" required>
+                        <option [ngValue]="null">Seleccionar</option>
+                        @for (category of categories(); track category.id) {
+                          <option [value]="category.id">{{ category.name }}</option>
+                        }
+                      </select></label
+                    >
+                  }
+                  @if (draft.scope === 'product') {
+                    <label
+                      >Producto<select name="product" [(ngModel)]="draft.product_id" required>
+                        <option [ngValue]="null">Seleccionar</option>
+                        @for (product of products(); track product.id) {
+                          <option [value]="product.id">{{ product.name }}</option>
+                        }
+                      </select></label
+                    >
+                  }
+                  <label
+                    >Prioridad<input
+                      name="priority"
+                      type="number"
+                      min="0"
+                      max="1000"
+                      [(ngModel)]="draft.priority"
+                  /></label>
+                </div>
+              </section>
+              <section class="record-section">
+                <div class="record-section__heading">
+                  <div>
+                    <h3>Calendario de aplicación</h3>
+                    <p>Define la vigencia, los días y el horario de la promoción.</p>
+                  </div>
+                </div>
+                <div class="record-grid">
+                  <label
+                    >Desde<input
+                      name="starts"
+                      type="datetime-local"
+                      [(ngModel)]="draft.starts_at"
+                      required /></label
+                  ><label
+                    >Hasta<input
+                      name="ends"
+                      type="datetime-local"
+                      [(ngModel)]="draft.ends_at"
+                      required /></label
+                  ><label class="record-wide"
+                    >Festividad opcional<select name="festivity" [(ngModel)]="draft.festivity_id">
+                      <option [ngValue]="null">Ninguna</option>
+                      @for (festivity of festivities(); track festivity.id) {
+                        <option [value]="festivity.id">{{ festivity.name }}</option>
+                      }
+                    </select></label
+                  >
+                  <fieldset class="record-wide weekday-fieldset">
+                    <legend>Días de la semana</legend>
+                    <p>Sin selección, se aplica todos los días.</p>
+                    <div class="weekday-list">
+                      @for (day of weekdayNames; track $index) {
+                        <label [class.is-selected]="hasDay($index + 1)"
+                          ><input
+                            type="checkbox"
+                            [checked]="hasDay($index + 1)"
+                            (change)="toggleDay($index + 1)"
+                          />{{ day }}</label
+                        >
+                      }
+                    </div>
+                  </fieldset>
+                  <label
+                    >Desde la hora<input
+                      name="timeFrom"
+                      type="time"
+                      [(ngModel)]="draft.time_from" /></label
+                  ><label
+                    >Hasta la hora<input name="timeTo" type="time" [(ngModel)]="draft.time_to"
+                  /></label>
+                </div>
+              </section>
+              <label class="record-toggle"
+                ><input name="active" type="checkbox" [(ngModel)]="draft.active" />Activar esta
+                promoción al guardar</label
+              >
+            </div>
+          </div>
+        </div>
+        <footer class="record-sheet__footer">
+          <button
+            type="button"
+            class="ui-button ui-button--secondary"
+            (click)="closeEditor()"
+            [disabled]="saving()"
+          >
+            Cancelar</button
+          ><small>Revisa el alcance y la vigencia de la oferta.</small
+          ><button
+            type="submit"
+            class="ui-button ui-button--primary"
+            [disabled]="saving() || promotionForm.invalid"
+            [attr.aria-busy]="saving()"
+          >
+            <app-icon aria-hidden="true" name="save" />{{
+              saving() ? 'Guardando…' : 'Guardar promoción'
+            }}
+          </button>
+        </footer>
+      </form>
+    </div>
+  }
+
+  @if (showFestivityForm) {
+    <div class="record-overlay">
+      <button
+        type="button"
+        class="record-scrim"
+        (click)="closeFestivity()"
+        aria-label="Cerrar festividad"
+      ></button>
+      <form
+        #festivityForm="ngForm"
+        class="record-sheet record-sheet--compact"
+        (ngSubmit)="saveFestivity()"
+        appFocusTrap
+        (focusTrapEscape)="closeFestivity()"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="festivity-editor-title"
+      >
+        <header class="record-sheet__header">
+          <div>
+            <h2 id="festivity-editor-title">
+              {{ festival.id ? 'Editar festividad' : 'Nueva festividad' }}
+            </h2>
+            <p>Fechas especiales del calendario comercial.</p>
+          </div>
+          <button
+            type="button"
+            class="ui-button ui-button--text ui-button--icon"
+            (click)="closeFestivity()"
+            aria-label="Cerrar"
+          >
+            <app-icon aria-hidden="true" name="close" />
+          </button>
+        </header>
+        <div class="record-sheet__body">
+          <div class="record-layout">
+            <aside class="record-context">
+              <div class="record-context__mark">
+                <app-icon aria-hidden="true" name="calendar_month" />
+              </div>
+              <h3>{{ festival.name || 'Fecha especial' }}</h3>
+              <p>Asocia esta festividad a las ofertas que quieras organizar dentro del período.</p>
+            </aside>
+            <div class="record-sections">
+              <div class="record-grid">
+                <label class="record-wide"
+                  >Nombre<input
+                    name="festivalName"
+                    [(ngModel)]="festival.name"
+                    required
+                    maxlength="120" /></label
+                ><label
+                  >Inicio<input
+                    name="festivalStart"
+                    type="date"
+                    [(ngModel)]="festival.starts_on"
+                    required /></label
+                ><label
+                  >Fin<input
+                    name="festivalEnd"
+                    type="date"
+                    [(ngModel)]="festival.ends_on"
+                    required /></label
+                ><label class="record-wide"
+                  >Descripción<textarea
+                    name="festivalDescription"
+                    [(ngModel)]="festival.description"
+                    rows="3"
+                  ></textarea>
+                </label>
+              </div>
+              <label class="record-toggle"
+                ><input
+                  name="festivalActive"
+                  type="checkbox"
+                  [(ngModel)]="festival.active"
+                />Festividad activa</label
+              >
+              @if (error()) {
+                <div class="ui-alert ui-alert--error" role="alert">{{ error() }}</div>
+              }
+            </div>
+          </div>
+        </div>
+        <footer class="record-sheet__footer">
+          <button type="button" class="ui-button ui-button--secondary" (click)="closeFestivity()">
+            Cancelar</button
+          ><button
+            type="submit"
+            class="ui-button ui-button--primary"
+            [disabled]="saving() || festivityForm.invalid"
+          >
+            {{ saving() ? 'Guardando…' : 'Guardar festividad' }}
+          </button>
+        </footer>
+      </form>
+    </div>
+  }
+</main>

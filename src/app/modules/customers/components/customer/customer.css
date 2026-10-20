@@ -1,0 +1,25 @@
+:host {
+  display: block;
+}
+.partner-register-table {
+  min-width: 57rem;
+}
+.partner-register-table .record-person {
+  min-width: 15rem;
+}
+.partner-document {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+@media (max-width: 48rem) {
+  .partner-register-table {
+    min-width: 52rem;
+  }
+}

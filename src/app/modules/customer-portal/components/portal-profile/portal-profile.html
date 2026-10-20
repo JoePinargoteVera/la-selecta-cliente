@@ -1,0 +1,35 @@
+<header class="page-heading">
+  <div>
+    <app-icon class="app-icon page-heading__icon" aria-hidden="true" name="person" />
+    <h1>Perfil</h1>
+    <p>Actualiza tus datos comerciales de contacto.</p>
+  </div>
+</header>
+@if (loading()) {
+  <div class="portal-loading" role="status" aria-label="Cargando perfil">
+    <span class="portal-skeleton"></span><span class="portal-skeleton"></span>
+  </div>
+} @else if (profile(); as p) {
+  <form class="detail-panel ui-panel form-grid" (ngSubmit)="save(p)">
+    <label class="ui-field"><span>Nombre</span><input [value]="p.name" disabled /></label
+    ><label class="ui-field"
+      ><span>Identificación</span><input [value]="p.identification" disabled /></label
+    ><label class="ui-field wide"
+      ><span>Correo de acceso</span><input [value]="p.access_email" disabled /><small
+        class="ui-field__hint"
+        >Este correo conserva tu acceso al portal.</small
+      ></label
+    ><label class="ui-field"
+      ><span>Correo comercial</span><input name="email" type="email" [(ngModel)]="p.email" /></label
+    ><label class="ui-field"
+      ><span>Teléfono</span><input name="phone" [(ngModel)]="p.phone" /></label
+    ><label class="ui-field wide"
+      ><span>Dirección</span><textarea name="address" rows="4" [(ngModel)]="p.address"></textarea>
+    </label>
+    <div class="actions wide">
+      <button class="ui-button ui-button--primary" [disabled]="saving">
+        <app-icon class="app-icon" aria-hidden="true" name="save" />{{ saving ? 'Guardando…' : 'Guardar cambios' }}
+      </button>
+    </div>
+  </form>
+}

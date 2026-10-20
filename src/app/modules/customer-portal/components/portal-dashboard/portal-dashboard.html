@@ -1,0 +1,82 @@
+<header class="page-heading">
+  <div>
+    <app-icon class="app-icon page-heading__icon" aria-hidden="true"
+       name="space_dashboard" />
+    <h1>Resumen de tu cuenta</h1>
+    <p>Comprobantes autorizados y saldos comerciales de tu registro.</p>
+  </div>
+  <a class="ui-button ui-button--primary" routerLink="/portal/catalog"
+    ><app-icon class="app-icon" aria-hidden="true" name="inventory_2" />Explorar
+    catálogo</a
+  >
+</header>
+@if (loading()) {
+  <div class="portal-loading" role="status" aria-label="Cargando resumen">
+    <span class="portal-skeleton"></span><span class="portal-skeleton"></span
+    ><span class="portal-skeleton"></span>
+  </div>
+} @else if (data(); as d) {
+  <section class="financial-strip" aria-label="Resumen financiero">
+    <div>
+      <small>Facturado autorizado</small
+      ><strong>{{ d.billed_total | currency: d.currency }}</strong>
+    </div>
+    <span aria-hidden="true">−</span>
+    <div>
+      <small>Saldo pendiente</small
+      ><strong>{{ d.outstanding_balance | currency: d.currency }}</strong>
+    </div>
+    <span aria-hidden="true">·</span>
+    <div>
+      <small>Saldo vencido</small><strong>{{ d.overdue_balance | currency: d.currency }}</strong>
+    </div>
+  </section>
+  <section class="section-heading">
+    <div>
+      <h2>Comprobantes recientes</h2>
+      <p>{{ d.authorized_documents }} comprobantes autorizados en total.</p>
+    </div>
+    <a routerLink="/portal/documents">Ver historial completo</a>
+  </section>
+  <div class="ui-table-region" tabindex="0" role="region" aria-label="Comprobantes recientes">
+    <table appPaginateTable class="ui-table">
+      <thead>
+        <tr>
+          <th>Comprobante</th>
+          <th>Fecha</th>
+          <th>Estado</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (document of d.recent_documents; track document.id) {
+          <tr>
+            <td class="portal-table__primary" data-label="Comprobante">
+              <a [routerLink]="['/portal/documents', document.id]">{{ document.number }}</a
+              ><small>{{ document.issuer.name }}</small>
+            </td>
+            <td data-label="Fecha">{{ document.issue_date | date: 'dd/MM/yyyy' }}</td>
+            <td data-label="Estado">
+              <span class="ui-status"
+                ><app-icon class="app-icon" aria-hidden="true" name="verified" />{{ document.payment_status }}</span
+              >
+            </td>
+            <td class="portal-table__amount" data-label="Total">
+              {{ document.total | currency: document.currency }}
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4">
+              <div class="portal-state">
+                <app-icon class="app-icon" aria-hidden="true" name="receipt_long" />
+                <h2>Aún no hay comprobantes</h2>
+                <p>Cuando una factura sea autorizada aparecerá aquí.</p>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

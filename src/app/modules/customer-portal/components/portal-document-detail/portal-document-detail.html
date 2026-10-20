@@ -1,0 +1,168 @@
+<a class="ui-button ui-button--text" routerLink="/portal/documents">
+  <app-icon class="app-icon" aria-hidden="true" name="arrow_back" />Volver al historial
+</a>
+@if (loading()) {
+  <div class="portal-state ui-panel" role="status">Cargando comprobante…</div>
+} @else if (error()) {
+  <div class="portal-state ui-panel" role="alert">No se pudo cargar el comprobante. Vuelve al historial e inténtalo de nuevo.</div>
+} @else if (document(); as d) {
+  <header class="page-heading">
+    <div>
+      <app-icon class="app-icon page-heading__icon" aria-hidden="true" name="description" />
+      <h1>{{ d.type === 'credit_note' ? 'Nota de crédito' : 'Factura' }} {{ d.number }}</h1>
+      <p>Autorizada el {{ d.authorization_date | date: 'dd/MM/yyyy, HH:mm' }}</p>
+    </div>
+    <div class="actions">
+      <button class="ui-button ui-button--secondary" type="button" (click)="download(d, 'ride')">
+        <app-icon class="app-icon" aria-hidden="true" name="picture_as_pdf" />Descargar RIDE
+      </button>
+      <button class="ui-button ui-button--secondary" type="button" (click)="download(d, 'xml')">
+        <app-icon class="app-icon" aria-hidden="true" name="code" />Descargar XML
+      </button>
+    </div>
+  </header>
+
+  @if (d.ride; as ride) {
+    <article class="ride-sheet" aria-label="Detalle de la factura {{ d.number }}">
+      <div class="ride-masthead">
+        <section class="ride-issuer" aria-label="Emisor">
+          <h2>{{ ride.issuer.business_name || d.issuer.name }}</h2>
+          @if (ride.issuer.trade_name) {
+            <p class="ride-trade-name">Nombre comercial: {{ ride.issuer.trade_name }}</p>
+          }
+          <dl class="ride-info-box">
+            <div><dt>RUC</dt><dd>{{ ride.issuer.ruc || '—' }}</dd></div>
+            <div><dt>Dirección matriz</dt><dd>{{ ride.issuer.head_office_address || '—' }}</dd></div>
+            @if (ride.issuer.establishment_address && ride.issuer.establishment_address !== ride.issuer.head_office_address) {
+              <div><dt>Dirección establecimiento</dt><dd>{{ ride.issuer.establishment_address }}</dd></div>
+            }
+            @if (ride.issuer.email) { <div><dt>Correo</dt><dd>{{ ride.issuer.email }}</dd></div> }
+            @if (ride.issuer.phone) { <div><dt>Teléfono</dt><dd>{{ ride.issuer.phone }}</dd></div> }
+            <div><dt>Obligado a llevar contabilidad</dt><dd>{{ ride.issuer.accounting_required || 'NO' }}</dd></div>
+          </dl>
+        </section>
+        <section class="ride-authorization" aria-label="Autorización">
+          <div class="ride-document-heading"><h2>{{ d.type === 'credit_note' ? 'NOTA DE CRÉDITO' : 'FACTURA' }}</h2><strong>No. {{ ride.document.number }}</strong></div>
+          <div class="ride-info-box">
+            <span class="ride-label">Número de autorización</span>
+            <strong class="ride-key">{{ ride.document.authorization_number || '—' }}</strong>
+            <dl class="ride-authorization-meta">
+              <div><dt>Fecha y hora de autorización</dt><dd>{{ ride.document.authorization_date || '—' }}</dd></div>
+              <div><dt>Ambiente</dt><dd>{{ ride.document.environment }}</dd></div>
+              <div><dt>Emisión</dt><dd>{{ ride.document.emission }}</dd></div>
+            </dl>
+            <span class="ride-label">Clave de acceso</span>
+            @if (ride.document.barcode) {
+              <img class="ride-barcode" [src]="ride.document.barcode" alt="" />
+            }
+            <span class="ride-key ride-access-key">{{ ride.document.access_key || '—' }}</span>
+          </div>
+        </section>
+      </div>
+
+      <section class="ride-buyer" aria-label="Datos del comprador">
+        <dl>
+          <div><dt>Razón social / nombres</dt><dd>{{ ride.buyer.business_name || '—' }}</dd></div>
+          <div><dt>RUC / CI</dt><dd>{{ ride.buyer.identification || '—' }}</dd></div>
+          <div><dt>Fecha de emisión</dt><dd>{{ ride.buyer.issue_date || '—' }}</dd></div>
+          <div><dt>Moneda</dt><dd>{{ ride.buyer.currency || 'USD' }}</dd></div>
+          <div><dt>Dirección</dt><dd>{{ ride.buyer.address || '—' }}</dd></div>
+          <div><dt>Correo</dt><dd>{{ ride.buyer.email || '—' }}</dd></div>
+          @if (ride.buyer.phone) { <div><dt>Teléfono</dt><dd>{{ ride.buyer.phone }}</dd></div> }
+        </dl>
+      </section>
+
+      <section class="ride-section" aria-label="Detalle de productos y servicios">
+        <h3>Detalle</h3>
+        <div class="ride-table-scroll" role="region" aria-label="Líneas de la factura" tabindex="0">
+          <table class="ride-table ride-details">
+            <thead><tr><th scope="col">Código principal</th><th scope="col">Descripción</th><th scope="col" class="ride-number">Cant.</th><th scope="col" class="ride-number">Precio unitario</th><th scope="col" class="ride-number">Descuento</th><th scope="col" class="ride-number">IVA</th><th scope="col" class="ride-number">Subtotal</th></tr></thead>
+            <tbody>
+              @for (line of ride.details; track $index) {
+                <tr>
+                  <td>{{ line.main_code || '—' }}@if (line.auxiliary_code) { <small>Aux.: {{ line.auxiliary_code }}</small> }</td>
+                  <td>{{ line.description || '—' }}@for (extra of line.additional_details; track $index) { <small>{{ extra.name }}: {{ extra.value }}</small> }</td>
+                  <td class="ride-number">{{ line.quantity | number:'1.0-6' }}</td>
+                  <td class="ride-number">{{ line.unit_price | currency:d.currency }}</td>
+                  <td class="ride-number">{{ line.discount | currency:d.currency }}</td>
+                  <td class="ride-number">{{ line.tax_rate | number:'1.0-2' }}%</td>
+                  <td class="ride-number">{{ line.subtotal | currency:d.currency }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="ride-empty">Sin detalles registrados.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="ride-bottom">
+        <div class="ride-bottom-left">
+          @if (ride.additional_information.length) {
+            <section class="ride-block" aria-label="Información adicional">
+              <h3>Información adicional</h3>
+              <dl class="ride-additional">
+                @for (field of ride.additional_information; track $index) {
+                  <div><dt>{{ field.name }}</dt><dd>{{ field.value || '—' }}</dd></div>
+                }
+              </dl>
+            </section>
+          }
+          <section class="ride-block" aria-label="Formas de pago">
+            <h3>Formas de pago</h3>
+            <div class="ride-table-scroll" role="region" aria-label="Pagos de la factura" tabindex="0">
+              <table class="ride-table ride-payments">
+                <thead><tr><th scope="col">Forma de pago</th><th scope="col" class="ride-number">Total</th><th scope="col" class="ride-number">Plazo</th></tr></thead>
+                <tbody>
+                  @for (payment of ride.payments; track $index) {
+                    <tr><td>{{ payment.method }}</td><td class="ride-number">{{ payment.total | currency:d.currency }}</td><td class="ride-number">{{ payment.term | number:'1.0-6' }} {{ payment.time_unit }}</td></tr>
+                  } @empty {
+                    <tr><td colspan="3" class="ride-empty">No especificada.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+        <section class="ride-totals" aria-label="Totales de la factura">
+          <h3 class="portal-document-detail-h3">Totales</h3>
+          <dl>
+            <div><dt>Subtotal sin impuestos</dt><dd>{{ ride.totals.total_without_taxes | currency:d.currency }}</dd></div>
+            @for (tax of ride.totals.taxes; track $index) {
+              <div><dt>{{ tax.base_label }}</dt><dd>{{ tax.base | currency:d.currency }}</dd></div>
+            }
+            <div><dt>Descuentos</dt><dd>{{ ride.totals.discount | currency:d.currency }}</dd></div>
+            @for (tax of ride.totals.taxes; track $index) {
+              @if (+tax.value !== 0 || (tax.percentage_code !== '6' && tax.percentage_code !== '7')) {
+                <div><dt>{{ tax.value_label }}</dt><dd>{{ tax.value | currency:d.currency }}</dd></div>
+              }
+            }
+            @if (+ride.totals.tip !== 0) { <div><dt>Propina</dt><dd>{{ ride.totals.tip | currency:d.currency }}</dd></div> }
+            <div class="ride-grand-total"><dt>Valor total</dt><dd>{{ ride.totals.total | currency:d.currency }}</dd></div>
+          </dl>
+        </section>
+      </div>
+      <p class="ride-footer">Representación del comprobante electrónico autorizado por el Servicio de Rentas Internas.
+        @if (ride.generated_from_authorized_xml) { Datos obtenidos del XML autorizado. }
+      </p>
+    </article>
+  } @else {
+    <section class="detail-panel ui-panel" aria-label="Detalle del comprobante">
+      <h2>{{ d.issuer.name }}</h2>
+      <p>RUC {{ d.issuer.ruc }} · Clave {{ d.access_key }}</p>
+      <div class="record-list">
+        @for (i of d.items ?? []; track i.id) {
+          <div class="record-row"><span><strong>{{ i.description }}</strong><small>{{ i.quantity }} × {{ i.unit_price | currency:d.currency }}</small></span><span>IVA {{ i.tax_rate }}%</span><strong>{{ i.total | currency:d.currency }}</strong></div>
+        }
+      </div>
+    </section>
+    <aside class="totals-summary" aria-label="Totales del comprobante">
+      <dl>
+        <div><dt>Subtotal</dt><dd>{{ d.subtotal | currency:d.currency }}</dd></div>
+        <div><dt>Descuentos</dt><dd>{{ d.discount_total | currency:d.currency }}</dd></div>
+        <div><dt>IVA</dt><dd>{{ d.tax_total | currency:d.currency }}</dd></div>
+        <div class="totals-summary__total"><dt>Total</dt><dd>{{ d.total | currency:d.currency }}</dd></div>
+      </dl>
+    </aside>
+  }
+}

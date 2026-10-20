@@ -1,0 +1,53 @@
+<main class="admin-page profile-page">
+  <div class="admin-shell profile-shell">
+    <header class="admin-page-header">
+      <div><h1>Mi perfil</h1><p>Consulta tu información y mantén actualizados tus datos personales y de acceso.</p></div>
+    </header>
+
+    <section class="profile-identity ui-panel" aria-label="Resumen de la cuenta">
+      <div class="profile-avatar" aria-hidden="true">{{ initials() }}</div>
+      <div class="profile-identity__main">
+        <h2>{{ user()?.name || 'Usuario' }}</h2>
+        <p>{{ user()?.email }}</p>
+        <div class="profile-roles" aria-label="Roles asignados">
+          @for (role of roles(); track role) { <span class="profile-role">{{ role }}</span> }
+          @empty { <span class="profile-role profile-role--empty">Sin rol asignado</span> }
+        </div>
+      </div>
+      <div class="profile-identity__meta">
+        <span class="profile-state" [class.profile-state--inactive]="user()?.active === false"><app-icon class="app-icon" aria-hidden="true" [name]="user()?.active === false ? 'profile-state' : 'check_circle'" />{{ user()?.active === false ? 'Cuenta inactiva' : 'Cuenta activa' }}</span>
+        @if (user()?.created_at) { <span>Miembro desde {{ user()?.created_at | date:'MMMM y' }}</span> }
+      </div>
+    </section>
+
+    <div class="profile-grid">
+      <section class="ui-panel profile-card" aria-labelledby="profile-data-title">
+        <div class="profile-card__heading"><app-icon class="app-icon" aria-hidden="true" name="badge" /><div><h2 id="profile-data-title">Información personal</h2><p>La fecha de nacimiento es opcional.</p></div></div>
+        <form (submit)="saveProfile(); $event.preventDefault()">
+          <div class="profile-fields">
+            <label class="ui-field" for="profile-name">Nombre completo<input id="profile-name" autocomplete="name" [formField]="profileForm.name" />@if (profileForm.name().touched() && profileForm.name().errors().length) { <small class="ui-field__error">{{ profileForm.name().errors()[0].message }}</small> }</label>
+            <label class="ui-field" for="profile-email">Correo electrónico<input id="profile-email" type="email" autocomplete="email" [formField]="profileForm.email" />@if (profileForm.email().touched() && profileForm.email().errors().length) { <small class="ui-field__error">{{ profileForm.email().errors()[0].message }}</small> }</label>
+            <label class="ui-field" for="profile-birth">Fecha de nacimiento<input id="profile-birth" type="date" autocomplete="bday" [formField]="profileForm.date_of_birth" />@if (profileForm.date_of_birth().touched() && profileForm.date_of_birth().errors().length) { <small class="ui-field__error">{{ profileForm.date_of_birth().errors()[0].message }}</small> }</label>
+            <label class="ui-field" for="profile-phone">Teléfono<input id="profile-phone" type="tel" autocomplete="tel" placeholder="Opcional" [formField]="profileForm.phone" />@if (profileForm.phone().touched() && profileForm.phone().errors().length) { <small class="ui-field__error">{{ profileForm.phone().errors()[0].message }}</small> }</label>
+          </div>
+          <div class="profile-facts"><span>Edad</span><strong>{{ age() === null ? 'Sin fecha registrada' : age() + ' años' }}</strong><small>Se actualiza al guardar la fecha de nacimiento.</small></div>
+          <p class="profile-hint">El correo se usa para iniciar sesión y recuperar tu contraseña. Un administrador gestiona los roles.</p>
+          @if (profileMessage()) { <div class="ui-alert ui-alert--info" role="status">{{ profileMessage() }}</div> }
+          <button class="ui-button ui-button--primary" type="submit" [disabled]="savingProfile() || profileForm().invalid()">{{ savingProfile() ? 'Guardando…' : 'Guardar cambios' }}</button>
+        </form>
+      </section>
+
+      <section class="ui-panel profile-card" aria-labelledby="profile-password-title">
+        <div class="profile-card__heading"><app-icon class="app-icon" aria-hidden="true" name="shield_lock" /><div><h2 id="profile-password-title">Seguridad</h2><p>Cambia tu contraseña cuando necesites proteger el acceso a tu cuenta.</p></div></div>
+        <form (submit)="savePassword(); $event.preventDefault()">
+          <label class="ui-field" for="current-password">Contraseña actual<input id="current-password" type="password" autocomplete="current-password" [formField]="passwordForm.current_password" />@if (passwordForm.current_password().touched() && passwordForm.current_password().errors().length) { <small class="ui-field__error">{{ passwordForm.current_password().errors()[0].message }}</small> }</label>
+          <label class="ui-field" for="new-password">Nueva contraseña<input id="new-password" type="password" autocomplete="new-password" [formField]="passwordForm.password" />@if (passwordForm.password().touched() && passwordForm.password().errors().length) { <small class="ui-field__error">{{ passwordForm.password().errors()[0].message }}</small> }</label>
+          <label class="ui-field" for="confirm-password">Confirmar contraseña<input id="confirm-password" type="password" autocomplete="new-password" [formField]="passwordForm.password_confirmation" />@if (passwordForm.password_confirmation().touched() && passwordForm.password_confirmation().errors().length) { <small class="ui-field__error">{{ passwordForm.password_confirmation().errors()[0].message }}</small> }</label>
+          <p class="profile-hint">Al actualizarla se cerrarán tus sesiones. Tendrás que iniciar sesión de nuevo.</p>
+          @if (passwordMessage()) { <div class="ui-alert ui-alert--info" role="status">{{ passwordMessage() }}</div> }
+          <button class="ui-button ui-button--secondary" type="submit" [disabled]="savingPassword() || passwordForm().invalid()">{{ savingPassword() ? 'Actualizando…' : 'Actualizar contraseña' }}</button>
+        </form>
+      </section>
+    </div>
+  </div>
+</main>

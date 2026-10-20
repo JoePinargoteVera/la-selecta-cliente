@@ -1,0 +1,21 @@
+:host {
+  display: contents;
+}
+.field > span {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.field em {
+  margin-left: 0.4rem;
+  color: var(--on-surface-variant);
+  font-size: 0.7rem;
+  font-style: normal;
+  font-weight: 400;
+}
+.form-error {
+  color: var(--error);
+  font-size: 0.75rem;
+}
+.is-invalid {
+  border-color: var(--error) !important;
+}

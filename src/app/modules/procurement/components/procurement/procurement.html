@@ -1,0 +1,959 @@
+<main class="procurement-page" [attr.aria-busy]="isLoading()">
+  <div class="procurement-shell">
+    <header class="page-heading hero-card">
+      <div>
+        <h1>Compras y cuentas por pagar</h1>
+        <p class="hero-copy">
+          Recibe inventario al costo real, controla vencimientos y conserva cada pago o reverso en
+          el libro.
+        </p>
+      </div>
+      <div class="hero-actions">
+        <button
+          type="button"
+          class="ui-button ui-button--secondary"
+          (click)="reload()"
+          [disabled]="isLoading()"
+        >
+          @if (isLoading()) { <app-icon class="app-icon ui-button__spinner" aria-hidden="true" name="progress_activity" /> Actualizando… }
+          @else { Actualizar }
+        </button>
+        @if (canCreate()) {
+          <button type="button" class="ui-button ui-button--primary" (click)="openNewPurchase()">
+            Nueva compra
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="error-banner" role="alert">{{ error() }}</div>
+    }
+
+    <section class="metric-grid" aria-label="Resumen de cuentas por pagar">
+      <app-kpi-card
+        title="Saldo pendiente"
+        [value]="aging()?.totals?.outstanding ?? 0"
+        currency="USD"
+        [comparison]="(aging()?.totals?.open_count ?? 0) + ' obligaciones abiertas'"
+        icon="account_balance_wallet"
+        [loading]="isLoading()"
+        [error]="error()"
+      />
+      <app-kpi-card
+        title="Vencido"
+        [value]="aging()?.totals?.overdue ?? 0"
+        currency="USD"
+        comparison="Requiere seguimiento"
+        icon="warning"
+        tone="danger"
+        [loading]="isLoading()"
+        [error]="error()"
+      />
+      <app-kpi-card
+        title="Compras recibidas"
+        [value]="purchases().length"
+        comparison="Documentos visibles"
+        icon="receipt_long"
+        [loading]="isLoading()"
+        [error]="error()"
+      />
+      <app-kpi-card
+        title="Anticipos disponibles"
+        [value]="availableCredits().length"
+        comparison="Pagos aún no aplicados"
+        icon="payments"
+        [loading]="isLoading()"
+        [error]="error()"
+      />
+    </section>
+
+    <nav class="view-tabs" aria-label="Vistas del módulo">
+      <button
+        type="button"
+        [class.active]="activeView() === 'purchases'"
+        (click)="activeView.set('purchases')"
+      >
+        Compras
+      </button>
+      <button
+        type="button"
+        [class.active]="activeView() === 'payables'"
+        (click)="activeView.set('payables')"
+      >
+        Cuentas por pagar
+      </button>
+      <button
+        type="button"
+        [class.active]="activeView() === 'payments'"
+        (click)="activeView.set('payments')"
+      >
+        Pagos salientes
+      </button>
+    </nav>
+
+    @if (activeView() === 'purchases') {
+      <section class="workspace-card">
+        <div class="section-heading">
+          <div>
+            <h2>Documentos de proveedor</h2>
+          </div>
+          <span class="count-pill">{{ purchases().length }} compras</span>
+        </div>
+        @if (purchases().length === 0 && !isLoading()) {
+          <div class="empty-state">
+            <app-icon class="app-icon" name="shopping_cart" />
+            <h3>Aún no hay compras</h3>
+            <p>Registra un comprobante y recíbelo para impactar inventario y CxP.</p>
+          </div>
+        } @else {
+          <div class="ui-table-region table-scroll" tabindex="0" aria-label="Compras registradas">
+            <table appPaginateTable class="ui-table">
+              <thead>
+                <tr>
+                  <th>Documento</th>
+                  <th>Proveedor</th>
+                  <th>Emisión</th>
+                  <th class="numeric">Total</th>
+                  <th>Estado</th>
+                  <th class="actions-column">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (purchase of purchases(); track purchase.id) {
+                  <tr
+                    (click)="selectPurchase(purchase)"
+                    [class.selected-row]="selectedPurchase()?.id === purchase.id"
+                  >
+                    <td data-label="Documento">
+                      <strong>{{ purchase.number }}</strong
+                      ><small>{{ purchase.items.length }} líneas</small>
+                    </td>
+                    <td data-label="Proveedor">{{ purchase.supplier?.name ?? 'Proveedor' }}</td>
+                    <td data-label="Emisión">{{ purchase.issue_date }}</td>
+                    <td data-label="Total" class="numeric">{{ money(purchase.total) }}</td>
+                    <td data-label="Estado">
+                      <span class="status-badge" [attr.data-status]="purchase.status">{{
+                        statusLabel(purchase.status)
+                      }}</span>
+                    </td>
+                    <td data-label="Acciones" class="row-actions" (click)="$event.stopPropagation()">
+                      @if (purchase.status === 'draft' && canUpdate()) {
+                        <button type="button" (click)="editPurchase(purchase)">Editar</button>
+                      }
+                      @if (purchase.status === 'draft' && canReceive()) {
+                        <button type="button" class="accent" (click)="receivePurchase(purchase)" [disabled]="isLoading()">
+                          @if (isLoading()) { <app-icon class="app-icon ui-button__spinner" aria-hidden="true" name="progress_activity" /> Recibiendo… }
+                          @else { Recibir }
+                        </button>
+                      }
+                      @if (purchase.status === 'draft' && canCancel()) {
+                        <button
+                          type="button"
+                          class="ui-button ui-button--danger ui-button--sm"
+                          (click)="cancelPurchase(purchase)"
+                          [disabled]="isLoading()"
+                        >
+                          {{ isLoading() ? 'Anulando…' : 'Anular' }}
+                        </button>
+                      }
+                      @if (
+                        (purchase.status === 'received' ||
+                          purchase.status === 'partially_returned') &&
+                        canReturn()
+                      ) {
+                        <button type="button" (click)="startReturn(purchase)" [disabled]="isLoading()">Devolver</button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (selectedPurchase(); as purchase) {
+          <aside class="detail-panel">
+            <div class="detail-title">
+              <div>
+                <h3>{{ purchase.number }}</h3>
+              </div>
+              <button
+                type="button"
+                class="ui-button ui-button--text ui-button--icon"
+                (click)="selectedPurchase.set(null)"
+                aria-label="Cerrar detalle"
+              >
+                <app-icon class="app-icon" aria-hidden="true" name="close" />
+              </button>
+            </div>
+            <div class="detail-summary">
+              <span
+                >Subtotal <b>{{ money(purchase.subtotal) }}</b></span
+              ><span
+                >IVA <b>{{ money(purchase.tax_total) }}</b></span
+              ><span
+                >Total <b>{{ money(purchase.total) }}</b></span
+              ><span
+                >Saldo <b>{{ money(purchase.payable?.balance ?? 0) }}</b></span
+              >
+            </div>
+            <div class="line-list">
+              @for (item of purchase.items; track item.id) {
+                <div>
+                  <span
+                    ><b>{{ item.description }}</b
+                    ><small
+                      >{{ quantity(item.quantity, item.product?.base_unit?.decimal_precision) }}
+                      {{ item.product?.base_unit?.symbol || 'und' }} × {{ money(item.unit_cost) }} ·
+                      devuelto
+                      {{
+                        quantity(item.returned_quantity, item.product?.base_unit?.decimal_precision)
+                      }}
+                      {{ item.product?.base_unit?.symbol || 'und' }}</small
+                    ></span
+                  ><strong>{{ money(item.total) }}</strong>
+                </div>
+              }
+            </div>
+            <div class="attachment-zone">
+              <div><b>Respaldo privado</b><small>PDF, XML o imagen · máximo 10 MB</small></div>
+              @if (canAttach()) {
+                <label class="upload-button"
+                  >Adjuntar<input
+                    type="file"
+                    accept=".pdf,.xml,image/*"
+                    (change)="upload($event, purchase)"
+                    [disabled]="isLoading()"
+                /></label>
+              }
+            </div>
+            @for (attachment of purchase.attachments; track attachment.id) {
+              <button
+                type="button"
+                class="attachment-link"
+                (click)="download(purchase, attachment.id, attachment.original_name)"
+              >
+                <app-icon class="app-icon" name="lock" />{{ attachment.original_name }}
+              </button>
+            }
+          </aside>
+        }
+      </section>
+    }
+
+    @if (activeView() === 'payables') {
+      <section class="aging-strip">
+        <div>
+          <span>Al día</span><b>{{ money(aging()?.buckets?.current ?? 0) }}</b>
+        </div>
+        <div>
+          <span>1–30 días</span><b>{{ money(aging()?.buckets?.days_1_30 ?? 0) }}</b>
+        </div>
+        <div>
+          <span>31–60 días</span><b>{{ money(aging()?.buckets?.days_31_60 ?? 0) }}</b>
+        </div>
+        <div>
+          <span>61–90 días</span><b>{{ money(aging()?.buckets?.days_61_90 ?? 0) }}</b>
+        </div>
+        <div>
+          <span>91+ días</span><b>{{ money(aging()?.buckets?.days_91_plus ?? 0) }}</b>
+        </div>
+      </section>
+      <section class="workspace-card">
+        <div class="section-heading">
+          <div>
+            <h2>Saldo por proveedor y origen</h2>
+          </div>
+          @if (canPay()) {
+            <button type="button" class="ui-button ui-button--primary" (click)="startPayment()">
+              Registrar anticipo
+            </button>
+          }
+        </div>
+        <div class="ui-table-region table-scroll" tabindex="0" aria-label="Cuentas por pagar">
+          <table appPaginateTable class="ui-table">
+            <thead>
+              <tr>
+                <th>Origen</th>
+                <th>Proveedor</th>
+                <th>Vence</th>
+                <th class="numeric">Total</th>
+                <th class="numeric">Pagado / NC</th>
+                <th class="numeric">Saldo</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (payable of payables(); track payable.id) {
+                <tr>
+                  <td data-label="Origen">
+                    <span class="source-pill">{{
+                      payable.source === 'purchase' ? 'Compra' : 'Gasto'
+                    }}</span
+                    ><strong>{{ payable.source_number }}</strong>
+                  </td>
+                  <td data-label="Proveedor">{{ payable.partner?.name }}</td>
+                  <td data-label="Vence">{{ payable.due_date }}</td>
+                  <td data-label="Total" class="numeric">{{ money(payable.amount) }}</td>
+                  <td data-label="Pagado / NC" class="numeric">
+                    {{ money(payable.paid_amount) }} / {{ money(payable.credit_amount) }}
+                  </td>
+                  <td data-label="Saldo" class="numeric balance-cell">{{ money(payable.balance) }}</td>
+                  <td data-label="Acciones">
+                    @if (payable.balance > 0 && canPay()) {
+                      <button
+                        type="button"
+                        class="ui-button ui-button--text ui-button--sm"
+                        (click)="startPayment(payable)"
+                      >
+                        Pagar
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      @if (availableCredits().length > 0 && canPay()) {
+        <section class="credit-card">
+          <div>
+            <h3>Aplicar saldo disponible</h3>
+            <p>Asigna un pago previo a una obligación del mismo proveedor.</p>
+          </div>
+          <form (submit)="submitCredit(); $event.preventDefault()" class="credit-form">
+            <label
+              >Pago<select [formField]="creditForm.payment_id" (change)="onCreditPaymentChange()">
+                <option value="">Selecciona</option>
+                @for (payment of availableCredits(); track payment.id) {
+                  <option [value]="payment.id">
+                    {{ payment.partner?.name }} · {{ money(payment.unapplied_amount) }}
+                  </option>
+                }
+              </select></label
+            >
+            <label
+              >Obligación<select [formField]="creditForm.payable_id" (change)="fillCredit()">
+                <option value="">Selecciona</option>
+                @for (payable of creditPayables(); track payable.id) {
+                  <option [value]="payable.id">
+                    {{ payable.source_number }} · {{ money(payable.balance) }}
+                  </option>
+                }
+              </select></label
+            >
+            <label
+              >Importe<input
+                type="number"
+                step="0.01"
+                inputmode="decimal"
+                [formField]="creditForm.amount" /></label
+            ><button
+              type="submit"
+              class="ui-button ui-button--primary"
+              [disabled]="creditForm().invalid() || isLoading()"
+            >
+              {{ isLoading() ? 'Aplicando…' : 'Aplicar' }}
+            </button>
+          </form>
+        </section>
+      }
+    }
+
+    @if (activeView() === 'payments') {
+      <section class="workspace-card">
+        <div class="section-heading">
+          <div>
+            <h2>Pagos y reversos</h2>
+          </div>
+        </div>
+        <div class="ui-table-region table-scroll" tabindex="0" aria-label="Pagos y reversos">
+          <table appPaginateTable class="ui-table payments-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Tipo</th>
+                <th>Proveedor</th>
+                <th>Método</th>
+                <th class="numeric">Importe</th>
+                <th class="numeric">Aplicado</th>
+                <th class="numeric">Disponible</th>
+                <th class="actions-column">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (payment of payments(); track payment.id) {
+                <tr [class.reversal-row]="payment.entry_type === 'reversal'">
+                  <td data-label="Fecha">{{ payment.payment_date.slice(0, 10) }}</td>
+                  <td data-label="Tipo">
+                    <span
+                      class="status-badge"
+                      [attr.data-status]="payment.entry_type === 'reversal' ? 'cancelled' : 'paid'"
+                      >{{ payment.entry_type === 'reversal' ? 'Reverso' : 'Pago' }}</span
+                    >
+                  </td>
+                  <td data-label="Proveedor">
+                    <strong>{{ payment.partner?.name || 'Sin proveedor' }}</strong>
+                  </td>
+                  <td data-label="Método">{{ payment.method || 'No especificado' }}</td>
+                  <td data-label="Importe" class="numeric">
+                    <strong>{{ money(payment.amount) }}</strong>
+                  </td>
+                  <td data-label="Aplicado" class="numeric">{{ money(payment.allocated_amount) }}</td>
+                  <td data-label="Disponible" class="numeric">{{ money(payment.unapplied_amount) }}</td>
+                  <td data-label="Acciones" class="actions-column">
+                    @if (
+                      payment.entry_type === 'disbursement' &&
+                      payment.status !== 'reversed' &&
+                      canReverse()
+                    ) {
+                      <button
+                        type="button"
+                        class="ui-button ui-button--danger ui-button--sm"
+                        (click)="startReversal(payment)"
+                        [disabled]="isLoading()"
+                      >
+                        Reversar
+                      </button>
+                    }
+                  </td>
+                </tr>
+                @if (reversalModel().payment_id === payment.id) {
+                  <tr class="reversal-form-row">
+                    <td colspan="8">
+                      <form
+                        class="inline-reversal"
+                        (submit)="submitReversal(); $event.preventDefault()"
+                      >
+                        <label
+                          >Motivo del reverso<input
+                            [formField]="reversalForm.reason"
+                            placeholder="Describe el motivo" /></label
+                        ><button
+                          type="submit"
+                          class="ui-button ui-button--danger ui-button--sm"
+                          [disabled]="reversalForm().invalid() || isLoading()"
+                        >
+                          {{ isLoading() ? 'Reversando…' : 'Confirmar reverso' }}
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                }
+              } @empty {
+                <tr>
+                  <td colspan="8" class="empty-state ui-empty-copy">
+                    <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="payments" />
+                    <h3>Sin pagos salientes</h3>
+                    <p>Los pagos, anticipos y reversos aparecerán aquí.</p>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  </div>
+</main>
+
+<!-- Modal de ingreso o edición de compra -->
+@if (purchaseComposerOpen()) {
+  <div class="ui-modal-backdrop ui-modal-backdrop--end">
+    <section
+      class="ui-modal ui-modal--drawer-start procurement-drawer procurement-drawer--wide"
+      appFocusTrap
+      (focusTrapEscape)="closePurchaseComposer()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="purchase-title"
+    >
+      <header class="ui-modal__header">
+        <div>
+          <h2 id="purchase-title">
+            {{ editingPurchaseId() ? 'Editar borrador' : 'Nueva compra' }}
+          </h2>
+        </div>
+        <button
+          type="button"
+          class="ui-button ui-button--text ui-button--icon"
+          (click)="closePurchaseComposer()"
+          aria-label="Cerrar"
+        >
+          <app-icon class="app-icon" aria-hidden="true" name="close" />
+        </button>
+      </header>
+      <form class="ui-modal__body" (submit)="submitPurchase(); $event.preventDefault()">
+        <div class="form-grid">
+          <!-- <label
+            >Proveedor<select [formField]="purchaseForm.supplier_id">
+              <option value="">Selecciona</option>
+              @for (supplier of suppliers(); track supplier.id) {
+                <option [value]="supplier.id">{{ supplier.name }}</option> //aqui
+              }
+            </select></label
+          > -->
+          <label>
+            Proveedor
+            <ng-select
+              [formField]="purchaseForm.supplier_id"
+              [items]="suppliers()"
+              bindLabel="name"
+              bindValue="id"
+              placeholder="Selecciona un proveedor"
+              [clearable]="true"
+              [searchable]="true"
+              (change)="onSupplierChange()"
+            >
+              <ng-template ng-footer-tmp>
+                @if (canCreateSupplier()) {
+                <button type="button" class="quick-select-action" (click)="openQuickCreate('supplier')">+ Crear proveedor</button>
+                }
+              </ng-template>
+            </ng-select>
+          </label>
+
+          @if (quickCreate() === 'supplier') {
+            <div class="quick-create-panel" (keydown.enter)="$event.preventDefault(); saveQuickSupplier()">
+              <div class="quick-create-heading"><strong>Nuevo proveedor</strong><button type="button" class="ui-button ui-button--text" (click)="quickCreate.set(null)">Cerrar</button></div>
+              <div class="quick-create-fields">
+                <label>Nombre *<input type="text" maxlength="255" [value]="quickSupplier().name" (input)="quickSupplier.update(value => ({...value, name: $any($event.target).value}))" /></label>
+                <label>Tipo de identificación<select [value]="quickSupplier().identification_type" (change)="quickSupplier.update(value => ({...value, identification_type: $any($event.target).value}))"><option value="ruc">RUC</option><option value="ci">Cédula</option><option value="passport">Pasaporte</option></select></label>
+                <label>Identificación<input type="text" maxlength="20" [value]="quickSupplier().identification" (input)="quickSupplier.update(value => ({...value, identification: $any($event.target).value}))" /></label>
+                <label>Teléfono<input type="tel" maxlength="50" [value]="quickSupplier().phone" (input)="quickSupplier.update(value => ({...value, phone: $any($event.target).value}))" /></label>
+              </div>
+              @if (quickError()) { <p class="quick-create-error" role="alert">{{ quickError() }}</p> }
+              <button type="button" class="ui-button ui-button--primary" [disabled]="quickSaving()" [attr.aria-busy]="quickSaving()" (click)="saveQuickSupplier()">{{ quickSaving() ? 'Creando…' : 'Crear y seleccionar' }}</button>
+            </div>
+          }
+
+          <label
+            >Número<input
+              [formField]="purchaseForm.number"
+              placeholder="001-001-000012345" /></label
+          ><label>Emisión<input type="date" [formField]="purchaseForm.issue_date" /></label
+          ><label>Vencimiento<input type="date" [formField]="purchaseForm.due_date" /></label>
+          <label>Bodega por defecto
+            <!-- <select [formField]="purchaseForm.warehouse_id">
+              <option value="">Sin bodega</option>
+              @for (warehouse of warehouses(); track warehouse.id) {
+                <option [value]="warehouse.id">{{ warehouse.name }}</option>
+              }
+            </select> -->
+            <ng-select
+              [formField]="purchaseForm.warehouse_id"
+              [items]="warehouses()"
+              bindLabel="name"
+              bindValue="id"
+              placeholder="Selecciona una bodega"
+              [clearable]="true"
+              [searchable]="true"
+            >
+            </ng-select>
+            </label
+          ><label>Notas<input [formField]="purchaseForm.notes" /></label>
+        </div>
+        <div class="lines-heading">
+          <h3>Líneas</h3>
+          <div class="lines-heading__actions">
+            @if (purchaseModel().supplier_id) {
+              <button
+                type="button"
+                class="product-scope-button"
+                [attr.aria-pressed]="onlySupplierProducts()"
+                (click)="onlySupplierProducts.set(!onlySupplierProducts())"
+              >
+                <span class="product-scope-button__switch" aria-hidden="true"></span>
+                Solo productos del proveedor
+              </button>
+            }
+            <button type="button" (click)="addPurchaseItem()">+ Agregar línea</button>
+          </div>
+        </div>
+        <p>Si un producto llega en varios lotes, agrega una línea por lote.</p>
+        @if (purchaseModel().supplier_id && onlySupplierProducts() && productOptions().length === 0) {
+          <p>Este proveedor aún no tiene productos relacionados. Desactiva «Solo productos del proveedor» para ver todos.</p>
+        }
+        <div class="editor-lines">
+          @for (item of purchaseForm.items; track $index) {
+            <div class="editor-line">
+              <span class="line-number">{{ $index + 1 }}</span>
+              <label>Producto
+                <!-- <select [formField]="item.product_id" (change)="onProductChange($index)">
+                  <option value="">Línea libre</option>
+                  @for (product of products(); track product.id) {
+                    <option [value]="product.id">
+                      {{ product.name }} · {{ product.base_unit?.symbol || 'und' }}
+                    </option>
+                  }
+                </select> -->
+                <ng-select
+                [formField]="item.product_id"
+                [items]="productOptions()"
+                bindLabel="displayName"
+                bindValue="id"
+                placeholder="Selecciona un producto"
+                [clearable]="true" [searchable]="true"
+                (change)="onProductChange($index)">
+                  <ng-template ng-footer-tmp>
+                    @if (canCreateProduct()) {
+                    <button type="button" class="quick-select-action" (click)="openQuickCreate('product', $index)">+ Crear producto</button>
+                    }
+                  </ng-template>
+                </ng-select>
+                </label>
+              @if (quickCreate() === 'product' && quickProductLine() === $index) {
+                <div class="quick-create-panel quick-create-product" (keydown.enter)="$event.preventDefault(); saveQuickProduct()">
+                  <div class="quick-create-heading"><strong>Nuevo producto</strong><button type="button" class="ui-button ui-button--text" (click)="quickCreate.set(null)">Cerrar</button></div>
+                  <div class="quick-create-fields">
+                    <label>Nombre *<input type="text" maxlength="255" [value]="quickProduct().name" (input)="quickProduct.update(value => ({...value, name: $any($event.target).value}))" /></label>
+                    <label>SKU<input type="text" maxlength="100" [value]="quickProduct().sku" (input)="quickProduct.update(value => ({...value, sku: $any($event.target).value}))" /></label>
+                    <label>Código de barras<input type="text" maxlength="100" [value]="quickProduct().barcode" (input)="quickProduct.update(value => ({...value, barcode: $any($event.target).value}))" /></label>
+                    <label>Tipo<select [value]="quickProduct().type" (change)="quickProduct.update(value => ({...value, type: $any($event.target).value}))"><option value="product">Producto</option><option value="raw_material">Materia prima</option><option value="service">Servicio</option></select></label>
+                    <label>Unidad base<select [value]="quickProduct().base_unit_id" (change)="quickProduct.update(value => ({...value, base_unit_id: $any($event.target).value}))"><option value="">Predeterminada</option>@for (unit of units(); track unit.id) { <option [value]="unit.id">{{ unit.name }} ({{ unit.symbol }})</option> }</select></label>
+                    <label>Impuesto<select [value]="quickProduct().tax_id" (change)="quickProduct.update(value => ({...value, tax_id: $any($event.target).value}))"><option value="">Sin impuesto</option>@for (tax of taxes(); track tax.id) { <option [value]="tax.id">{{ tax.name }} ({{ tax.percentage }}%)</option> }</select></label>
+                    @if (quickProduct().type !== 'service') {
+                      <label>Stock mínimo *<input type="number" min="0" [step]="quickProduct().allow_fractional_quantity ? '0.000001' : '1'" [value]="quickProduct().minimum_stock" (input)="quickProduct.update(value => ({...value, minimum_stock: $any($event.target).valueAsNumber}))" /></label>
+                    }
+                    <label>Precio de venta<input type="number" min="0" step="0.01" [value]="quickProduct().price" (input)="quickProduct.update(value => ({...value, price: $any($event.target).valueAsNumber}))" /></label>
+                  </div>
+                  @if (quickProduct().type !== 'service') {
+                    <div class="quick-create-options">
+                      <label><input type="checkbox" [checked]="quickProduct().allow_fractional_quantity" (change)="quickProduct.update(value => ({...value, allow_fractional_quantity: $any($event.target).checked}))" /> Cantidades fraccionarias</label>
+                      <label><input type="checkbox" [checked]="quickProduct().track_batches" (change)="quickProduct.update(value => ({...value, track_batches: $any($event.target).checked, track_expiration: $any($event.target).checked ? value.track_expiration : false}))" /> Controlar lotes</label>
+                      @if (quickProduct().track_batches) { <label><input type="checkbox" [checked]="quickProduct().track_expiration" (change)="quickProduct.update(value => ({...value, track_expiration: $any($event.target).checked}))" /> Controlar vencimiento</label> }
+                    </div>
+                  }
+                  @if (quickError()) { <p class="quick-create-error" role="alert">{{ quickError() }}</p> }
+                  <button type="button" class="ui-button ui-button--primary" [disabled]="quickSaving()" [attr.aria-busy]="quickSaving()" (click)="saveQuickProduct()">{{ quickSaving() ? 'Creando…' : 'Crear y seleccionar' }}</button>
+                </div>
+              }
+              <label class="description-field"
+                >Descripción<input [formField]="item.description" /></label
+              ><label
+                >Cantidad{{
+                  purchaseUnit($index)?.symbol ? ' (' + purchaseUnit($index)?.symbol + ')' : ''
+                }}<input
+                  type="number"
+                  [attr.step]="purchaseQuantityStep($index)"
+                  inputmode="decimal"
+                  (input)="normalizePurchaseQuantity($index)"
+                  [formField]="item.quantity" /></label
+              ><label
+                >Costo<input
+                  type="number"
+                  step="0.01"
+                  inputmode="decimal"
+                  [formField]="item.unit_cost" /></label
+              ><label
+                >Descuento<input
+                  type="number"
+                  step="0.01"
+                  inputmode="decimal"
+                [formField]="item.discount"
+              /></label>
+              @if (purchaseProduct($index)?.track_batches) {
+                <label>Lote<input [formField]="item.batch_code" placeholder="Requerido al recibir" /></label>
+              }
+              @if (purchaseProduct($index)?.track_expiration) {
+                <label>Vence<input type="date" [formField]="item.expires_on" /></label>
+              }
+              <label
+                >Impuesto<select [formField]="item.tax_id">
+                  <option value="">0%</option>
+                  @for (tax of taxes(); track tax.id) {
+                    <option [value]="tax.id">{{ tax.name }}</option>
+                  }
+                </select></label
+              ><button
+                type="button"
+                class="ui-button ui-button--text ui-button--icon remove-line"
+                (click)="removePurchaseItem($index)"
+                [disabled]="purchaseForm.items.length === 1"
+                [attr.aria-label]="'Eliminar línea de compra ' + ($index + 1)"
+              >
+                <app-icon class="app-icon" aria-hidden="true" name="close" />
+              </button>
+            </div>
+          }
+        </div>
+        <div class="composer-footer">
+          <app-procurement-totals [value]="preview()" />
+          <div class="modal-actions ui-modal__footer">
+            <button
+              type="button"
+              class="ui-button ui-button--secondary"
+              (click)="closePurchaseComposer()"
+            >
+              Cancelar</button
+            ><button
+              type="submit"
+              class="ui-button ui-button--primary"
+              [disabled]="purchaseForm().invalid() || isLoading()"
+            >
+              {{ isLoading() ? 'Guardando…' : 'Guardar borrador' }}
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </div>
+}
+
+@if (paymentComposerOpen()) {
+  <div class="ui-modal-backdrop ui-modal-backdrop--start">
+    <section
+      class="ui-modal ui-modal--drawer-start procurement-drawer"
+      appFocusTrap
+      (focusTrapEscape)="closePaymentComposer()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="payment-title"
+    >
+      <header class="ui-modal__header">
+        <div>
+          <h2 id="payment-title">Pago saliente</h2>
+        </div>
+        <button
+          type="button"
+          class="ui-button ui-button--text ui-button--icon"
+          (click)="closePaymentComposer()"
+          aria-label="Cerrar pago saliente"
+        >
+          <app-icon class="app-icon" aria-hidden="true" name="close" />
+        </button>
+      </header>
+      <form class="ui-modal__body" (submit)="submitPayment(); $event.preventDefault()">
+        <div class="form-grid">
+          <label
+            >Proveedor<select
+              [formField]="paymentForm.partner_id"
+              (change)="onPaymentPartnerChange()"
+            >
+              <option value="">Selecciona</option>
+              @for (supplier of suppliers(); track supplier.id) {
+                <option [value]="supplier.id">{{ supplier.name }}</option>
+              }
+            </select></label
+          ><label>Fecha<input type="date" [formField]="paymentForm.payment_date" /></label>
+        </div>
+        <div class="lines-heading">
+          <h3>Medios de pago</h3>
+          <button type="button" (click)="addTender()">+ Medio</button>
+        </div>
+        <p class="payment-reference-help">
+          <app-icon class="app-icon" aria-hidden="true" name="info" />
+          <span
+            ><strong>Referencia:</strong> identificador del comprobante externo, por ejemplo el
+            número de transferencia, autorización de tarjeta o cheque. En efectivo puede quedar
+            vacía; usa Notas para explicaciones adicionales.</span
+          >
+        </p>
+        @for (tender of paymentForm.payments; track $index) {
+          <div class="compact-row compact-row--payment">
+            <label
+              >Medio
+              <select
+                [formField]="tender.method"
+                [attr.aria-label]="'Medio de pago ' + ($index + 1)"
+              >
+                <option value="transfer">Transferencia</option>
+                <option value="cash">Efectivo</option>
+                <option value="card">Tarjeta</option>
+                <option value="check">Cheque</option>
+                <option value="other">Otro</option>
+              </select>
+            </label>
+            <label
+              >Importe
+              <input
+                type="number"
+                step="0.01"
+                inputmode="decimal"
+                [formField]="tender.amount"
+                [attr.aria-label]="'Importe del medio ' + ($index + 1)"
+              />
+            </label>
+            <label
+              >Referencia <span class="optional-label">Opcional</span>
+              <input
+                [formField]="tender.reference"
+                placeholder="Ej. TRX-12345"
+                [attr.aria-label]="'Referencia del medio ' + ($index + 1)"
+              />
+            </label>
+            <button
+              type="button"
+              (click)="removeTender($index)"
+              [disabled]="paymentForm.payments.length === 1"
+              [attr.aria-label]="'Eliminar medio de pago ' + ($index + 1)"
+            >
+              <app-icon class="app-icon" aria-hidden="true" name="close" />
+            </button>
+          </div>
+        }
+        <div class="lines-heading">
+          <h3>Aplicaciones</h3>
+          <button type="button" (click)="addAllocation()">+ Obligación</button>
+        </div>
+        @for (allocation of paymentForm.allocations; track $index) {
+          <div class="compact-row compact-row--allocation">
+            <label
+              >Obligación
+              <select
+                [formField]="allocation.payable_id"
+                (change)="fillAllocation($index)"
+                [attr.aria-label]="'Obligación a pagar ' + ($index + 1)"
+              >
+                <option value="">Selecciona obligación</option>
+                @for (payable of availablePayables(); track payable.id) {
+                  <option [value]="payable.id">
+                    {{ payable.source_number }} · {{ money(payable.balance) }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label
+              >Importe aplicado
+              <input
+                type="number"
+                step="0.01"
+                inputmode="decimal"
+                [formField]="allocation.amount"
+                [attr.aria-label]="'Importe aplicado ' + ($index + 1)"
+              />
+            </label>
+            <button
+              type="button"
+              (click)="removeAllocation($index)"
+              [attr.aria-label]="'Eliminar aplicación ' + ($index + 1)"
+            >
+              <app-icon class="app-icon" aria-hidden="true" name="close" />
+            </button>
+          </div>
+        }
+        <label class="check-row"
+          ><input
+            class="ui-switch-input"
+            type="checkbox"
+            [formField]="paymentForm.allow_unapplied"
+          />
+          Conservar diferencia como anticipo al proveedor</label
+        ><label>Notas<textarea [formField]="paymentForm.notes" rows="2"></textarea></label>
+        <div class="modal-actions ui-modal__footer">
+          <button
+            type="button"
+            class="ui-button ui-button--secondary"
+            (click)="closePaymentComposer()"
+          >
+            Cancelar</button
+          ><button
+            type="submit"
+            class="ui-button ui-button--primary"
+            [disabled]="paymentForm().invalid() || isLoading()"
+          >
+            {{ isLoading() ? 'Registrando…' : 'Registrar pago' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
+
+@if (returnComposerOpen()) {
+  <div class="ui-modal-backdrop ui-modal-backdrop--start">
+    <section
+      class="ui-modal ui-modal--drawer-start procurement-drawer"
+      appFocusTrap
+      (focusTrapEscape)="closeReturnComposer()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="purchase-return-title"
+    >
+      <header class="ui-modal__header">
+        <div>
+          <h2 id="purchase-return-title">Devolución de compra</h2>
+        </div>
+        <button
+          type="button"
+          class="ui-button ui-button--text ui-button--icon"
+          (click)="closeReturnComposer()"
+          aria-label="Cerrar devolución"
+        >
+          <app-icon class="app-icon" aria-hidden="true" name="close" />
+        </button>
+      </header>
+      <form class="ui-modal__body" (submit)="submitReturn(); $event.preventDefault()">
+        <div class="form-grid">
+          <label>Número<input [formField]="returnForm.number" /></label
+          ><label>Fecha<input type="date" [formField]="returnForm.return_date" /></label>
+        </div>
+        <label>Motivo<textarea [formField]="returnForm.reason" rows="3"></textarea></label>
+        <div class="lines-heading">
+          <h3>Productos</h3>
+          <button type="button" (click)="addReturnItem()">+ Línea</button>
+        </div>
+        @for (item of returnForm.items; track $index) {
+          <div class="compact-row">
+            <select
+              [formField]="item.purchase_item_id"
+              [attr.aria-label]="'Producto a devolver ' + ($index + 1)"
+            >
+              <option value="">Selecciona línea</option>
+              @for (line of selectedPurchase()?.items ?? []; track line.id) {
+                @if (line.returned_quantity < line.quantity) {
+                  <option [value]="line.id">
+                    {{ line.description }} · disponible
+                    {{
+                      quantity(
+                        line.quantity - line.returned_quantity,
+                        line.product?.base_unit?.decimal_precision
+                      )
+                    }}
+                    {{ line.product?.base_unit?.symbol || 'und' }}
+                  </option>
+                }
+              }</select
+            ><input
+              type="number"
+              [step]="returnQuantityStep(item.purchase_item_id().value())"
+              inputmode="decimal"
+              [formField]="item.quantity"
+              [attr.aria-label]="
+                'Cantidad a devolver ' +
+                ($index + 1) +
+                ' ' +
+                (returnUnit(item.purchase_item_id().value())?.symbol || 'und')
+              "
+            /><button
+              type="button"
+              (click)="removeReturnItem($index)"
+              [disabled]="returnForm.items.length === 1"
+              [attr.aria-label]="'Eliminar producto devuelto ' + ($index + 1)"
+            >
+              <app-icon class="app-icon" aria-hidden="true" name="close" />
+            </button>
+          </div>
+        }
+        <div class="modal-actions ui-modal__footer">
+          <button
+            type="button"
+            class="ui-button ui-button--secondary"
+            (click)="closeReturnComposer()"
+          >
+            Cancelar</button
+          ><button
+            type="submit"
+            class="ui-button ui-button--primary"
+            [disabled]="returnForm().invalid() || isLoading()"
+          >
+            {{ isLoading() ? 'Registrando…' : 'Registrar devolución' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}

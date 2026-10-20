@@ -1,0 +1,14 @@
+<div class="buscador">
+  <input type="text" placeholder="Buscar..." aria-label="Buscar elementos" [ngModel]="termino()" (ngModelChange)="termino.set($event)"
+    autocomplete="off" />
+
+  @if (termino().length > 0) {
+  <button type="button" (click)="limpiar()" aria-label="Limpiar búsqueda">
+    ✕
+  </button>
+  }
+</div>
+
+<p class="contador" role="status" aria-live="polite" aria-atomic="true">
+  {{ resultados().length }} de {{ items().length }} resultados
+</p>

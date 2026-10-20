@@ -1,0 +1,542 @@
+<main [ngClass]="!embedded ? 'admin-page access-page' : ''">
+  <div [ngClass]="!embedded ? 'admin-shell access-shell' : ''" class="field-stack field-stack--comfortable">
+    @if (!embedded) {
+      <header class="page-heading access-page__header">
+        <div>
+          <h1>Roles y permisos</h1>
+          <p>
+            Define el alcance de cada perfil y revisa las asignaciones activas desde un mismo
+            espacio de trabajo.
+          </p>
+        </div>
+        <button type="button" (click)="loadData()" class="ui-button ui-button--secondary">
+          <app-icon class="app-icon" aria-hidden="true" name="refresh" />Recargar datos
+        </button>
+      </header>
+    }
+
+    @if (isLoading()) {
+      <div class="access-state" role="status">Cargando configuracion de acceso...</div>
+    } @else if (error()) {
+      <div class="access-state access-state--error" role="alert">
+        <p>{{ error() }}</p>
+        <button type="button" class="ui-button ui-button--secondary" (click)="loadData()">
+          Reintentar
+        </button>
+      </div>
+    } @else {
+      <section class="access-overview" aria-label="Resumen de acceso">
+        <div>
+          <span>Roles activos</span><strong>{{ roles().length }}</strong>
+        </div>
+        <div>
+          <span>Permisos disponibles</span><strong>{{ permissions().length }}</strong>
+        </div>
+        <div>
+          <span>Usuarios gestionados</span><strong>{{ users().length }}</strong>
+        </div>
+      </section>
+
+      <section class="access-workspace" aria-labelledby="role-workspace-title">
+        <aside class="access-role-rail">
+          <div class="access-role-rail__header">
+            <div>
+              <h2 id="role-workspace-title">Perfiles</h2>
+              <p>Selecciona un rol para ajustar sus permisos.</p>
+            </div>
+            <span class="access-role-rail__count">{{ roles().length }}</span>
+          </div>
+          <div class="access-role-list">
+            @for (role of roles(); track role.id) {
+              <button
+                type="button"
+                (click)="selectRole(role)"
+                class="access-role-option"
+                [class.is-active]="selectedRoleId() === role.id"
+                [attr.aria-pressed]="selectedRoleId() === role.id"
+              >
+                <app-icon class="app-icon" aria-hidden="true" name="shield_person" /><span
+                  ><strong>{{ role.name }}</strong
+                  ><small>{{ role.description || 'Sin descripción' }}</small></span
+                >
+              </button>
+            } @empty {
+              <p class="access-empty ui-empty-copy"><app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="admin_panel_settings" />Aún no hay roles creados.</p>
+            }
+          </div>
+          <button
+            type="button"
+            class="ui-button ui-button--secondary access-create-button"
+            (click)="openCreationDialog('role')"
+          >
+            <app-icon class="app-icon" aria-hidden="true" name="add" />Crear rol
+          </button>
+        </aside>
+
+        <section class="access-permission-panel" aria-labelledby="permissions-title">
+          <header>
+            <div>
+              <p class="access-panel-context">Permisos del perfil</p>
+              <h2 id="permissions-title">{{ selectedRole()?.name || 'Selecciona un rol' }}</h2>
+              <p>
+                {{
+                  selectedRole()?.description ||
+                    'Elige un perfil de la lista para revisar su alcance.'
+                }}
+              </p>
+            </div>
+            <button
+              type="button"
+              (click)="saveRolePermissions()"
+              [disabled]="!selectedRoleId() || !canEditSelectedRole() || isLoading()"
+              [attr.aria-busy]="isLoading()"
+              class="ui-button ui-button--primary"
+            >
+              {{ isLoading() ? 'Guardando…' : 'Guardar cambios' }}
+            </button>
+          </header>
+          <div class="access-entity-browser">
+            <nav class="access-entity-list" aria-label="Entidades con permisos">
+              @for (entity of permissionEntities(); track entity.key) {
+                <button
+                  type="button"
+                  class="access-entity"
+                  [class.is-active]="selectedEntity() === entity.key"
+                  [attr.aria-current]="selectedEntity() === entity.key ? 'true' : null"
+                  [attr.title]="entityDescription(entity.key)"
+                  (click)="selectEntity(entity.key)"
+                >
+                  <span
+                    ><strong>{{ entity.label }}</strong
+                    ><small>{{ entity.selected }} de {{ entity.total }} habilitados</small></span
+                  ><app-icon class="app-icon" aria-hidden="true" name="chevron_right" />
+                </button>
+              }
+            </nav>
+            <section class="access-entity-detail" aria-live="polite">
+              <div class="access-entity-heading">
+                <div>
+                  <h3>{{ entityLabel(selectedEntity() || '') }}</h3>
+                  <p>Selecciona las acciones disponibles para este perfil.</p>
+                </div>
+                <span>{{ visiblePermissions().length }} permisos</span>
+              </div>
+              <div class="access-permission-grid">
+                @for (permission of visiblePermissions(); track permission.id) {
+                  <label
+                    class="access-permission"
+                    [attr.title]="permissionDescription(permission.name, permission.description)"
+                    ><input
+                      type="checkbox"
+                      [checked]="isPermissionSelected(permission.id)"
+                      [disabled]="!canEditSelectedRole()"
+                      (change)="togglePermission(permission.id)"
+                    /><span
+                      ><strong>{{ permissionActionLabel(permission.name) }}</strong
+                      ><small>{{
+                        permissionDescription(permission.name, permission.description)
+                      }}</small></span
+                    ><app-icon class="app-icon" aria-hidden="true" [name]="isPermissionSelected(permission.id)
+                        ? 'check_circle'
+                        : 'radio_button_unchecked'" /></label
+                  >
+                } @empty {
+                  <p class="access-empty ui-empty-copy"><app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="lock_open" />Esta entidad todavía no tiene permisos.</p>
+                }
+              </div>
+            </section>
+          </div>
+        </section>
+      </section>
+
+      <section class="access-users" aria-labelledby="users-title">
+        <header>
+          <div>
+            <p class="access-panel-context">Asignaciones</p>
+            <h2 id="users-title">Acceso de usuarios</h2>
+            <p>Cambia el rol inicial o revisa quien tiene acceso a la empresa.</p>
+          </div>
+          <button
+            type="button"
+            class="ui-button ui-button--primary"
+            (click)="openCreationDialog('invitation')"
+          >
+            <app-icon class="app-icon" aria-hidden="true" name="person_add" />Invitar
+            usuario
+          </button>
+        </header>
+        <section class="access-table-section" aria-labelledby="pending-invitations-title">
+          <div class="access-table-section__heading">
+            <div>
+              <h3 id="pending-invitations-title">Invitaciones pendientes</h3>
+              <p>Gestiona el acceso antes de que el invitado complete su registro.</p>
+            </div>
+            <span class="ui-status"
+              >{{ invitationPagination()?.total ?? invitations().length }} pendientes</span
+            >
+          </div>
+          <div
+            class="ui-table-region"
+            (scroll)="closeActions()"
+            tabindex="0"
+            aria-label="Invitaciones pendientes desplazable"
+          >
+            <table
+              appPaginateTable
+              [remotePagination]="invitationPagination()"
+              (pageRequested)="loadInvitationPage($event)"
+              class="ui-table access-management-table"
+            >
+              <thead>
+                <tr>
+                  <th>Correo</th>
+                  <th>Rol</th>
+                  <th>Enviada</th>
+                  <th>Vencimiento</th>
+                  <th><span class="access-control-span">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (invitation of invitations(); track invitation.id) {
+                  <tr [class.is-busy]="isBusy(invitation.id)">
+                    <td data-label="Correo">
+                      <strong>{{ invitation.email }}</strong>
+                    </td>
+                    <td data-label="Rol">{{ invitation.role.name }}</td>
+                    <td data-label="Enviada">
+                      {{ formatInvitationExpiry(invitation.sent_at || invitation.created_at) }}
+                    </td>
+                    <td data-label="Vencimiento">
+                      {{ formatInvitationExpiry(invitation.expires_at) }}
+                    </td>
+                    <td data-label="Acciones" class="access-actions-cell">
+                      <button
+                        type="button"
+                        class="ui-button ui-button--icon ui-button--text"
+                        (click)="toggleActions('invitation', invitation.id, $event)"
+                        [disabled]="isBusy(invitation.id)"
+                        [attr.aria-expanded]="isActionsOpen('invitation', invitation.id)"
+                        [attr.aria-label]="'Acciones para ' + invitation.email"
+                      >
+                        <app-icon class="app-icon" aria-hidden="true" name="more_vert" />
+                      </button>
+                      @if (isActionsOpen('invitation', invitation.id)) {
+                        <div
+                          class="access-action-menu"
+                          [style.top.px]="actionMenuPosition().top"
+                          [style.right.px]="actionMenuPosition().right"
+                          (click)="$event.stopPropagation()"
+                        >
+                          <button
+                            type="button"
+                            (click)="copyInvitationLink(invitation.invitation_url); closeActions()"
+                            [disabled]="!invitation.invitation_url"
+                          >
+                            <app-icon class="app-icon" aria-hidden="true"
+                               name="content_copy" />Copiar enlace</button
+                          ><button
+                            type="button"
+                            (click)="
+                              openRoleAssignment(
+                                'invitation',
+                                invitation.id,
+                                invitation.email,
+                                invitation.role.id
+                              )
+                            "
+                          >
+                            <app-icon class="app-icon" aria-hidden="true"
+                               name="manage_accounts" />Cambiar rol</button
+                          ><button type="button" (click)="resendInvitation(invitation.id)">
+                            <app-icon class="app-icon" aria-hidden="true"
+                               name="forward_to_inbox" />Reenviar correo</button
+                          ><button
+                            type="button"
+                            class="is-danger"
+                            (click)="cancelInvitation(invitation.id)"
+                          >
+                            <app-icon class="app-icon" aria-hidden="true" name="cancel" />Cancelar invitación
+                          </button>
+                        </div>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="access-table-empty"><app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="mail_outline" />No hay invitaciones pendientes.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="access-table-section" aria-labelledby="active-users-title">
+          <div class="access-table-section__heading">
+            <div>
+              <h3 id="active-users-title">Usuarios activos</h3>
+              <p>Personas que ya tienen acceso a la empresa.</p>
+            </div>
+            <span class="ui-status">{{ users().length }} usuarios</span>
+          </div>
+          <div class="ui-table-region" tabindex="0" aria-label="Usuarios activos desplazable" (scroll)="closeActions()">
+            <table appPaginateTable class="ui-table access-management-table">
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Correo</th>
+                  <th>Rol</th>
+                  <th>Creado</th>
+                  <th><span class="access-control-span">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (user of users(); track user.id) {
+                  <tr [class.is-busy]="isBusy(user.id)">
+                    <td data-label="Usuario">
+                      <strong>{{ user.name }}</strong>
+                    </td>
+                    <td data-label="Correo">{{ user.email }}</td>
+                    <td data-label="Rol">{{ user.roles?.[0]?.name || 'Sin rol asignado' }}</td>
+                    <td data-label="Creado">{{ formatInvitationExpiry(user.created_at) }}</td>
+                    <td data-label="Acciones" class="access-actions-cell">
+                      <button
+                        type="button"
+                        class="ui-button ui-button--icon ui-button--text"
+                        (click)="toggleActions('user', user.id, $event)"
+                        [disabled]="isBusy(user.id)"
+                        [attr.aria-expanded]="isActionsOpen('user', user.id)"
+                        [attr.aria-label]="'Acciones para ' + user.name"
+                      >
+                        <app-icon class="app-icon" aria-hidden="true" name="more_vert" />
+                      </button>
+                      @if (isActionsOpen('user', user.id)) {
+                        <div
+                          class="access-action-menu"
+                          [style.top.px]="actionMenuPosition().top"
+                          [style.right.px]="actionMenuPosition().right"
+                          (click)="$event.stopPropagation()"
+                        >
+                          <button
+                            type="button"
+                            (click)="
+                              openRoleAssignment(
+                                'user',
+                                user.id,
+                                user.name,
+                                user.roles?.[0]?.id || ''
+                              )
+                            "
+                          >
+                            <app-icon class="app-icon" aria-hidden="true"
+                               name="manage_accounts" />Cambiar rol</button
+                          ><button
+                            type="button"
+                            class="is-danger"
+                            (click)="deleteUser(user.id, user.name)"
+                          >
+                            <app-icon class="app-icon" aria-hidden="true"
+                               name="person_remove" />Eliminar usuario
+                          </button>
+                        </div>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="access-table-empty"><app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="group_off" />No hay usuarios activos.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    }
+  </div>
+</main>
+
+@if (creationDialog(); as dialog) {
+  <div class="ui-modal-backdrop">
+    <section
+      class="ui-modal access-create-modal"
+      appFocusTrap
+      (focusTrapEscape)="closeCreationDialog()"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-labelledby]="dialog === 'role' ? 'create-role-title' : 'invite-user-title'"
+    >
+      <header class="ui-modal__header">
+        <div>
+          <h2 [id]="dialog === 'role' ? 'create-role-title' : 'invite-user-title'">
+            {{ dialog === 'role' ? 'Crear rol' : 'Invitar usuario' }}
+          </h2>
+          <p>
+            {{
+              dialog === 'role'
+                ? 'Define un perfil para agrupar responsabilidades.'
+                : 'Envía una invitación con el perfil inicial adecuado.'
+            }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="ui-button ui-button--icon ui-button--text"
+          (click)="closeCreationDialog()"
+          aria-label="Cerrar formulario"
+        >
+          <app-icon class="app-icon" aria-hidden="true" name="close" />
+        </button>
+      </header>
+      @if (dialog === 'role') {
+        <form [formGroup]="roleForm" (ngSubmit)="createRole()">
+          <div class="ui-modal__body access-modal-form">
+            <label
+              >Nombre<input formControlName="name" placeholder="Administrador regional" />
+              @if (getRoleFieldError('name')) {
+                <small>{{ getRoleFieldError('name') }}</small>
+              }</label
+            ><label
+              >Descripción<textarea
+                formControlName="description"
+                rows="3"
+                placeholder="Responsabilidades de este perfil"
+              ></textarea></label
+            ><label class="access-check access-modal-toggle"
+              ><input class="ui-switch-input" type="checkbox" formControlName="active" /><span
+                ><strong>Rol activo</strong
+                ><small>Estará disponible para asignarlo a usuarios.</small></span
+              ></label
+            >
+          </div>
+          <footer class="ui-modal__footer">
+            <button
+              type="button"
+              class="ui-button ui-button--secondary"
+              (click)="closeCreationDialog()"
+            >
+              Cancelar</button
+            ><button type="submit" class="ui-button ui-button--primary" [disabled]="isLoading()" [attr.aria-busy]="isLoading()">
+              {{ isLoading() ? 'Creando…' : 'Crear rol' }}
+            </button>
+          </footer>
+        </form>
+      } @else {
+        <form [formGroup]="userForm" (ngSubmit)="createInvitation()">
+          <div class="ui-modal__body access-modal-form">
+            <label
+              >Correo del usuario<input
+                formControlName="email"
+                type="email"
+                autocomplete="email"
+                placeholder="ana@empresa.com"
+              /><span class="access-field-hint">La invitación se enviará a esta dirección.</span>
+              @if (getUserFieldError('email')) {
+                <small>{{ getUserFieldError('email') }}</small>
+              }</label
+            ><label
+              >Rol inicial<select formControlName="role_id">
+                <option value="">Selecciona un rol</option>
+                @for (role of roles(); track role.id) {
+                  <option [value]="role.id">{{ role.name }}</option>
+                }</select
+              ><span class="access-field-hint"
+                >Podrás cambiarlo mientras la invitación siga pendiente.</span
+              >
+              @if (getUserFieldError('role_id')) {
+                <small>{{ getUserFieldError('role_id') }}</small>
+              }
+            </label>
+            @if (lastInvitationUrl(); as invitationUrl) {
+              <div class="access-invitation access-invitation--modal" role="status">
+                <app-icon class="app-icon" aria-hidden="true" name="mark_email_read" />
+                <div>
+                  <strong>Correo enviado</strong>
+                  <p>También puedes copiar el enlace para compartirlo manualmente.</p>
+                </div>
+                <input [value]="invitationUrl" readonly aria-label="Enlace de invitación" /><button
+                  type="button"
+                  class="ui-button ui-button--secondary"
+                  (click)="copyInvitationLink(invitationUrl)"
+                >
+                  <app-icon class="app-icon" aria-hidden="true" name="content_copy" />Copiar enlace
+                </button>
+              </div>
+            }
+          </div>
+          <footer class="ui-modal__footer">
+            <button
+              type="button"
+              class="ui-button ui-button--secondary"
+              (click)="closeCreationDialog()"
+            >
+              {{ lastInvitationUrl() ? 'Cerrar' : 'Cancelar' }}</button
+            ><button
+              type="submit"
+              class="ui-button ui-button--primary"
+              [disabled]="invitationSubmitting()"
+            >
+              {{ invitationSubmitting() ? 'Enviando…' : 'Enviar invitación' }}
+            </button>
+          </footer>
+        </form>
+      }
+    </section>
+  </div>
+}
+
+@if (roleAssignmentDialog(); as target) {
+  <div class="ui-modal-backdrop">
+    <section
+      class="ui-modal access-role-modal"
+      appFocusTrap
+      (focusTrapEscape)="closeRoleAssignment()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="change-role-title"
+    >
+      <header class="ui-modal__header">
+        <div>
+          <h2 id="change-role-title">Cambiar rol</h2>
+          <p>El nuevo rol se aplicará a {{ target.label }}.</p>
+        </div>
+        <button
+          type="button"
+          class="ui-button ui-button--icon ui-button--text"
+          (click)="closeRoleAssignment()"
+          aria-label="Cerrar"
+        >
+          <app-icon class="app-icon" aria-hidden="true" name="close" />
+        </button>
+      </header>
+      <div class="ui-modal__body access-modal-form">
+        <label
+          >Rol asignado<select
+            [ngModel]="roleAssignmentRoleId()"
+            (ngModelChange)="roleAssignmentRoleId.set($event)"
+          >
+            <option value="">Selecciona un rol</option>
+            @for (role of roles(); track role.id) {
+              <option [value]="role.id">{{ role.name }}</option>
+            }
+          </select></label
+        >
+      </div>
+      <footer class="ui-modal__footer">
+        <button
+          type="button"
+          class="ui-button ui-button--secondary"
+          (click)="closeRoleAssignment()"
+        >
+          Cancelar</button
+        ><button
+          type="button"
+          class="ui-button ui-button--primary"
+          (click)="saveRoleAssignment()"
+          [disabled]="!roleAssignmentRoleId() || isBusy(target.id)"
+        >
+          {{ isBusy(target.id) ? 'Guardando…' : 'Guardar rol' }}
+        </button>
+      </footer>
+    </section>
+  </div>
+}

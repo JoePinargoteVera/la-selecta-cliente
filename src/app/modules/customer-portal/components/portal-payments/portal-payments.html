@@ -1,0 +1,54 @@
+<header class="page-heading">
+  <div>
+    <app-icon class="app-icon page-heading__icon" aria-hidden="true" name="payments" />
+    <h1>Pagos</h1>
+    <p>Movimientos registrados en tu cuenta comercial.</p>
+  </div>
+</header>
+@if (loading()) {
+  <div class="portal-loading" role="status" aria-label="Cargando pagos">
+    <span class="portal-skeleton"></span><span class="portal-skeleton"></span
+    ><span class="portal-skeleton"></span>
+  </div>
+} @else if (payments().length) {
+  <div class="ui-table-region" tabindex="0" role="region" aria-label="Historial de pagos">
+    <table appPaginateTable [remotePagination]="pagination()" (pageRequested)="loadPayments($event)" class="ui-table">
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Método</th>
+          <th>Documento o referencia</th>
+          <th>Tipo</th>
+          <th>Importe</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of payments(); track p.id) {
+          <tr>
+            <td data-label="Fecha">{{ p.date | date: 'dd/MM/yyyy, HH:mm' }}</td>
+            <td class="portal-table__primary" data-label="Método">
+              <strong>{{ p.method }}</strong>
+            </td>
+            <td data-label="Documento o referencia">
+              {{ p.document?.number || p.reference || '—' }}
+            </td>
+            <td data-label="Tipo">
+              <span class="ui-status"
+                ><app-icon class="app-icon" aria-hidden="true" [name]="p.entry_type === 'reversal' ? 'undo' : 'check_circle'" />{{ p.entry_type === 'reversal' ? 'Reverso' : 'Cobro' }}</span
+              >
+            </td>
+            <td class="portal-table__amount" data-label="Importe">
+              {{ p.entry_type === 'reversal' ? '-' : '' }}{{ p.amount | currency: p.currency }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <div class="portal-state">
+    <app-icon class="app-icon" aria-hidden="true" name="account_balance_wallet" />
+    <h2>No hay pagos registrados</h2>
+    <p>Los cobros aplicados aparecerán aquí.</p>
+  </div>
+}

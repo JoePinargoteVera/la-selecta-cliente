@@ -1,0 +1,117 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+article {
+  min-height: 8.75rem;
+  padding: 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 52%, transparent);
+  border-radius: var(--radius-lg, 1rem);
+  background: var(--surface-container-lowest);
+  box-shadow: var(--shadow-raised);
+}
+
+:host(.kpi-card--positive) article {
+  border-color: color-mix(in srgb, var(--success) 35%, var(--outline-variant));
+}
+
+:host(.kpi-card--warning) article {
+  border-color: color-mix(in srgb, var(--tertiary) 42%, var(--outline-variant));
+}
+
+:host(.kpi-card--danger) article {
+  border-color: color-mix(in srgb, var(--error) 38%, var(--outline-variant));
+  background: color-mix(in srgb, var(--error-container) 24%, var(--surface-container-lowest));
+}
+
+header,
+.value-row,
+.trend {
+  display: flex;
+  align-items: center;
+}
+
+header {
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--on-surface-variant);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+header .app-icon {
+  font-size: 1.25rem;
+}
+
+.value-row {
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 0.55rem 0 0.4rem;
+}
+
+strong {
+  color: var(--on-surface);
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+
+.unit,
+small {
+  color: var(--on-surface-variant);
+  font-size: 0.74rem;
+}
+
+.trend {
+  gap: 0.25rem;
+  color: var(--on-surface-variant);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.trend small {
+  margin-left: 0.15rem;
+}
+
+.trend .app-icon {
+  font-size: 1rem;
+}
+
+.trend--up {
+  color: var(--success);
+}
+
+.trend--down {
+  color: var(--error);
+}
+
+.skeleton {
+  width: min(10rem, 72%);
+  height: 1.9rem;
+  margin: 0.8rem 0 0.65rem;
+  border-radius: 0.45rem;
+  background: var(--surface-container-high);
+  animation: kpi-pulse 1.25s ease-in-out infinite alternate;
+}
+
+.state-value {
+  display: block;
+  margin: 0.55rem 0 0.4rem;
+}
+
+.state-message {
+  color: var(--error);
+}
+
+@keyframes kpi-pulse {
+  to {
+    opacity: 0.48;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}

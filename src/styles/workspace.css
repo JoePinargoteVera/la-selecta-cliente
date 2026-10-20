@@ -1,0 +1,374 @@
+/* Shared visual primitives. Modules only own their domain-specific composition. */
+body.erp-app :is(main, section, article, form, header, footer) {
+  min-width: 0;
+}
+#main-content {
+  margin-left: var(--sidebar-rail);
+  padding: 7rem 2rem 2.5rem;
+  min-height: 100dvh;
+}
+#main-content main {
+  margin-left: 0;
+  padding: 0;
+  min-height: 0;
+}
+#main-content h1 {
+  font-size: clamp(1.75rem, 2.4vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.2;
+}
+#main-content label > span:not(.app-icon):not(.ui-switch__track) {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.8125rem;
+}
+.workspace-page,
+.workspace-content {
+  width: 100%;
+  min-width: 0;
+}
+.workspace-content {
+  max-width: 92rem;
+  margin: 0 auto;
+}
+body.erp-app :is(.page-heading, .admin-page-header) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body.erp-app :is(.page-heading, .admin-page-header) h1 {
+  color: var(--on-surface);
+  font-size: clamp(1.75rem, 2.4vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.2;
+}
+body.erp-app :is(.page-heading, .admin-page-header) p {
+  margin-top: 0.5rem;
+  color: var(--on-surface-variant);
+  font-size: 0.9rem;
+  max-width: 66ch;
+  line-height: 1.55;
+}
+body.erp-app
+  :is(
+    .ui-panel,
+    .workspace-card,
+    .record-list,
+    .access-users,
+    .settings-panel,
+    .category-register,
+    .trend-panel,
+    .attention-panel,
+    .inventory-register,
+    .expense-register,
+    .purchase-register,
+    .portal-panel
+  ) {
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+  box-shadow: none;
+}
+body.erp-app :is(.filter-console, .filter-bar) {
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+  padding: 1rem;
+  gap: 0.875rem;
+}
+body.erp-app .ui-table-region {
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-container-lowest);
+  overflow-x: auto;
+}
+body.erp-app :is(.ui-panel, .workspace-card, .category-register) .ui-table-region {
+  border: 0;
+  border-radius: 0;
+}
+body.erp-app .ui-table {
+  width: 100%;
+}
+body.erp-app :is(.ui-table, .portal-table) th {
+  background: var(--table-header-background);
+  padding: 0.875rem 1.25rem;
+  color: var(--on-surface-variant);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+body.erp-app :is(.ui-table, .portal-table) td {
+  padding: 1rem 1.25rem;
+  font-size: 0.875rem;
+  border-bottom: 1px solid var(--table-divider);
+  font-variant-numeric: tabular-nums;
+}
+body.erp-app :is(.ui-table, .portal-table) tbody tr:hover {
+  background: var(--table-row-hover);
+}
+body.erp-app :is(.ui-table, .portal-table) tbody tr:last-child td {
+  border-bottom: 0;
+}
+body.erp-app .ui-table-pagination {
+  padding: 1rem 1.25rem;
+  color: var(--on-surface-variant);
+  background: var(--surface-container-lowest);
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+}
+body.erp-app .ui-button {
+  min-height: 2.75rem;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-lg);
+  font-size: 0.85rem;
+  font-weight: 650;
+  gap: 0.5rem;
+  box-shadow: none;
+  transition:
+    background 150ms ease-out,
+    color 150ms ease-out;
+}
+body.erp-app .ui-button--primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+body.erp-app .ui-button--primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary), var(--on-surface) 16%);
+  transform: none;
+}
+body.erp-app .ui-button--secondary {
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  border: 1px solid var(--control-border);
+}
+body.erp-app .ui-button--secondary:hover:not(:disabled) {
+  background: var(--surface-container);
+  transform: none;
+}
+body.erp-app .ui-button--danger {
+  background: var(--error-container);
+  color: var(--on-error-container);
+  border: 0;
+}
+body.erp-app .ui-button--icon {
+  padding: 0.625rem;
+  width: 2.75rem;
+}
+body.erp-app .ui-button--sm {
+  min-height: 2.125rem;
+  padding: 0.4rem 0.7rem;
+}
+body.erp-app :is(.ui-field, .form-grid label, .movement-form label, .filter-console label) {
+  font-weight: 600;
+  font-size: 0.8125rem;
+}
+body.erp-app :is(.ui-state, .portal-state, .settings-empty) {
+  padding: 3rem 1.5rem;
+  color: var(--on-surface-variant);
+}
+body.erp-app :is(.ui-empty-icon, .ui-state > .app-icon, .portal-state > .app-icon) {
+  color: var(--primary);
+  font-size: 2rem;
+  margin-bottom: 0.5rem;
+}
+body.erp-app .ui-modal {
+  border: 0;
+  border-radius: 1.125rem;
+  box-shadow: var(--shadow-modal);
+  background: var(--surface-container-lowest);
+}
+body.erp-app :is(.ui-modal__header, .ui-drawer__header) {
+  background: var(--surface-container-low);
+  padding: 1.5rem;
+}
+body.erp-app :is(.ui-modal__footer, .ui-drawer__footer) {
+  background: var(--surface-container-low);
+  padding: 1rem 1.5rem;
+}
+body.erp-app .ui-drawer {
+  border-radius: 1.25rem 0 0 1.25rem;
+}
+body.erp-app
+  :is(.financial-strip, .aging-strip, .category-ledger, .inventory-ledger, .erp-metrics) {
+  display: grid;
+  gap: 0;
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  border-radius: var(--radius-xl);
+  margin-bottom: 1.75rem;
+  box-shadow: none;
+  overflow: hidden;
+}
+body.erp-app
+  :is(.financial-strip, .aging-strip, .category-ledger, .inventory-ledger, .erp-metrics)
+  > :is(article, div) {
+  border: 0;
+  border-right: 1px solid var(--outline-variant);
+  background: transparent;
+  padding: 1.35rem 1.5rem;
+  border-radius: 0;
+}
+body.erp-app
+  :is(.financial-strip, .aging-strip, .category-ledger, .inventory-ledger, .erp-metrics)
+  > :last-child {
+  border-right: 0;
+}
+body.erp-app
+  :is(.financial-strip, .aging-strip, .category-ledger, .inventory-ledger, .erp-metrics)
+  :is(span, small, p:first-child) {
+  color: var(--on-surface-variant);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.8rem;
+}
+body.erp-app
+  :is(.financial-strip, .aging-strip, .category-ledger, .inventory-ledger, .erp-metrics)
+  :is(strong, dd, p:nth-child(2)) {
+  color: var(--primary);
+  font-size: 1.75rem;
+  font-family: var(--font-headline);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+body.erp-app .executive-ledger {
+  background: var(--inverse-surface);
+  color: var(--inverse-on-surface);
+  border: 0;
+  border-radius: var(--radius-xl);
+}
+body.erp-app
+  .executive-ledger
+  :is(
+    .ledger-context p,
+    .ledger-context > span,
+    .ledger-metric span,
+    .ledger-metric small,
+    .ledger-metric p
+  ) {
+  color: var(--inverse-primary);
+}
+body.erp-app .executive-ledger :is(h2, h3, strong, .product-line b, .product-line > span) {
+  color: var(--inverse-on-surface);
+}
+body.erp-app .executive-ledger .ledger-row {
+  border-color: rgb(255 255 255 / 15%);
+}
+body.erp-app .executive-ledger .ledger-metric {
+  border-color: rgb(255 255 255 / 15%);
+}
+body.erp-app .executive-ledger .product-line i {
+  background: var(--inverse-primary);
+}
+body.erp-app .executive-ledger .product-line > div {
+  background: rgb(255 255 255 / 12%);
+}
+body.erp-app :is(.settings-tabs, .tab-bar, .portal-tabs, .status-filter) {
+  background: var(--surface-container-low);
+  padding: 0.35rem;
+  border-radius: var(--radius-lg);
+  border-bottom: 0;
+}
+body.erp-app
+  :is(.settings-tabs, .tab-bar, .portal-tabs, .status-filter)
+  :is(.active, .is-active, [aria-selected='true'], [aria-pressed='true']) {
+  background: var(--surface-container-lowest);
+  color: var(--primary);
+  box-shadow: 0 2px 5px rgb(24 41 65 / 8%);
+  border-radius: 0.4rem;
+}
+@media (max-width: 70rem) {
+  #main-content {
+    padding: 6.5rem 1.25rem 2rem;
+  }
+  body.erp-app :is(.page-heading, .admin-page-header) {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 48rem) {
+  #main-content {
+    margin-left: 0;
+    padding: 6rem 1rem 2rem;
+  }
+  body.erp-app
+    :is(.financial-strip, .aging-strip, .category-ledger, .inventory-ledger, .erp-metrics) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.field-stack > :where(* + *) {
+  margin-top: 1rem;
+}
+.field-stack--compact > :where(* + *) {
+  margin-top: 0.75rem;
+}
+.field-stack--comfortable > :where(* + *) {
+  margin-top: 1.5rem;
+}
+.field-stack--spacious > :where(* + *) {
+  margin-top: 2rem;
+}
+.auth-task-card,
+.register-card,
+.invitation-card {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: 1.25rem;
+  box-shadow: none;
+}
+.auth-task-icon {
+  border-radius: 0.875rem;
+}
+.bootstrap-screen {
+  background: var(--background);
+}
+.bootstrap-brand {
+  background: var(--sidebar-background);
+  color: var(--sidebar-foreground);
+  border-radius: 1rem;
+}
+.ng-select .ng-select-container {
+  border-color: var(--control-border);
+  border-radius: var(--control-radius);
+  min-height: var(--control-height);
+  background: var(--control-background);
+  color: var(--on-surface);
+}
+.ng-dropdown-panel {
+  border-color: var(--control-border);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+}
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option {
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+}
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+#main-content .ui-drawer :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  background: var(--surface-container-lowest);
+  border-color: var(--control-border);
+}
+#main-content .ui-drawer label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.8125rem;
+}
+.ui-drawer > form > :first-child {
+  background: var(--surface-container-low);
+}
+.ui-drawer > form > :last-child {
+  background: var(--surface-container-low);
+}

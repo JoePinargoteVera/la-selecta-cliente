@@ -1,0 +1,15 @@
+@if (distribution().total > 0) {
+  <div class="pie-layout">
+    <div class="pie" [style.background]="distribution().gradient" role="img" [attr.aria-label]="title() + ': ' + money(distribution().total) + ' de importes positivos'"></div>
+    <div class="pie-detail">
+      <strong>{{ money(distribution().total) }}</strong>
+      <span>Total representado</span>
+      <ul>
+        @for (segment of distribution().segments; track segment.name) {
+          <li><i [style.background]="segment.color" aria-hidden="true"></i><span>{{ segment.name }}</span><b>{{ percent(segment.percentage) }}</b><small>{{ money(segment.value) }}</small></li>
+        }
+      </ul>
+    </div>
+  </div>
+  @if (distribution().excluded) { <p class="pie-note">{{ distribution().excluded }} categoría(s) con saldo negativo se excluyen del pastel; consulta el detalle para ver su importe.</p> }
+} @else { <p class="pie-empty ui-empty-copy"><app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="pie_chart" />Sin importes positivos por categoría en este período.</p> }

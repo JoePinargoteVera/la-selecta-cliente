@@ -1,0 +1,2293 @@
+/* Native CSS compositions for catalogue, documents and record editors.
+   Component names describe their role; no CSS framework or runtime is required. */
+@property --effect-rotate-x {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-rotate-y {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-rotate-z {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-skew-x {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-skew-y {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-border-style {
+  syntax: '*';
+  inherits: false;
+  initial-value: solid;
+}
+@property --effect-leading {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-font-weight {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-tracking {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-ordinal {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-slashed-zero {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-numeric-figure {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-numeric-spacing {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-numeric-fraction {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-backdrop-blur {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-backdrop-brightness {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-backdrop-contrast {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-backdrop-grayscale {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-backdrop-hue-rotate {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-backdrop-invert {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-backdrop-opacity {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-backdrop-saturate {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-backdrop-sepia {
+  syntax: '*';
+  inherits: false;
+}
+@property --effect-duration {
+  syntax: '*';
+  inherits: false;
+}
+:is(
+  .audit-logs-span,
+  .categorie-caption,
+  .portal-document-detail-h3,
+  .portal-documents-span,
+  .portal-quote-span,
+  .customer-caption,
+  .expenses-span,
+  .inventory-span,
+  .pos-p,
+  .product-view-input,
+  .access-control-span,
+  .setting-span,
+  .sales-line-chart-ul
+) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border-width: 0;
+}
+:is(
+  .category-new-button,
+  .category-view-button,
+  .category-view-row-7,
+  .customer-view-section,
+  .customer-view-row-7,
+  .invoice-button-2,
+  .product-new-button,
+  .product-view-button,
+  .product-view-figcaption,
+  .product-view-button-3,
+  .product-view-row-8
+) {
+  position: absolute;
+}
+:is(
+  .category-view-row,
+  .portal-product-detail-state,
+  .portal-quote-calculation-state,
+  .customer-view-row,
+  .pos-state,
+  .product-view-row,
+  .promotions-state
+) {
+  position: fixed;
+}
+:is(
+  .category-new-form,
+  .category-view-form,
+  .customer-view-form,
+  .invoice-aside,
+  .product-new-row,
+  .product-view-row-2,
+  .product-view-figure
+) {
+  position: relative;
+}
+:is(
+  .category-new-button,
+  .category-view-row,
+  .category-view-button,
+  .category-view-row-7,
+  .customer-view-row,
+  .customer-view-section,
+  .customer-view-row-7,
+  .invoice-button-2,
+  .product-new-button,
+  .product-view-row,
+  .product-view-button,
+  .product-view-row-8
+) {
+  inset: 0px;
+}
+:is(.product-view-button-3) {
+  top: calc(0.25rem * 2);
+}
+:is(.product-view-button-3) {
+  right: calc(0.25rem * 2);
+}
+:is(.product-view-figcaption) {
+  bottom: calc(0.25rem * 2);
+}
+:is(.product-view-figcaption) {
+  left: calc(0.25rem * 2);
+}
+:is(.invoice-aside) {
+  z-index: 10;
+}
+:is(.category-view-row, .customer-view-row, .product-view-row) {
+  z-index: 100;
+}
+:is(.category-view-row-7, .customer-view-row-7, .product-view-row-8) {
+  z-index: 120;
+}
+:is(.product-view-section-4) {
+  grid-column: 1 / -1;
+}
+:is(.invoice-section, .invoice-new-section, .product-section) {
+  margin-inline: auto;
+}
+:is(.invoice-product-result-p-3) {
+  margin-top: calc(0.25rem * 0.5);
+}
+:is(
+  .accept-invitation-p-3,
+  .category-new-p-2,
+  .category-view-input,
+  .category-view-p-5,
+  .category-view-textarea,
+  .customer-view-input,
+  .customer-view-p-5,
+  .customer-view-input-2,
+  .customer-view-textarea,
+  .invoice-h2,
+  .invoice-p-6,
+  .invoice-p-8,
+  .invoice-p-10,
+  .invoice-p-11,
+  .invoice-p-14,
+  .invoice-new-p,
+  .invoice-new-p-5,
+  .invoice-new-p-6,
+  .invoice-new-input,
+  .product-p,
+  .product-new-input,
+  .product-new-p-2,
+  .product-new-p-3,
+  .product-new-textarea,
+  .product-view-input-2,
+  .product-view-p-6,
+  .product-view-input-3,
+  .product-view-textarea,
+  .product-view-p-7,
+  .product-view-input-4,
+  .product-view-select
+) {
+  margin-top: 0.25rem;
+}
+:is(.invoice-new-p-8, .product-new-grid-2, .product-view-p-3) {
+  margin-top: calc(0.25rem * 2);
+}
+:is(.product-new-p-5) {
+  margin-top: calc(0.25rem * 3);
+}
+:is(.accept-invitation-a, .register-p-2) {
+  margin-top: calc(0.25rem * 5);
+}
+:is(
+  .category-view-button-3,
+  .category-view-row-8,
+  .customer-view-button-2,
+  .customer-view-row-8,
+  .product-view-button-4,
+  .product-view-row-9
+) {
+  margin-top: calc(0.25rem * 6);
+}
+:is(.product-new-label-4) {
+  margin-top: calc(0.25rem * 8);
+}
+:is(.accept-invitation-label, .register-label, .invoice-p-2, .product-p-2) {
+  margin-bottom: 0.25rem;
+}
+:is(
+  .accept-invitation-h1,
+  .register-h2,
+  .category-view-h3,
+  .customer-view-h4,
+  .invoice-h1,
+  .product-view-h3-3
+) {
+  margin-bottom: calc(0.25rem * 2);
+}
+:is(.accept-invitation-p-2, .register-p, .invoice-row-2) {
+  margin-bottom: calc(0.25rem * 6);
+}
+:is(.invoice-row, .invoice-grid, .product-row, .product-grid) {
+  margin-bottom: calc(0.25rem * 8);
+}
+:is(.invoice-new-main) {
+  margin-left: 0px;
+}
+:is(
+  .accept-invitation-label,
+  .profile-state,
+  .register-label,
+  .category-new-label,
+  .category-new-input,
+  .category-new-textarea,
+  .category-view-label,
+  .category-view-input,
+  .category-view-textarea,
+  .customer-view-label,
+  .customer-view-input,
+  .customer-view-input-2,
+  .customer-view-textarea,
+  .invoice-span,
+  .invoice-new-strong,
+  .invoice-new-label,
+  .product-new-label,
+  .product-new-input,
+  .product-new-textarea,
+  .product-new-label-2,
+  .product-new-input-2,
+  .product-view-label,
+  .product-view-input-2,
+  .product-view-input-3,
+  .product-view-textarea,
+  .product-view-input-4,
+  .product-view-select
+) {
+  display: block;
+}
+:is(.product-new-form) {
+  display: contents;
+}
+:is(
+  .sidebar-row,
+  .sidebar-row-4,
+  .accept-invitation-main,
+  .register-main,
+  .category-new-form,
+  .category-new-header,
+  .category-new-row,
+  .category-new-footer,
+  .category-view-row,
+  .category-view-form,
+  .category-view-row-2,
+  .category-view-row-3,
+  .category-view-row-4,
+  .category-view-label-2,
+  .category-view-row-5,
+  .category-view-row-6,
+  .category-view-row-7,
+  .category-view-row-8,
+  .customer-view-row,
+  .customer-view-form,
+  .customer-view-row-2,
+  .customer-view-row-3,
+  .customer-view-row-4,
+  .customer-view-row-5,
+  .customer-view-row-6,
+  .customer-view-row-7,
+  .customer-view-row-8,
+  .invoice-row,
+  .invoice-row-2,
+  .invoice-aside,
+  .invoice-row-3,
+  .invoice-new-row,
+  .product-row,
+  .product-row-2,
+  .product-new-row,
+  .product-new-row-2,
+  .product-new-row-3,
+  .product-new-label-3,
+  .product-new-label-4,
+  .product-new-row-4,
+  .product-view-row,
+  .product-view-row-2,
+  .product-view-row-3,
+  .product-view-row-4,
+  .product-view-row-5,
+  .product-view-row-6,
+  .product-view-label-2,
+  .product-view-header,
+  .product-view-row-7,
+  .product-view-row-8,
+  .product-view-row-9,
+  .paginate-table-directive-state-3
+) {
+  display: flex;
+}
+:is(
+  .category-view-grid,
+  .customer-view-grid,
+  .customer-view-grid-2,
+  .customer-view-grid-3,
+  .invoice-grid,
+  .invoice-section-3,
+  .invoice-grid-2,
+  .invoice-new-grid,
+  .product-grid,
+  .product-new-grid,
+  .product-new-grid-2,
+  .product-view-grid,
+  .product-view-grid-2,
+  .product-view-grid-3,
+  .product-view-grid-4
+) {
+  display: grid;
+}
+:is(.paginate-table-directive-state-2) {
+  display: none;
+}
+:is(
+  .accept-invitation-a,
+  .category-view-span-5,
+  .customer-view-span-3,
+  .product-new-span-5,
+  .product-view-span-6
+) {
+  display: inline-block;
+}
+:is(.product-span) {
+  display: inline-flex;
+}
+:is(.product-view-figure) {
+  aspect-ratio: 1 / 1;
+}
+:is(.category-view-span-5, .customer-view-span-3, .product-new-span-5, .product-view-span-6) {
+  height: calc(0.25rem * 4);
+}
+:is(.sidebar-row-4) {
+  height: calc(0.25rem * 8);
+}
+:is(
+  .sidebar-row,
+  .category-new-form,
+  .category-view-form,
+  .customer-view-form,
+  .product-new-row,
+  .product-view-row-2,
+  .product-view-img
+) {
+  height: 100%;
+}
+:is(.product-new-row, .product-new-section) {
+  min-height: 0px;
+}
+:is(.accept-invitation-main, .register-main, .invoice-new-main) {
+  min-height: 100vh;
+}
+:is(.category-view-span-5, .customer-view-span-3, .product-new-span-5, .product-view-span-6) {
+  width: calc(0.25rem * 4);
+}
+:is(.sidebar-row-4) {
+  width: calc(0.25rem * 8);
+}
+:is(.invoice-row-2) {
+  width: fit-content;
+}
+:is(
+  .accept-invitation-section,
+  .accept-invitation-input,
+  .accept-invitation-button,
+  .register-section,
+  .register-input,
+  .register-button,
+  .category-new-form,
+  .category-new-input,
+  .category-new-textarea,
+  .category-view-form,
+  .category-view-input,
+  .category-view-textarea,
+  .category-view-surface-4,
+  .customer-view-form,
+  .customer-view-input,
+  .customer-view-input-2,
+  .customer-view-textarea,
+  .customer-view-surface-3,
+  .invoice-new-input,
+  .product-input,
+  .product-new-row,
+  .product-new-input,
+  .product-new-textarea,
+  .product-new-input-2,
+  .product-view-row-2,
+  .product-view-img,
+  .product-view-input-2,
+  .product-view-input-3,
+  .product-view-textarea,
+  .product-view-input-4,
+  .product-view-select,
+  .product-view-surface-6
+) {
+  width: 100%;
+}
+:is(.category-view-form, .customer-view-form, .product-new-row) {
+  max-width: 42rem;
+}
+:is(.product-view-row-2) {
+  max-width: 64rem;
+}
+:is(.invoice-section, .invoice-new-section, .product-section) {
+  max-width: 80rem;
+}
+:is(.invoice-row-2) {
+  max-width: 100%;
+}
+:is(.category-new-form) {
+  max-width: 32rem;
+}
+:is(
+  .accept-invitation-section,
+  .register-section,
+  .category-view-surface-4,
+  .customer-view-surface-3,
+  .product-view-surface-6
+) {
+  max-width: 28rem;
+}
+:is(.topbar-section) {
+  min-width: 0px;
+}
+:is(.sidebar-row-4) {
+  min-width: calc(0.25rem * 8);
+}
+:is(
+  .category-new-section,
+  .category-new-button-3,
+  .category-view-section,
+  .category-view-button-5,
+  .customer-view-section-2,
+  .customer-view-button-3,
+  .invoice-section-2,
+  .product-new-section,
+  .product-new-button-3,
+  .product-view-section,
+  .product-view-button-6
+) {
+  flex: 1;
+}
+:is(.sidebar-row-4, .product-new-row-2, .product-new-row-4) {
+  flex-shrink: 0;
+}
+:is(
+  .category-new-form,
+  .category-view-form,
+  .customer-view-form,
+  .product-new-row,
+  .product-view-row-2
+) {
+  transform: var(--effect-rotate-x,) var(--effect-rotate-y,) var(--effect-rotate-z,)
+    var(--effect-skew-x,) var(--effect-skew-y,);
+}
+:is(.category-view-span-5, .customer-view-span-3, .product-new-span-5, .product-view-span-6) {
+  animation: var(--animate-spin);
+}
+:is(.invoice-button-2) {
+  cursor: default;
+}
+:is(.category-view-state-4, .customer-view-state-4, .product-view-state-5) {
+  cursor: not-allowed;
+}
+:is(.paginate-table-directive-state) {
+  resize: both;
+}
+:is(
+  .category-new-textarea,
+  .category-view-textarea,
+  .customer-view-textarea,
+  .product-new-textarea,
+  .product-view-textarea
+) {
+  resize: none;
+}
+:is(
+  .customer-view-grid,
+  .invoice-grid,
+  .invoice-section-3,
+  .invoice-grid-2,
+  .invoice-new-grid,
+  .product-grid,
+  .product-new-grid,
+  .product-new-grid-2,
+  .product-view-grid-2,
+  .product-view-grid-4
+) {
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+:is(.customer-view-grid-3, .product-view-grid) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+:is(.category-view-grid, .customer-view-grid-2, .product-view-grid-3) {
+  grid-template-columns: 1fr auto;
+}
+:is(
+  .sidebar-row,
+  .category-new-form,
+  .category-view-form,
+  .customer-view-form,
+  .invoice-row,
+  .invoice-aside,
+  .invoice-new-row,
+  .product-row,
+  .product-row-2,
+  .product-new-row,
+  .product-view-row-2,
+  .product-view-row-5
+) {
+  flex-direction: column;
+}
+:is(
+  .sidebar-row-4,
+  .accept-invitation-main,
+  .register-main,
+  .category-new-header,
+  .category-view-row-3,
+  .category-view-label-2,
+  .category-view-row-7,
+  .customer-view-row-3,
+  .customer-view-row-7,
+  .invoice-row-2,
+  .invoice-row-3,
+  .product-span,
+  .product-new-row-2,
+  .product-new-label-3,
+  .product-new-label-4,
+  .product-view-row-4,
+  .product-view-label-2,
+  .product-view-row-8
+) {
+  align-items: center;
+}
+:is(
+  .category-new-row,
+  .category-view-row-2,
+  .category-view-row-4,
+  .category-view-grid,
+  .category-view-row-5,
+  .customer-view-row-2,
+  .customer-view-row-4,
+  .customer-view-grid-2,
+  .customer-view-row-5,
+  .product-view-row-3,
+  .product-view-row-6,
+  .product-view-grid-3,
+  .product-view-header
+) {
+  align-items: flex-start;
+}
+:is(
+  .category-new-header,
+  .category-view-row-2,
+  .customer-view-row-2,
+  .invoice-row,
+  .invoice-row-3,
+  .product-row,
+  .product-new-row-2,
+  .product-view-row-3,
+  .product-view-row-5,
+  .product-view-header
+) {
+  justify-content: space-between;
+}
+:is(
+  .sidebar-row-4,
+  .accept-invitation-main,
+  .register-main,
+  .category-view-row-7,
+  .customer-view-row-7,
+  .product-view-row-8
+) {
+  justify-content: center;
+}
+:is(.category-view-row, .customer-view-row, .product-view-row) {
+  justify-content: flex-end;
+}
+:is(.invoice-row-2, .product-row-2, .product-new-row-3) {
+  gap: calc(0.25rem * 2);
+}
+:is(
+  .category-view-row-3,
+  .category-view-row-4,
+  .category-view-grid,
+  .category-view-label-2,
+  .category-view-row-8,
+  .customer-view-row-3,
+  .customer-view-row-4,
+  .customer-view-grid-2,
+  .customer-view-row-8,
+  .invoice-section-3,
+  .invoice-row-3,
+  .invoice-new-grid,
+  .product-new-label-3,
+  .product-new-label-4,
+  .product-view-row-4,
+  .product-view-row-5,
+  .product-view-grid,
+  .product-view-row-6,
+  .product-view-grid-3,
+  .product-view-label-2,
+  .product-view-grid-4,
+  .product-view-row-9
+) {
+  gap: calc(0.25rem * 3);
+}
+:is(
+  .category-new-row,
+  .category-new-footer,
+  .category-view-row-5,
+  .category-view-row-6,
+  .customer-view-grid,
+  .customer-view-grid-3,
+  .customer-view-row-5,
+  .customer-view-row-6,
+  .invoice-grid-2,
+  .invoice-new-row,
+  .product-row,
+  .product-new-grid-2,
+  .product-new-row-4,
+  .product-view-grid-2,
+  .product-view-header,
+  .product-view-row-7
+) {
+  gap: calc(0.25rem * 4);
+}
+:is(
+  .category-view-row-2,
+  .customer-view-row-2,
+  .invoice-row,
+  .invoice-grid,
+  .product-grid,
+  .product-new-grid,
+  .product-view-row-3
+) {
+  gap: calc(0.25rem * 6);
+}
+:is(.sidebar-p-2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(
+  .sidebar-section,
+  .invoice-section-5,
+  .product-surface-2,
+  .product-new-row,
+  .product-view-figure
+) {
+  overflow: hidden;
+}
+:is(.invoice-row-2) {
+  overflow-x: auto;
+}
+:is(
+  .category-new-section,
+  .category-view-section,
+  .customer-view-section-2,
+  .invoice-section-2,
+  .product-new-section,
+  .product-view-section
+) {
+  overflow-y: auto;
+}
+:is(.product-new-section) {
+  overscroll-behavior: contain;
+}
+:is(.invoice-surface-2, .invoice-new-header) {
+  border-radius: var(--radius-2xl);
+}
+:is(
+  .sidebar-row-4,
+  .category-view-span,
+  .category-view-button-2,
+  .category-view-span-5,
+  .customer-view-button,
+  .customer-view-span-3,
+  .product-span,
+  .product-new-span-5,
+  .product-view-span,
+  .product-view-button-2,
+  .product-view-figcaption,
+  .product-view-span-6
+) {
+  border-radius: var(--radius-full);
+}
+:is(
+  .accept-invitation-surface,
+  .accept-invitation-input,
+  .accept-invitation-surface-2,
+  .register-input,
+  .register-surface,
+  .category-new-button-2,
+  .category-new-input,
+  .category-new-textarea,
+  .category-view-surface,
+  .category-view-surface-2,
+  .category-view-input,
+  .category-view-button-3,
+  .category-view-textarea,
+  .category-view-label-2,
+  .category-view-button-4,
+  .category-view-surface-3,
+  .customer-view-surface,
+  .customer-view-surface-2,
+  .customer-view-input,
+  .customer-view-button-2,
+  .customer-view-input-2,
+  .customer-view-textarea,
+  .invoice-row-2,
+  .invoice-surface-3,
+  .invoice-surface-4,
+  .invoice-surface-5,
+  .invoice-new-surface,
+  .invoice-new-surface-2,
+  .invoice-new-input,
+  .invoice-new-surface-3,
+  .invoice-new-surface-4,
+  .product-input,
+  .product-button-2,
+  .product-new-button-2,
+  .product-new-input,
+  .product-new-textarea,
+  .product-new-input-2,
+  .product-new-surface-2,
+  .product-view-surface,
+  .product-view-surface-2,
+  .product-view-figure,
+  .product-view-section-4,
+  .product-view-input-2,
+  .product-view-button-4,
+  .product-view-input-3,
+  .product-view-textarea,
+  .product-view-surface-3,
+  .product-view-input-4,
+  .product-view-label-2,
+  .product-view-button-5,
+  .product-view-select,
+  .product-view-surface-4,
+  .product-view-surface-5
+) {
+  border-radius: var(--radius-lg);
+}
+:is(.invoice-button) {
+  border-radius: var(--radius-md);
+}
+:is(
+  .accept-invitation-section,
+  .category-new-row,
+  .category-view-row-4,
+  .category-view-row-5,
+  .category-view-surface-4,
+  .customer-view-row-4,
+  .customer-view-row-5,
+  .customer-view-surface-3,
+  .invoice-surface,
+  .invoice-section-4,
+  .invoice-section-5,
+  .product-surface,
+  .product-surface-2,
+  .product-new-surface,
+  .product-new-fieldset,
+  .product-view-section-2,
+  .product-view-section-3,
+  .product-view-row-6,
+  .product-view-section-5,
+  .product-view-section-6,
+  .product-view-surface-6
+) {
+  border-radius: var(--radius-xl);
+}
+:is(
+  .accept-invitation-section,
+  .category-new-input,
+  .category-new-textarea,
+  .category-new-row,
+  .category-view-surface,
+  .category-view-surface-2,
+  .category-view-row-4,
+  .category-view-input,
+  .category-view-textarea,
+  .category-view-label-2,
+  .category-view-row-5,
+  .category-view-surface-4,
+  .customer-view-surface,
+  .customer-view-surface-2,
+  .customer-view-row-4,
+  .customer-view-input,
+  .customer-view-input-2,
+  .customer-view-textarea,
+  .customer-view-row-5,
+  .customer-view-surface-3,
+  .invoice-surface,
+  .invoice-surface-2,
+  .invoice-surface-4,
+  .invoice-surface-5,
+  .invoice-section-4,
+  .invoice-section-5,
+  .invoice-new-header,
+  .invoice-new-surface,
+  .invoice-new-surface-2,
+  .invoice-new-input,
+  .invoice-new-surface-3,
+  .product-surface,
+  .product-surface-2,
+  .product-new-input,
+  .product-new-textarea,
+  .product-new-surface,
+  .product-new-input-2,
+  .product-new-fieldset,
+  .product-view-surface,
+  .product-view-surface-2,
+  .product-view-section-3,
+  .product-view-section-4,
+  .product-view-row-6,
+  .product-view-input-2,
+  .product-view-input-3,
+  .product-view-textarea,
+  .product-view-input-4,
+  .product-view-label-2,
+  .product-view-section-5,
+  .product-view-select,
+  .product-view-section-6,
+  .product-view-surface-6
+) {
+  border-style: var(--effect-border-style);
+  border-width: 1px;
+}
+:is(.category-new-button, .product-new-button) {
+  border-style: var(--effect-border-style);
+  border-width: 0px;
+}
+:is(.category-view-span-5, .customer-view-span-3, .product-new-span-5, .product-view-span-6) {
+  border-style: var(--effect-border-style);
+  border-width: 2px;
+}
+:is(
+  .category-new-footer,
+  .category-view-row-6,
+  .customer-view-row-6,
+  .product-new-row-4,
+  .product-view-row-7
+) {
+  border-top-style: var(--effect-border-style);
+  border-top-width: 1px;
+}
+:is(
+  .category-new-header,
+  .category-view-row-2,
+  .customer-view-row-2,
+  .product-section-2,
+  .product-new-row-2,
+  .product-view-row-3
+) {
+  border-bottom-style: var(--effect-border-style);
+  border-bottom-width: 1px;
+}
+:is(.invoice-new-surface-3, .product-view-section-4) {
+  --effect-border-style: dashed;
+  border-style: dashed;
+}
+:is(.accept-invitation-input, .register-input, .product-input) {
+  --effect-border-style: none;
+  border-style: none;
+}
+:is(.invoice-new-state) {
+  border-color: var(--error);
+}
+:is(.category-view-surface-2, .customer-view-surface-2, .product-view-surface-2) {
+  border-color: var(--error);
+}
+:is(.product-view-section-4) {
+  border-color: var(--outline-variant);
+}
+:is(
+  .category-new-row,
+  .category-view-row-4,
+  .category-view-row-5,
+  .customer-view-row-4,
+  .customer-view-row-5,
+  .invoice-surface-4,
+  .invoice-section-4,
+  .invoice-section-5,
+  .product-surface,
+  .product-surface-2,
+  .product-section-2,
+  .product-view-row-6
+) {
+  border-color: var(--outline-variant);
+}
+:is(
+  .accept-invitation-section,
+  .invoice-surface,
+  .invoice-surface-2,
+  .invoice-new-header,
+  .invoice-new-surface
+) {
+  border-color: var(--outline-variant);
+}
+:is(
+  .category-new-header,
+  .category-new-footer,
+  .category-view-row-2,
+  .category-view-surface,
+  .category-view-row-6,
+  .category-view-surface-4,
+  .customer-view-row-2,
+  .customer-view-surface,
+  .customer-view-row-6,
+  .customer-view-surface-3,
+  .invoice-new-input,
+  .product-new-row-2,
+  .product-new-row-4,
+  .product-view-row-3,
+  .product-view-surface,
+  .product-view-section-3,
+  .product-view-section-5,
+  .product-view-section-6,
+  .product-view-row-7,
+  .product-view-surface-6
+) {
+  border-color: var(--outline-variant);
+}
+:is(.invoice-new-surface-3) {
+  border-color: var(--outline-variant);
+}
+:is(.product-new-surface, .product-new-fieldset) {
+  border-color: var(--outline-variant);
+}
+:is(.category-view-state-4, .customer-view-state-4, .product-view-state-5) {
+  border-color: var(--outline-variant);
+}
+:is(.invoice-surface-5, .invoice-new-surface-2) {
+  border-color: var(--primary);
+}
+:is(.category-view-state-3, .customer-view-state-3, .product-view-state-4) {
+  border-color: var(--primary);
+}
+:is(.category-new-state, .category-view-state, .customer-view-state, .product-view-state-2) {
+  border-color: oklch(70.4% 0.191 22.216);
+}
+:is(.category-view-span-5, .customer-view-span-3, .product-new-span-5, .product-view-span-6) {
+  border-color: #fff;
+}
+:is(.category-view-span-5, .customer-view-span-3, .product-new-span-5, .product-view-span-6) {
+  border-top-color: transparent;
+}
+:is(.product-view-state-8) {
+  background-color: var(--error-container);
+}
+:is(
+  .accept-invitation-surface,
+  .accept-invitation-surface-2,
+  .register-surface,
+  .category-view-surface-2,
+  .category-view-surface-3,
+  .customer-view-surface-2,
+  .invoice-surface-3,
+  .invoice-new-surface-4,
+  .product-new-surface-2,
+  .product-view-surface-2,
+  .product-view-surface-5
+) {
+  background-color: var(--error-container);
+}
+:is(.invoice-new-surface-2) {
+  background-color: var(--primary);
+}
+:is(.invoice-surface-5) {
+  background-color: var(--primary);
+}
+:is(.accept-invitation-main, .register-main) {
+  background-color: var(--surface);
+}
+:is(.sidebar-row-4, .invoice-row-2, .product-state, .product-view-state-6) {
+  background-color: var(--surface-container);
+}
+:is(
+  .accept-invitation-input,
+  .register-input,
+  .category-new-input,
+  .category-new-textarea,
+  .category-view-state-3,
+  .customer-view-state-3,
+  .product-state-2,
+  .product-new-input,
+  .product-new-textarea,
+  .product-view-state-4
+) {
+  background-color: var(--surface-container-high);
+}
+:is(
+  .category-new-row,
+  .category-view-span,
+  .category-view-surface,
+  .category-view-row-4,
+  .category-view-row-5,
+  .category-view-state-4,
+  .customer-view-surface,
+  .customer-view-row-4,
+  .customer-view-row-5,
+  .customer-view-state-4,
+  .invoice-tr,
+  .invoice-surface-4,
+  .invoice-surface-6,
+  .invoice-row-3,
+  .invoice-new-surface,
+  .invoice-new-surface-3,
+  .product-input,
+  .product-new-surface,
+  .product-view-span,
+  .product-view-surface,
+  .product-view-section-2,
+  .product-view-figure,
+  .product-view-row-6,
+  .product-view-surface-3,
+  .product-view-section-5,
+  .product-view-section-6,
+  .product-view-state-5
+) {
+  background-color: var(--surface-container-low);
+}
+:is(.product-tr) {
+  background-color: var(--surface-container-low);
+}
+:is(
+  .accept-invitation-section,
+  .category-new-form,
+  .category-new-footer,
+  .category-view-form,
+  .category-view-row-6,
+  .category-view-surface-4,
+  .customer-view-form,
+  .customer-view-row-6,
+  .customer-view-surface-3,
+  .invoice-surface,
+  .invoice-surface-2,
+  .invoice-tr-3,
+  .invoice-new-header,
+  .invoice-new-input,
+  .product-surface,
+  .product-surface-2,
+  .product-new-row,
+  .product-new-input-2,
+  .product-new-row-4,
+  .product-view-row-2,
+  .product-view-section-3,
+  .product-view-figcaption,
+  .product-view-surface-4,
+  .product-view-row-7,
+  .product-view-surface-6
+) {
+  background-color: var(--surface-container-lowest);
+}
+:is(.product-view-state-7) {
+  background-color: var(--tertiary-container);
+}
+:is(.category-new-button, .invoice-button-2, .product-new-button) {
+  background-color: transparent;
+}
+:is(.product-view-img) {
+  object-fit: cover;
+}
+:is(.invoice-row-2) {
+  padding: 0.25rem;
+}
+:is(
+  .category-new-button-2,
+  .category-view-button-2,
+  .category-view-button-3,
+  .category-view-button-4,
+  .customer-view-button,
+  .customer-view-button-2,
+  .product-button-2,
+  .product-new-button-2,
+  .product-view-button-2,
+  .product-view-button-4,
+  .product-view-button-5
+) {
+  padding: calc(0.25rem * 2);
+}
+:is(
+  .accept-invitation-surface-2,
+  .register-surface,
+  .category-new-input,
+  .category-new-textarea,
+  .category-view-input,
+  .category-view-textarea,
+  .category-view-label-2,
+  .category-view-surface-3,
+  .customer-view-input,
+  .customer-view-input-2,
+  .customer-view-textarea,
+  .invoice-surface-3,
+  .invoice-surface-4,
+  .invoice-surface-5,
+  .invoice-new-surface-4,
+  .product-new-input,
+  .product-new-textarea,
+  .product-new-input-2,
+  .product-new-surface-2,
+  .product-view-input-2,
+  .product-view-input-3,
+  .product-view-textarea,
+  .product-view-surface-3,
+  .product-view-input-4,
+  .product-view-label-2,
+  .product-view-select,
+  .product-view-surface-4,
+  .product-view-surface-5
+) {
+  padding: calc(0.25rem * 3);
+}
+:is(
+  .accept-invitation-surface,
+  .category-new-row,
+  .category-view-row-4,
+  .category-view-row-5,
+  .customer-view-row-4,
+  .customer-view-row-5,
+  .invoice-section,
+  .invoice-section-4,
+  .invoice-surface-6,
+  .invoice-grid-2,
+  .invoice-row-3,
+  .invoice-new-surface-2,
+  .invoice-new-surface-3,
+  .product-new-row-2,
+  .product-new-section,
+  .product-new-surface,
+  .product-new-fieldset,
+  .product-new-row-4,
+  .product-view-section-2,
+  .product-view-row-6,
+  .product-view-section-5
+) {
+  padding: calc(0.25rem * 4);
+}
+:is(
+  .invoice-new-header,
+  .product-view-section-3,
+  .product-view-section-4,
+  .product-view-section-6
+) {
+  padding: calc(0.25rem * 5);
+}
+:is(
+  .category-view-surface,
+  .category-view-row-7,
+  .category-view-surface-4,
+  .customer-view-surface,
+  .customer-view-row-7,
+  .customer-view-surface-3,
+  .invoice-surface,
+  .product-surface,
+  .product-section-2,
+  .product-view-surface,
+  .product-view-row-8,
+  .product-view-surface-6
+) {
+  padding: calc(0.25rem * 6);
+}
+:is(
+  .accept-invitation-section,
+  .register-section,
+  .category-new-header,
+  .category-new-section,
+  .category-new-footer,
+  .category-view-row-2,
+  .category-view-section,
+  .category-view-row-6,
+  .customer-view-row-2,
+  .customer-view-section-2,
+  .customer-view-row-6,
+  .product-view-row-3,
+  .product-view-section,
+  .product-view-row-7
+) {
+  padding: calc(0.25rem * 8);
+}
+:is(.product-new-legend, .product-view-figcaption) {
+  padding-inline: calc(0.25rem * 2);
+}
+:is(.product-span) {
+  padding-inline: calc(0.25rem * 2.5);
+}
+:is(.category-view-span, .invoice-new-input, .product-view-span) {
+  padding-inline: calc(0.25rem * 3);
+}
+:is(
+  .accept-invitation-main,
+  .accept-invitation-input,
+  .register-main,
+  .register-input,
+  .category-view-surface-2,
+  .customer-view-surface-2,
+  .invoice-button,
+  .invoice-th-3,
+  .invoice-th-4,
+  .invoice-td-8,
+  .invoice-td-9,
+  .invoice-td-10,
+  .invoice-new-section,
+  .invoice-new-surface,
+  .product-view-surface-2
+) {
+  padding-inline: calc(0.25rem * 4);
+}
+:is(
+  .invoice-th,
+  .invoice-th-2,
+  .invoice-td,
+  .invoice-td-2,
+  .invoice-td-3,
+  .invoice-td-4,
+  .invoice-td-5,
+  .invoice-td-6,
+  .invoice-td-7,
+  .product-th,
+  .product-th-2,
+  .product-td,
+  .product-td-2,
+  .product-td-3,
+  .product-td-4,
+  .product-td-5,
+  .product-td-6,
+  .product-td-7,
+  .product-td-8
+) {
+  padding-inline: calc(0.25rem * 6);
+}
+:is(.product-section) {
+  padding-inline: calc(0.25rem * 8);
+}
+:is(.product-span) {
+  padding-block: calc(0.25rem * 0.5);
+}
+:is(.category-view-span, .product-view-span, .product-view-figcaption) {
+  padding-block: 0.25rem;
+}
+:is(.invoice-button) {
+  padding-block: calc(0.25rem * 1.5);
+}
+:is(.invoice-new-input, .product-input) {
+  padding-block: calc(0.25rem * 2);
+}
+:is(
+  .accept-invitation-input,
+  .register-input,
+  .invoice-th-3,
+  .invoice-th-4,
+  .invoice-td-8,
+  .invoice-td-9,
+  .invoice-td-10,
+  .invoice-new-surface
+) {
+  padding-block: calc(0.25rem * 3);
+}
+:is(
+  .category-view-surface-2,
+  .customer-view-surface-2,
+  .invoice-th,
+  .invoice-th-2,
+  .invoice-td-3,
+  .invoice-td-4,
+  .invoice-td-5,
+  .invoice-td-6,
+  .invoice-td-7,
+  .product-th,
+  .product-th-2,
+  .product-td-3,
+  .product-td-4,
+  .product-td-5,
+  .product-td-6,
+  .product-td-7,
+  .product-td-8,
+  .product-view-surface-2
+) {
+  padding-block: calc(0.25rem * 4);
+}
+:is(.invoice-new-section) {
+  padding-block: calc(0.25rem * 6);
+}
+:is(.invoice-td, .invoice-td-2, .product-td, .product-td-2) {
+  padding-block: calc(0.25rem * 8);
+}
+:is(.accept-invitation-main, .register-main) {
+  padding-block: calc(0.25rem * 12);
+}
+:is(.invoice-new-main) {
+  padding-top: calc(0.25rem * 16);
+}
+:is(.product-section) {
+  padding-top: calc(0.25rem * 24);
+}
+:is(.product-input) {
+  padding-right: calc(0.25rem * 4);
+}
+:is(.invoice-new-main) {
+  padding-bottom: calc(0.25rem * 10);
+}
+:is(.product-section) {
+  padding-bottom: calc(0.25rem * 12);
+}
+:is(.product-input) {
+  padding-left: calc(0.25rem * 4);
+}
+:is(.invoice-td, .invoice-td-2, .product-td, .product-td-2, .product-view-section-4) {
+  text-align: center;
+}
+:is(.invoice-th) {
+  text-align: left;
+}
+:is(
+  .invoice-th-2,
+  .invoice-td-7,
+  .invoice-th-4,
+  .invoice-td-9,
+  .invoice-td-10,
+  .product-th-2,
+  .product-td-8
+) {
+  text-align: right;
+}
+:is(
+  .customer-view-input-2,
+  .invoice-new-span,
+  .product-td-4,
+  .product-view-input-3,
+  .product-view-input-4
+) {
+  font-family: var(--font-mono);
+}
+:is(
+  .accept-invitation-h1,
+  .register-h2,
+  .category-new-h2,
+  .category-view-h2,
+  .customer-view-h3,
+  .invoice-p-3,
+  .invoice-p-4,
+  .invoice-h2,
+  .invoice-new-h1,
+  .product-p-3,
+  .product-new-h2,
+  .product-view-h2
+) {
+  font-size: 1.5rem;
+  line-height: var(--effect-leading, calc(2 / 1.5));
+}
+:is(.invoice-h1, .product-h1) {
+  font-size: 1.875rem;
+  line-height: var(--effect-leading, calc(2.25 / 1.875));
+}
+:is(.category-view-span-6, .customer-view-span-4, .product-view-h3-2, .product-view-span-7) {
+  font-size: 1rem;
+  line-height: var(--effect-leading, calc(1.5 / 1));
+}
+:is(.category-view-h3, .customer-view-h4, .invoice-p-10, .product-view-h4, .product-view-h3-3) {
+  font-size: 1.125rem;
+  line-height: var(--effect-leading, calc(1.75 / 1.125));
+}
+:is(
+  .sidebar-span,
+  .accept-invitation-p-2,
+  .accept-invitation-label,
+  .accept-invitation-p-3,
+  .accept-invitation-surface-2,
+  .register-p,
+  .register-label,
+  .register-surface,
+  .register-p-2,
+  .category-new-p,
+  .category-new-input,
+  .category-new-textarea,
+  .category-view-p,
+  .category-view-p-2,
+  .category-view-p-3,
+  .category-view-input,
+  .category-view-textarea,
+  .category-view-label-2,
+  .category-view-surface-3,
+  .customer-view-p,
+  .customer-view-p-2,
+  .customer-view-p-3,
+  .customer-view-input,
+  .customer-view-input-2,
+  .customer-view-textarea,
+  .invoice-td,
+  .invoice-td-2,
+  .invoice-td-3,
+  .invoice-td-4,
+  .invoice-td-5,
+  .invoice-td-6,
+  .invoice-p-6,
+  .invoice-surface-3,
+  .invoice-p-8,
+  .invoice-p-12,
+  .invoice-grid-2,
+  .invoice-td-8,
+  .invoice-td-9,
+  .invoice-td-10,
+  .invoice-new-p,
+  .invoice-new-p-2,
+  .invoice-new-strong,
+  .invoice-new-p-5,
+  .invoice-new-input,
+  .invoice-new-surface-3,
+  .invoice-new-surface-4,
+  .invoice-product-result-p,
+  .product-input,
+  .product-td,
+  .product-td-2,
+  .product-p-4,
+  .product-td-4,
+  .product-td-5,
+  .product-td-6,
+  .product-td-7,
+  .product-new-p,
+  .product-new-input,
+  .product-new-textarea,
+  .product-new-label-2,
+  .product-new-input-2,
+  .product-new-legend,
+  .product-new-span-3,
+  .product-new-surface-2,
+  .product-view-p,
+  .product-view-p-2,
+  .product-view-p-3,
+  .product-view-section-4,
+  .product-view-p-5,
+  .product-view-input-2,
+  .product-view-input-3,
+  .product-view-textarea,
+  .product-view-p-7,
+  .product-view-input-4,
+  .product-view-label-2,
+  .product-view-select,
+  .product-view-surface-4,
+  .product-view-surface-5
+) {
+  font-size: 0.875rem;
+  line-height: var(--effect-leading, calc(1.25 / 0.875));
+}
+:is(
+  .sidebar-p,
+  .sidebar-p-2,
+  .category-new-p-2,
+  .category-new-p-3,
+  .category-view-span,
+  .category-view-p-4,
+  .category-view-p-5,
+  .category-view-p-6,
+  .customer-view-p-4,
+  .customer-view-p-5,
+  .customer-view-p-6,
+  .invoice-button,
+  .invoice-p-5,
+  .invoice-p-13,
+  .invoice-p-15,
+  .invoice-new-p-3,
+  .invoice-new-p-4,
+  .invoice-new-p-6,
+  .invoice-new-p-7,
+  .invoice-new-p-8,
+  .invoice-product-result-p-2,
+  .invoice-product-result-p-3,
+  .product-p-5,
+  .product-span,
+  .product-new-p-2,
+  .product-new-p-3,
+  .product-new-p-4,
+  .product-new-p-5,
+  .product-new-span-4,
+  .product-view-span,
+  .product-view-p-4,
+  .product-view-p-6,
+  .product-view-span-5
+) {
+  font-size: 0.75rem;
+  line-height: var(--effect-leading, calc(1 / 0.75));
+}
+:is(.product-view-figcaption) {
+  font-size: 0.65rem;
+}
+:is(
+  .category-new-span,
+  .category-view-span-3,
+  .customer-view-span-2,
+  .invoice-p-2,
+  .invoice-th,
+  .invoice-th-2,
+  .product-new-span,
+  .product-view-span-3
+) {
+  font-size: 0.6875rem;
+}
+:is(.sidebar-p-3) {
+  font-size: 10px;
+}
+:is(
+  .invoice-span,
+  .invoice-p-7,
+  .invoice-p-9,
+  .invoice-th-3,
+  .invoice-th-4,
+  .invoice-new-span-2,
+  .product-th,
+  .product-th-2
+) {
+  font-size: 11px;
+}
+:is(.category-new-p-3, .category-view-p-6, .customer-view-p-6) {
+  --effect-leading: 1.625;
+  line-height: 1.625;
+}
+:is(
+  .sidebar-p-2,
+  .accept-invitation-label,
+  .register-label,
+  .category-new-h2,
+  .category-new-span,
+  .category-view-h2,
+  .category-view-span,
+  .category-view-span-3,
+  .category-view-h3,
+  .customer-view-h3,
+  .customer-view-span-2,
+  .customer-view-h4,
+  .invoice-p-2,
+  .invoice-button,
+  .invoice-th,
+  .invoice-th-2,
+  .invoice-td-3,
+  .invoice-td-6,
+  .invoice-p-5,
+  .invoice-p-11,
+  .invoice-p-12,
+  .invoice-new-span-2,
+  .product-p-3,
+  .product-th,
+  .product-th-2,
+  .product-new-h2,
+  .product-new-span,
+  .product-view-h2,
+  .product-view-span,
+  .product-view-h3,
+  .product-view-figcaption,
+  .product-view-span-3,
+  .product-view-h3-2,
+  .product-view-span-5,
+  .product-view-h4,
+  .product-view-h3-3
+) {
+  --effect-font-weight: 700;
+  font-weight: 700;
+}
+:is(
+  .accept-invitation-h1,
+  .register-h2,
+  .invoice-h1,
+  .invoice-p-3,
+  .invoice-p-4,
+  .invoice-h2,
+  .invoice-p-10,
+  .invoice-new-h1,
+  .product-h1
+) {
+  --effect-font-weight: 800;
+  font-weight: 800;
+}
+:is(.sidebar-p, .invoice-span) {
+  --effect-font-weight: 400;
+  font-weight: 400;
+}
+:is(
+  .accept-invitation-a,
+  .register-a,
+  .category-view-p-3,
+  .customer-view-p-3,
+  .invoice-p-8,
+  .invoice-p-14,
+  .invoice-td-10,
+  .invoice-new-p-2,
+  .invoice-new-p-4,
+  .invoice-new-p-5,
+  .invoice-product-result-p,
+  .invoice-product-result-p-3,
+  .product-p-4,
+  .product-td-7,
+  .product-span,
+  .product-new-label-2,
+  .product-new-legend,
+  .product-view-p-5,
+  .product-view-p-7
+) {
+  --effect-font-weight: 600;
+  font-weight: 600;
+}
+:is(.category-view-span-3, .customer-view-span-2) {
+  --effect-tracking: 0.05em;
+  letter-spacing: 0.05em;
+}
+:is(.product-new-span-2) {
+  --effect-tracking: 0em;
+  letter-spacing: 0em;
+}
+:is(
+  .accept-invitation-h1,
+  .register-h2,
+  .category-new-h2,
+  .category-view-h2,
+  .customer-view-h3,
+  .invoice-h1,
+  .invoice-new-h1,
+  .product-h1,
+  .product-new-h2,
+  .product-view-h2
+) {
+  --effect-tracking: -0.025em;
+  letter-spacing: -0.025em;
+}
+:is(
+  .sidebar-p-3,
+  .invoice-p-2,
+  .invoice-th,
+  .invoice-th-2,
+  .invoice-p-13,
+  .invoice-new-p-4,
+  .invoice-new-span-2,
+  .product-p-2,
+  .product-new-span,
+  .product-view-span-3
+) {
+  --effect-tracking: 0.05em;
+  letter-spacing: 0.05em;
+}
+:is(
+  .invoice-p-5,
+  .invoice-p-7,
+  .invoice-p-9,
+  .invoice-th-3,
+  .invoice-th-4,
+  .product-th,
+  .product-th-2
+) {
+  --effect-tracking: 0.1em;
+  letter-spacing: 0.1em;
+}
+:is(.sidebar-p-3) {
+  white-space: nowrap;
+}
+:is(
+  .accept-invitation-surface,
+  .accept-invitation-p-3,
+  .accept-invitation-surface-2,
+  .register-surface,
+  .category-view-surface-3,
+  .invoice-td-2,
+  .invoice-surface-3,
+  .invoice-new-p-7,
+  .invoice-new-p-8,
+  .invoice-new-surface-4,
+  .product-td-2,
+  .product-new-p-2,
+  .product-new-p-4,
+  .product-new-surface-2,
+  .product-new-state,
+  .product-view-surface-5
+) {
+  color: var(--error);
+}
+:is(.product-view-state-8) {
+  color: var(--on-error-container);
+}
+:is(
+  .sidebar-p-2,
+  .accept-invitation-h1,
+  .register-h2,
+  .category-new-h2,
+  .category-view-h2,
+  .category-view-span,
+  .category-view-p-2,
+  .category-view-p-3,
+  .category-view-span-4,
+  .category-view-h3,
+  .category-view-state-3,
+  .customer-view-h3,
+  .customer-view-p-2,
+  .customer-view-p-3,
+  .customer-view-h4,
+  .customer-view-state-3,
+  .invoice-h1,
+  .invoice-p-3,
+  .invoice-td-3,
+  .invoice-td-4,
+  .invoice-h2,
+  .invoice-p-8,
+  .invoice-p-12,
+  .invoice-p-14,
+  .invoice-td-8,
+  .invoice-td-10,
+  .invoice-new-h1,
+  .invoice-new-p-2,
+  .invoice-new-strong,
+  .invoice-new-p-5,
+  .invoice-product-result-p,
+  .product-h1,
+  .product-p-3,
+  .product-p-4,
+  .product-td-6,
+  .product-td-7,
+  .product-new-h2,
+  .product-new-label-2,
+  .product-new-legend,
+  .product-new-span-3,
+  .product-view-h2,
+  .product-view-span,
+  .product-view-p-2,
+  .product-view-h3,
+  .product-view-p-3,
+  .product-view-figcaption,
+  .product-view-p-5,
+  .product-view-p-7,
+  .product-view-span-4,
+  .product-view-h3-2,
+  .product-view-h4,
+  .product-view-h3-3,
+  .product-view-state-4
+) {
+  color: var(--on-surface);
+}
+:is(
+  .sidebar-p,
+  .sidebar-p-3,
+  .accept-invitation-p,
+  .accept-invitation-p-2,
+  .accept-invitation-label,
+  .register-p,
+  .register-label,
+  .register-p-2,
+  .category-new-p,
+  .category-new-span,
+  .category-new-p-3,
+  .category-view-p,
+  .category-view-p-4,
+  .category-view-span-3,
+  .category-view-p-6,
+  .category-view-state-4,
+  .customer-view-p,
+  .customer-view-p-4,
+  .customer-view-span-2,
+  .customer-view-p-6,
+  .customer-view-state-4,
+  .invoice-p,
+  .invoice-p-2,
+  .invoice-button,
+  .invoice-th,
+  .invoice-th-2,
+  .invoice-td,
+  .invoice-td-5,
+  .invoice-span,
+  .invoice-p-5,
+  .invoice-p-6,
+  .invoice-p-7,
+  .invoice-p-13,
+  .invoice-p-15,
+  .invoice-th-3,
+  .invoice-th-4,
+  .invoice-td-9,
+  .invoice-new-p,
+  .invoice-new-p-3,
+  .invoice-new-p-4,
+  .invoice-new-p-6,
+  .invoice-new-span-2,
+  .invoice-new-surface-3,
+  .invoice-product-result-p-2,
+  .product-p,
+  .product-p-2,
+  .product-th,
+  .product-th-2,
+  .product-td,
+  .product-p-5,
+  .product-td-4,
+  .product-td-5,
+  .product-state-3,
+  .product-new-p,
+  .product-new-span,
+  .product-new-p-5,
+  .product-new-span-4,
+  .product-new-state-3,
+  .product-view-p,
+  .product-view-p-4,
+  .product-view-section-4,
+  .product-view-span-3,
+  .product-view-small,
+  .product-view-span-5,
+  .product-view-surface-4,
+  .product-view-state-5
+) {
+  color: var(--on-surface-variant);
+}
+:is(.product-view-state-7) {
+  color: var(--on-tertiary-container);
+}
+:is(.category-view-state-2, .customer-view-state-2, .product-view-state-3) {
+  color: var(--outline);
+}
+:is(
+  .accept-invitation-a,
+  .register-a,
+  .category-new-span-2,
+  .category-view-span-2,
+  .customer-view-span,
+  .invoice-p-4,
+  .invoice-td-6,
+  .invoice-span-2,
+  .invoice-p-9,
+  .invoice-p-10,
+  .invoice-product-result-p-3,
+  .product-span-2,
+  .product-new-state-2,
+  .product-view-span-2,
+  .product-view-state-6
+) {
+  color: var(--primary);
+}
+:is(.category-new-p-2, .category-view-p-5, .customer-view-p-5, .product-view-p-6) {
+  color: oklch(63.7% 0.237 25.331);
+}
+:is(.product-new-span-2) {
+  text-transform: none;
+}
+:is(
+  .sidebar-p-3,
+  .category-view-span-3,
+  .customer-view-span-2,
+  .invoice-p-2,
+  .invoice-th,
+  .invoice-th-2,
+  .invoice-p-5,
+  .invoice-p-7,
+  .invoice-p-9,
+  .invoice-p-13,
+  .invoice-th-3,
+  .invoice-th-4,
+  .invoice-new-p-4,
+  .invoice-new-span-2,
+  .product-p-2,
+  .product-th,
+  .product-th-2,
+  .product-new-span,
+  .product-view-span-3,
+  .product-view-input-4
+) {
+  text-transform: uppercase;
+}
+:is(.setting-td) {
+  --effect-numeric-spacing: tabular-nums;
+  font-variant-numeric: var(--effect-ordinal,) var(--effect-slashed-zero,)
+    var(--effect-numeric-figure,) var(--effect-numeric-spacing,) var(--effect-numeric-fraction,);
+}
+:is(.product-view-state) {
+  opacity: 50%;
+}
+:is(
+  .category-new-form,
+  .category-view-form,
+  .customer-view-form,
+  .product-new-row,
+  .product-view-row-2
+) {
+}
+:is(.category-view-surface-4, .customer-view-surface-3, .product-view-surface-6) {
+}
+:is(.category-view-state-3, .customer-view-state-3, .product-view-state-4) {
+}
+:is(.category-view-state-3, .customer-view-state-3, .product-view-state-4) {
+}
+:is(
+  .category-new-input,
+  .category-new-textarea,
+  .category-view-input,
+  .category-view-textarea,
+  .category-view-label-2,
+  .customer-view-input,
+  .customer-view-input-2,
+  .customer-view-textarea,
+  .product-new-input,
+  .product-new-textarea,
+  .product-view-input-2,
+  .product-view-input-3,
+  .product-view-textarea,
+  .product-view-input-4,
+  .product-view-label-2
+) {
+  transition-property: all;
+  transition-timing-function: var(--effect-ease, ease-out);
+  transition-duration: var(--effect-duration, 160ms);
+}
+:is(
+  .category-new-button-2,
+  .category-view-button-2,
+  .category-view-button-3,
+  .category-view-button-4,
+  .customer-view-button,
+  .customer-view-button-2,
+  .invoice-tr-2,
+  .product-tr-2,
+  .product-button-2,
+  .product-new-button-2,
+  .product-view-button-2,
+  .product-view-button-4,
+  .product-view-button-5
+) {
+  transition-property:
+    color, background-color, border-color, outline-color, text-decoration-color, fill, stroke,
+    --effect-gradient-from, --effect-gradient-via, --effect-gradient-to;
+  transition-timing-function: var(--effect-ease, ease-out);
+  transition-duration: var(--effect-duration, 160ms);
+}
+:is(
+  .category-new-form,
+  .category-view-form,
+  .customer-view-form,
+  .product-new-row,
+  .product-view-row-2
+) {
+  transition-property: transform, translate, scale, rotate;
+  transition-timing-function: var(--effect-ease, ease-out);
+  transition-duration: var(--effect-duration, 160ms);
+}
+:is(
+  .category-new-form,
+  .category-view-form,
+  .customer-view-form,
+  .product-new-row,
+  .product-view-row-2
+) {
+  --effect-duration: 300ms;
+  transition-duration: 300ms;
+}
+:is(
+  .category-new-input,
+  .category-new-textarea,
+  .category-view-input,
+  .category-view-textarea,
+  .customer-view-input,
+  .customer-view-input-2,
+  .customer-view-textarea,
+  .product-new-input,
+  .product-new-textarea,
+  .product-view-input-2,
+  .product-view-input-3,
+  .product-view-textarea,
+  .product-view-input-4
+):focus {
+}
+:is(
+  .category-new-input,
+  .category-new-textarea,
+  .category-view-input,
+  .category-view-textarea,
+  .customer-view-input,
+  .customer-view-input-2,
+  .customer-view-textarea,
+  .product-new-input,
+  .product-new-textarea,
+  .product-view-input-2,
+  .product-view-input-3,
+  .product-view-textarea,
+  .product-view-input-4
+):focus {
+}
+:is(
+  .category-view-button-3,
+  .category-view-button-4,
+  .customer-view-button-2,
+  .product-button,
+  .product-view-button-4,
+  .product-view-button-5
+):disabled {
+  cursor: not-allowed;
+}
+:is(
+  .category-view-button-3,
+  .category-view-button-4,
+  .customer-view-button-2,
+  .product-button,
+  .product-view-button-4,
+  .product-view-button-5
+):disabled {
+  opacity: 60%;
+}
+:is(
+  .category-new-input,
+  .category-new-textarea,
+  .product-new-input,
+  .product-new-textarea
+):disabled {
+  opacity: 70%;
+}
+:is(
+  .category-view-input,
+  .category-view-textarea,
+  .customer-view-input,
+  .customer-view-input-2,
+  .customer-view-textarea,
+  .product-view-input-2,
+  .product-view-input-3,
+  .product-view-textarea,
+  .product-view-input-4,
+  .product-view-select
+):disabled {
+  opacity: 100%;
+}
+/* Adaptive web compositions. */
+@property --effect-leading {
+  syntax: '*';
+  inherits: false;
+}
+
+@media (hover: hover) {
+  :is(
+    .adaptive-category-new-button,
+    .adaptive-category-view-button,
+    .adaptive-customer-view-button,
+    .adaptive-product-new-button,
+    .adaptive-product-view-button
+  ):hover {
+    background-color: var(--surface-container);
+  }
+}
+@media (hover: hover) {
+  :is(
+    .adaptive-category-view-button-2,
+    .adaptive-customer-view-button-2,
+    .adaptive-product-button,
+    .adaptive-product-view-button-2
+  ):hover {
+    background-color: var(--surface-container-high);
+  }
+}
+@media (hover: hover) {
+  :is(.adaptive-invoice-tr):hover {
+    background-color: var(--surface-container-low);
+  }
+}
+@media (hover: hover) {
+  @supports (color: color-mix(in lab, red, red)) {
+    :is(.adaptive-product-tr):hover {
+      background-color: color-mix(in oklab, var(--surface-container-low) 40%, transparent);
+    }
+  }
+}
+@media (hover: hover) {
+  :is(.adaptive-invoice-button):hover {
+    color: var(--on-surface);
+  }
+}
+@media (width >= 40rem) {
+  :is(.adaptive-product-new-section-4, .adaptive-product-view-section-6) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (width >= 40rem) {
+  :is(.adaptive-product-view-section-2) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (width >= 40rem) {
+  :is(.adaptive-product-section, .adaptive-product-section-2, .adaptive-product-view-section) {
+    flex-direction: row;
+  }
+}
+@media (width >= 40rem) {
+  :is(.adaptive-product-view-section) {
+    align-items: center;
+  }
+}
+@media (width >= 40rem) {
+  :is(.adaptive-product-section) {
+    align-items: flex-end;
+  }
+}
+@media (width >= 40rem) {
+  :is(.adaptive-invoice-new-header) {
+    padding: calc(0.25rem * 6);
+  }
+}
+@media (width >= 40rem) {
+  :is(.adaptive-product-new-section) {
+    padding: calc(0.25rem * 8);
+  }
+}
+@media (width >= 40rem) {
+  :is(.adaptive-invoice-new-section) {
+    padding-inline: calc(0.25rem * 6);
+  }
+}
+@media (width >= 40rem) {
+  :is(.adaptive-invoice-new-h1) {
+    font-size: 1.875rem;
+    line-height: var(--effect-leading, calc(2.25 / 1.875));
+  }
+}
+@media (width >= 40rem) {
+  :is(.adaptive-invoice-new-p) {
+    font-size: 1rem;
+    line-height: var(--effect-leading, calc(1.5 / 1));
+  }
+}
+@media (width >= 48rem) {
+  :is(.adaptive-customer-view-section-2, .adaptive-invoice-section-5, .adaptive-invoice-new-label) {
+    grid-column: span 2 / span 2;
+  }
+}
+@media (width >= 48rem) {
+  :is(.adaptive-product-input) {
+    width: calc(0.25rem * 96);
+  }
+}
+@media (width >= 48rem) {
+  :is(
+    .adaptive-customer-view-section,
+    .adaptive-invoice-section-4,
+    .adaptive-invoice-new-section-3,
+    .adaptive-product-new-section-3,
+    .adaptive-product-view-section-3
+  ) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (width >= 48rem) {
+  :is(
+    .adaptive-invoice-section-2,
+    .adaptive-product-section-3,
+    .adaptive-product-new-section-2,
+    .adaptive-product-view-section-4
+  ) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (width >= 48rem) {
+  :is(.adaptive-invoice-section-3, .adaptive-product-view-section-5) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (width >= 48rem) {
+  :is(.adaptive-product-view-section-2) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (width >= 48rem) {
+  :is(.adaptive-invoice-section) {
+    flex-direction: row;
+  }
+}
+@media (width >= 48rem) {
+  :is(.adaptive-invoice-section) {
+    align-items: flex-end;
+  }
+}
+@media (width >= 64rem) {
+  :is(.adaptive-product-view-section-6) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (width >= 64rem) {
+  :is(.adaptive-invoice-new-section-2) {
+    flex-direction: row;
+  }
+}
+@media (width >= 64rem) {
+  :is(.adaptive-invoice-new-section-2) {
+    align-items: flex-end;
+  }
+}
+@media (width >= 64rem) {
+  :is(.adaptive-invoice-new-section-2) {
+    justify-content: space-between;
+  }
+}
+@media (width >= 64rem) {
+  :is(.adaptive-invoice-new-header) {
+    padding: calc(0.25rem * 8);
+  }
+}
+@media (width >= 64rem) {
+  :is(.adaptive-invoice-new-section) {
+    padding-inline: calc(0.25rem * 8);
+  }
+}
+@media (width >= 64rem) {
+  :is(.adaptive-invoice-new-section) {
+    padding-block: calc(0.25rem * 8);
+  }
+}
+@media (width >= 80rem) {
+  :is(.adaptive-invoice-new-main) {
+    margin-left: calc(0.25rem * 20);
+  }
+}
+@media (width >= 80rem) {
+  :is(.adaptive-sidebar-section) {
+    display: none;
+  }
+}

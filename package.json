@@ -1,0 +1,99 @@
+{
+  "name": "facturacion-cliente",
+  "version": "0.0.0",
+  "main": "desktop/app/main.cjs",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "e2e": "playwright test",
+    "e2e:responsive": "playwright test e2e/product-pos-responsive.spec.ts",
+    "desktop:stage-ui": "ng build --base-href /desktop/ && node desktop/scripts/stage-ui.cjs",
+    "desktop:prepare-runtime": "node desktop/scripts/prepare-php-runtime.cjs",
+    "desktop:prepare-signer": "node desktop/scripts/prepare-signer-runtime.cjs",
+    "desktop:dev": "npm run desktop:stage-ui && electron .",
+    "desktop:package": "npm run desktop:stage-ui && node desktop/scripts/prepare-php-runtime.cjs --force && node desktop/scripts/prepare-signer-runtime.cjs --force && electron-builder --win nsis"
+  },
+  "private": true,
+  "build": {
+    "appId": "ec.facturacion.desktop",
+    "productName": "Sistema de Facturación",
+    "asar": true,
+    "npmRebuild": false,
+    "directories": {
+      "app": "desktop/app",
+      "output": "dist-desktop"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "desktop/runtime/php",
+        "to": "php"
+      },
+      {
+        "from": "desktop/runtime/signer",
+        "to": "signer"
+      },
+      {
+        "from": "../facturacion-server",
+        "to": "server",
+        "filter": [
+          "**/*",
+          "!.env*",
+          "!.git{,/**/*}",
+          "!tests{,/**/*}",
+          "!storage{,/**/*}",
+          "!database/*.sqlite",
+          "!node_modules{,/**/*}"
+        ]
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": true,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  },
+  "packageManager": "npm@11.9.0",
+  "dependencies": {
+    "@angular/common": "^21.2.24",
+    "@angular/compiler": "^21.2.24",
+    "@angular/core": "^21.2.24",
+    "@angular/forms": "^21.2.24",
+    "@angular/platform-browser": "^21.2.24",
+    "@angular/router": "^21.2.24",
+    "@ng-select/ng-select": "^21.8.2",
+    "jsbarcode": "^3.12.3",
+    "jwt-decode": "^4.0.0",
+    "lucide-angular": "^1.0.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^21.2.24",
+    "@angular/cli": "^21.2.24",
+    "@angular/compiler-cli": "^21.2.24",
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "^1.63.0",
+    "@types/jsbarcode": "^3.11.4",
+    "axe-core": "^4.13.0",
+    "electron": "^44.4.5",
+    "electron-builder": "^26.15.3",
+    "jsdom": "^28.0.0",
+    "prettier": "^3.8.1",
+    "typescript": "~5.9.2",
+    "vitest": "^4.0.8"
+  }
+}

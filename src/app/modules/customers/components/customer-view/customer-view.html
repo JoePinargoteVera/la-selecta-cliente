@@ -1,0 +1,270 @@
+<div class="record-overlay">
+  <button
+    type="button"
+    class="record-scrim"
+    (click)="goBack()"
+    [attr.aria-label]="'Cerrar detalle de ' + partnerLabel"
+  ></button>
+  <form
+    class="record-sheet record-sheet--compact"
+    [formGroup]="customerForm"
+    (ngSubmit)="onSaveChanges()"
+    appFocusTrap
+    (focusTrapEscape)="goBack()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="partner-view-title"
+  >
+    <header class="record-sheet__header">
+      <div>
+        <h2 id="partner-view-title">Ficha de {{ partnerLabel }}</h2>
+        <p>Identidad fiscal y datos de contacto del registro.</p>
+      </div>
+      <button
+        type="button"
+        class="ui-button ui-button--text ui-button--icon"
+        (click)="goBack()"
+        aria-label="Cerrar panel"
+      >
+        <app-icon aria-hidden="true" name="close" />
+      </button>
+    </header>
+    <div class="record-sheet__body">
+      @if (isLoading() && !selectedPartner()) {
+        <div class="ui-state" role="status">Cargando información…</div>
+      } @else if (apiError() && !selectedPartner()) {
+        <div class="ui-state ui-state--error" role="alert">
+          <p>{{ apiError() }}</p>
+          <button type="button" class="ui-button ui-button--secondary" (click)="reloadPartner()">
+            Reintentar
+          </button>
+        </div>
+      } @else {
+        <div class="record-layout">
+          <aside class="record-context">
+            <div class="record-context__mark">
+              <app-icon
+                aria-hidden="true"
+                [name]="partnerRole === 'supplier' ? 'local_shipping' : 'person'"
+              />
+            </div>
+            <h3>{{ customerName() }}</h3>
+            <p>
+              {{ partnerRole === 'supplier' ? 'Proveedor de La Selecta' : 'Cliente de La Selecta' }}
+            </p>
+            <span
+              class="record-status"
+              [class.record-status--inactive]="selectedPartner()?.active === false"
+              >{{ selectedPartner()?.active === false ? 'Inactivo' : 'Activo' }}</span
+            >
+            <dl>
+              <div>
+                <dt>Identificación</dt>
+                <dd>{{ customerForm.getRawValue().identification || 'No registrada' }}</dd>
+              </div>
+              <div>
+                <dt>Tipo de documento</dt>
+                <dd>
+                  {{ getIdentificationTypeLabel(customerForm.getRawValue().identification_type) }}
+                </dd>
+              </div>
+              <div>
+                <dt>Correo</dt>
+                <dd>{{ customerForm.getRawValue().email || 'No registrado' }}</dd>
+              </div>
+              <div>
+                <dt>Teléfono</dt>
+                <dd>{{ customerForm.getRawValue().phone || 'No registrado' }}</dd>
+              </div>
+            </dl>
+          </aside>
+          <div class="record-sections">
+            <section class="record-section">
+              <div class="record-section__heading">
+                <div>
+                  <h3>Identidad fiscal</h3>
+                  <p>Datos utilizados en documentos y operaciones comerciales.</p>
+                </div>
+              </div>
+              <div class="record-grid">
+                <div class="record-wide">
+                  <app-record-field
+                    label="Nombre completo o razón social"
+                    [editable]="true"
+                    [editing]="isFieldEditing('name')"
+                    [disabled]="isLoading() || !canUpdateCustomer()"
+                    (edit)="toggleFieldEdition('name')"
+                    [error]="getErrorMessage('name')"
+                    ><input formControlName="name" type="text" autocomplete="organization"
+                  /></app-record-field>
+                </div>
+                <app-record-field
+                  label="Tipo de identificación"
+                  [editable]="true"
+                  [editing]="isFieldEditing('identification_type')"
+                  [disabled]="isLoading() || !canUpdateCustomer()"
+                  (edit)="toggleFieldEdition('identification_type')"
+                  ><select formControlName="identification_type">
+                    @for (type of identificationTypes; track type.value) {
+                      <option [value]="type.value">{{ type.label }}</option>
+                    }
+                  </select></app-record-field
+                ><app-record-field
+                  label="Número de identificación"
+                  [editable]="true"
+                  [editing]="isFieldEditing('identification')"
+                  [disabled]="isLoading() || !canUpdateCustomer()"
+                  (edit)="toggleFieldEdition('identification')"
+                  [error]="getErrorMessage('identification')"
+                  ><input formControlName="identification" type="text" inputmode="numeric"
+                /></app-record-field>
+              </div>
+            </section>
+            <section class="record-section">
+              <div class="record-section__heading">
+                <div>
+                  <h3>Contacto</h3>
+                  <p>Canales de comunicación y ubicación.</p>
+                </div>
+              </div>
+              <div class="record-grid">
+                <app-record-field
+                  label="Correo electrónico"
+                  [editable]="true"
+                  [editing]="isFieldEditing('email')"
+                  [disabled]="isLoading() || !canUpdateCustomer()"
+                  (edit)="toggleFieldEdition('email')"
+                  [error]="getErrorMessage('email')"
+                  ><input
+                    formControlName="email"
+                    type="email"
+                    autocomplete="email" /></app-record-field
+                ><app-record-field
+                  label="Teléfono"
+                  [editable]="true"
+                  [editing]="isFieldEditing('phone')"
+                  [disabled]="isLoading() || !canUpdateCustomer()"
+                  (edit)="toggleFieldEdition('phone')"
+                  ><input formControlName="phone" type="tel" autocomplete="tel"
+                /></app-record-field>
+                <div class="record-wide">
+                  <app-record-field
+                    label="Dirección"
+                    [editable]="true"
+                    [editing]="isFieldEditing('address')"
+                    [disabled]="isLoading() || !canUpdateCustomer()"
+                    (edit)="toggleFieldEdition('address')"
+                  >
+                    <textarea
+                      formControlName="address"
+                      rows="3"
+                      autocomplete="street-address"
+                    ></textarea>
+                  </app-record-field>
+                </div>
+              </div>
+            </section>
+            <aside class="record-note">
+              <app-icon aria-hidden="true" name="info" />
+              <p>
+                Edita los campos necesarios y guarda los cambios al terminar. La identificación debe
+                coincidir con los documentos fiscales.
+              </p>
+            </aside>
+            @if (apiError()) {
+              <div class="ui-alert ui-alert--error" role="alert">{{ apiError() }}</div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+    <footer class="record-sheet__footer">
+      <button
+        type="button"
+        class="ui-button ui-button--secondary"
+        (click)="onBackOrCancel()"
+        [disabled]="isLoading()"
+      >
+        {{ isEditingAnyField() ? 'Cancelar' : 'Volver' }}</button
+      ><small>{{
+        hasUnsavedChanges() ? 'Cambios pendientes de guardar' : 'Información del directorio'
+      }}</small>
+      @if (isEditingAnyField() || hasUnsavedChanges()) {
+        <button
+          type="submit"
+          class="ui-button ui-button--primary"
+          [disabled]="isLoading() || !hasUnsavedChanges() || !canUpdateCustomer()"
+        >
+          {{ isLoading() ? 'Guardando…' : 'Guardar cambios' }}
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="ui-button ui-button--danger"
+          (click)="openDeleteDialog()"
+          [disabled]="isLoading() || !canDeleteCustomer()"
+        >
+          <app-icon aria-hidden="true" name="delete" />Eliminar
+        </button>
+      }
+    </footer>
+  </form>
+  @if (showUnsavedChangesDialog()) {
+    <div class="record-confirm-backdrop">
+      <section
+        class="record-confirm"
+        appFocusTrap
+        (focusTrapEscape)="stayOnPage()"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="unsaved-partner-title"
+      >
+        <h3 id="unsaved-partner-title">Hay cambios sin guardar</h3>
+        <p>Si continúas, se perderán los cambios realizados en este registro.</p>
+        <div class="record-actions">
+          <button type="button" class="ui-button ui-button--secondary" (click)="stayOnPage()">
+            Seguir editando</button
+          ><button
+            type="button"
+            class="ui-button ui-button--danger"
+            (click)="continueWithoutSavingChanges()"
+          >
+            Continuar sin guardar cambios
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+  @if (showDeleteDialog()) {
+    <div class="record-confirm-backdrop">
+      <section
+        class="record-confirm"
+        appFocusTrap
+        (focusTrapEscape)="closeDeleteDialog()"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-partner-title"
+      >
+        <h3 id="delete-partner-title">Eliminar {{ partnerLabel }}</h3>
+        <p>Este registro se desactivará y volverás a su directorio.</p>
+        <div class="record-actions">
+          <button
+            type="button"
+            class="ui-button ui-button--secondary"
+            (click)="closeDeleteDialog()"
+            [disabled]="isLoading()"
+          >
+            Cancelar</button
+          ><button
+            type="button"
+            class="ui-button ui-button--danger"
+            (click)="onDelete()"
+            [disabled]="isLoading() || !canDeleteCustomer()"
+          >
+            {{ isLoading() ? 'Eliminando…' : 'Eliminar registro' }}
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+</div>

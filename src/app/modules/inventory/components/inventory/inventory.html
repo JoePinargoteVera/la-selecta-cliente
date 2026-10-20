@@ -1,0 +1,1223 @@
+<main class="inventory-page">
+  <div class="inventory-shell">
+    <header class="page-heading">
+      <div>
+        <h1>Inventario</h1>
+        <p>Consulta existencias, reservas, mínimos y valor por bodega desde el mismo registro.</p>
+      </div>
+      <a routerLink="/products" class="ui-button ui-button--secondary">Administrar productos</a>
+    </header>
+
+    @if (summary(); as totals) {
+      <section class="inventory-ledger" aria-label="Resumen de inventario" aria-live="polite">
+        <article class="quantity-ledger">
+          <span>Existencia por unidad</span
+          ><strong>{{ totals.quantity_groups.length }} magnitudes</strong
+          ><small>
+            @for (group of totals.quantity_groups; track group.unit_code) {
+              <span
+                >{{ quantity(group.stock, group.unit_precision) }} {{ group.unit_symbol }} ·
+                {{ group.unit_dimension }}</span
+              >
+            }
+          </small>
+        </article>
+        <article>
+          <span>Productos</span><strong>{{ pagination()?.total ?? 0 }}</strong
+          ><small>Registros en el alcance</small>
+        </article>
+        <article>
+          <span>Reservas</span><strong>{{ totals.reserved_stock }}</strong
+          ><small>Stock comprometido</small>
+        </article>
+        <article>
+          <span>Valor</span
+          ><strong>{{ totals.inventory_value | currency: 'USD' : 'symbol' : '1.2-2' }}</strong
+          ><small>Costo almacenado</small>
+        </article>
+        <article class="attention">
+          <span>Requiere atención</span><strong>{{ totals.low_stock_count }}</strong
+          ><small>{{ totals.out_of_stock_count }} sin stock</small>
+        </article>
+      </section>
+    }
+
+    <form
+      class="filter-console"
+      [formGroup]="filters"
+      (ngSubmit)="applyFilters()"
+      (appAutoFilter)="applyFilters()"
+      aria-label="Filtros de inventario"
+    >
+      <label class="search-field"
+        >Buscar<input
+          type="search"
+          formControlName="search"
+          placeholder="Nombre, SKU o código de barras"
+      /></label>
+      <label
+        >Bodega<select formControlName="warehouse_id">
+          <option value="">Todas</option>
+          @for (warehouse of warehouses(); track warehouse.id) {
+            <option [value]="warehouse.id">{{ warehouse.name }}</option>
+          }
+        </select></label
+      >
+      <label
+        >Estado<select formControlName="status">
+          <option value="all">Todos</option>
+          <option value="available">Disponible</option>
+          <option value="low">Stock bajo</option>
+          <option value="out">Sin stock</option>
+        </select></label
+      >
+      <label
+        >Filas<select formControlName="per_page">
+          <option [ngValue]="10">10</option>
+          <option [ngValue]="25">25</option>
+          <option [ngValue]="50">50</option>
+          <option [ngValue]="100">100</option>
+        </select></label
+      >
+      <div class="filter-actions">
+        <button type="button" class="ui-button ui-button--text" (click)="clearFilters()">
+          Limpiar
+        </button>
+      </div>
+    </form>
+
+    @if (error()) {
+      <div class="ui-alert ui-alert--error" role="alert">
+        <span>{{ error() }}</span
+        ><button type="button" (click)="applyFilters()">Reintentar</button>
+      </div>
+    }
+
+    <section class="inventory-register ui-panel" [attr.aria-busy]="isLoading()">
+      <header>
+        <div>
+          <h2>Existencias por bodega</h2>
+          <p>
+            Selecciona un registro para administrar el stock y revisar su trazabilidad sin salir de
+            Inventario.
+          </p>
+        </div>
+        <span>{{ pagination()?.total ?? 0 }} registros</span>
+      </header>
+
+      @if (isLoading() && rows().length === 0) {
+        <div class="loading-state" role="status">
+          <span></span><span></span><span></span>
+          <p>Reconstruyendo existencias…</p>
+        </div>
+      } @else if (rows().length === 0) {
+        <div class="empty-state">
+          <app-icon class="app-icon" aria-hidden="true" name="inventory" />
+          <h3>No hay existencias para estos filtros</h3>
+          <p>Limpia los filtros o crea primero un producto sujeto a control de inventario.</p>
+          <a routerLink="/products" class="ui-button ui-button--secondary">Ver productos</a>
+        </div>
+      } @else {
+        <div
+          class="ui-table-region desktop-table"
+          (scroll)="closeRowMenu()"
+          tabindex="0"
+          aria-label="Tabla de existencias por bodega"
+        >
+          <table class="ui-table">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Bodega</th>
+                <th class="numeric">Stock y unidad</th>
+                <th class="numeric">Reservado</th>
+                <th class="numeric">Disponible</th>
+                <th class="numeric">Mínimo</th>
+                <th class="numeric">Valor</th>
+                <th>Estado</th>
+                <th><span class="inventory-span">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.id) {
+                <tr>
+                  <td data-label="Producto">
+                    <strong>{{ row.product_name }}</strong
+                    ><small
+                      >{{ row.sku || row.barcode || 'Sin código' }} ·
+                      {{ row.base_unit?.name || 'Unidad' }}</small
+                    >
+                  </td>
+                  <td data-label="Bodega">{{ row.warehouse_name || 'Sin bodega' }}</td>
+                  <td data-label="Stock y unidad" class="numeric">
+                    {{ quantity(row.stock, row.base_unit?.decimal_precision) }}
+                    {{ row.base_unit?.symbol || 'und' }}
+                  </td>
+                  <td data-label="Reservado" class="numeric">
+                    {{ quantity(row.reserved_stock, row.base_unit?.decimal_precision) }}
+                    {{ row.base_unit?.symbol || 'und' }}
+                  </td>
+                  <td data-label="Disponible" class="numeric">
+                    <strong
+                      >{{ quantity(row.available_stock, row.base_unit?.decimal_precision) }}
+                      {{ row.base_unit?.symbol || 'und' }}</strong
+                    >
+                  </td>
+                  <td data-label="Mínimo" class="numeric">
+                    {{ quantity(row.min_stock, row.base_unit?.decimal_precision) }}
+                    {{ row.min_stock === null ? '' : row.base_unit?.symbol || 'und' }}
+                  </td>
+                  <td data-label="Valor" class="numeric">
+                    {{ row.inventory_value | currency: 'USD' : 'symbol' : '1.2-2' }}
+                    @if (row.cost_is_estimated) {
+                      <small>Estimado</small>
+                    }
+                  </td>
+                  <td data-label="Estado">
+                    <span class="ui-status" [attr.data-status]="row.status"
+                      ><app-icon
+                        class="app-icon"
+                        aria-hidden="true"
+                        [name]="
+                          row.status === 'available'
+                            ? 'check_circle'
+                            : row.status === 'low'
+                              ? 'warning'
+                              : 'error'
+                        "
+                      />{{ statusLabel(row.status) }}</span
+                    >
+                  </td>
+                  <td data-label="Acciones">
+                    <div class="row-menu">
+                      <button
+                        type="button"
+                        class="row-action"
+                        (click)="toggleRowMenu(row, $event)"
+                        [attr.aria-expanded]="openMenuRowId() === row.id"
+                        [attr.aria-label]="'Acciones para ' + row.product_name"
+                      >
+                        <app-icon class="app-icon" aria-hidden="true" name="more_vert" />
+                      </button>
+                      @if (openMenuRowId() === row.id) {
+                        <div
+                          class="row-menu__surface"
+                          role="menu"
+                          [attr.aria-label]="'Acciones para ' + row.product_name"
+                          [style.top.px]="rowMenuPosition().top"
+                          [style.right.px]="rowMenuPosition().right"
+                        >
+                          @if (canReadInventory()) {
+                            <button type="button" role="menuitem" (click)="manage(row)">
+                              <app-icon class="app-icon" aria-hidden="true" name="inventory_2" />Ver
+                              detalle
+                            </button>
+                          }
+                          @if (canManageMovement() && row.product_type !== 'service') {
+                            <button type="button" role="menuitem" (click)="openMovement(row)">
+                              <app-icon
+                                class="app-icon"
+                                aria-hidden="true"
+                                name="swap_vert"
+                              />Registrar movimiento
+                            </button>
+                          }
+                          @if (canTransform(row) && canManageMovement()) {
+                            <button
+                              type="button"
+                              role="menuitem"
+                              (click)="closeRowMenu(); startTransformation(row)"
+                            >
+                              <app-icon
+                                class="app-icon"
+                                aria-hidden="true"
+                                name="content_cut"
+                              />Transformar
+                            </button>
+                          }
+                        </div>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="mobile-cards">
+          @for (row of rows(); track row.id) {
+            <article>
+              <header>
+                <div>
+                  <strong>{{ row.product_name }}</strong
+                  ><small
+                    >{{ row.warehouse_name || 'Sin bodega' }} ·
+                    {{ row.base_unit?.name || 'Unidad' }}</small
+                  >
+                </div>
+                <span class="ui-status" [attr.data-status]="row.status">{{
+                  statusLabel(row.status)
+                }}</span>
+              </header>
+              <dl>
+                <div>
+                  <dt>Disponible</dt>
+                  <dd>
+                    {{ quantity(row.available_stock, row.base_unit?.decimal_precision) }}
+                    {{ row.base_unit?.symbol || 'und' }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Reservado</dt>
+                  <dd>
+                    {{ quantity(row.reserved_stock, row.base_unit?.decimal_precision) }}
+                    {{ row.base_unit?.symbol || 'und' }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Mínimo</dt>
+                  <dd>
+                    {{ quantity(row.min_stock, row.base_unit?.decimal_precision) }}
+                    {{ row.min_stock === null ? '' : row.base_unit?.symbol || 'und' }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Valor</dt>
+                  <dd>{{ row.inventory_value | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+                </div>
+              </dl>
+              <div class="mobile-card-actions">
+                <button
+                  type="button"
+                  class="ui-button ui-button--secondary"
+                  (click)="toggleRowMenu(row)"
+                  [attr.aria-expanded]="openMenuRowId() === row.id"
+                >
+                  Acciones <app-icon class="app-icon" aria-hidden="true" name="more_vert" />
+                </button>
+                @if (openMenuRowId() === row.id) {
+                  <div class="mobile-card-menu" role="menu">
+                    @if (canReadInventory()) {
+                      <button type="button" role="menuitem" (click)="manage(row)">
+                        <app-icon class="app-icon" aria-hidden="true" name="inventory_2" />Ver
+                        detalle
+                      </button>
+                    }
+                    @if (canManageMovement() && row.product_type !== 'service') {
+                      <button type="button" role="menuitem" (click)="openMovement(row)">
+                        <app-icon class="app-icon" aria-hidden="true" name="swap_vert" />Registrar
+                        movimiento
+                      </button>
+                    }
+                    @if (canTransform(row) && canManageMovement()) {
+                      <button
+                        type="button"
+                        role="menuitem"
+                        (click)="closeRowMenu(); startTransformation(row)"
+                      >
+                        <app-icon
+                          class="app-icon"
+                          aria-hidden="true"
+                          name="content_cut"
+                        />Transformar
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      }
+
+      @if (pagination(); as pages) {
+        <footer class="pagination">
+          <p>Página {{ pages.current_page }} de {{ pages.last_page }}</p>
+          <div>
+            <button
+              type="button"
+              class="ui-button ui-button--secondary"
+              (click)="previousPage()"
+              [disabled]="pages.current_page <= 1 || isLoading()"
+            >
+              Anterior</button
+            ><button
+              type="button"
+              class="ui-button ui-button--secondary"
+              (click)="nextPage()"
+              [disabled]="pages.current_page >= pages.last_page || isLoading()"
+            >
+              Siguiente
+            </button>
+          </div>
+        </footer>
+      }
+    </section>
+
+    @if (!movementOpen() && selectedRow(); as row) {
+      <div class="record-overlay">
+        <button
+          type="button"
+          class="record-scrim"
+          (click)="closeManagement()"
+          aria-label="Cerrar detalle de inventario"
+        ></button>
+        <section
+          class="record-sheet inventory-detail-sheet"
+          appFocusTrap
+          (focusTrapEscape)="closeManagement()"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="inventory-management-title"
+        >
+          <header class="record-sheet__header">
+            <div>
+              <h2 id="inventory-management-title">Detalle de inventario</h2>
+              <p>Existencias por bodega, lotes y trazabilidad del producto.</p>
+            </div>
+            <button
+              type="button"
+              class="ui-button ui-button--text ui-button--icon"
+              (click)="closeManagement()"
+              aria-label="Cerrar administración"
+            >
+              <app-icon aria-hidden="true" name="close" />
+            </button>
+          </header>
+          <div class="record-sheet__body">
+            <div class="record-layout">
+              <aside class="record-context">
+                <div class="record-context__mark">
+                  <app-icon aria-hidden="true" name="inventory_2" />
+                </div>
+                <h3>{{ row.product_name }}</h3>
+                <p>{{ row.category_name || 'Sin categoría' }}</p>
+                <dl>
+                  <div>
+                    <dt>Bodega</dt>
+                    <dd>{{ row.warehouse_name || 'Sin bodega' }}</dd>
+                  </div>
+                  <div>
+                    <dt>SKU</dt>
+                    <dd>{{ row.sku || row.barcode || 'Sin código' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Unidad base</dt>
+                    <dd>
+                      {{ row.base_unit?.name || 'Unidad' }} · {{ row.base_unit?.symbol || 'und' }}
+                    </dd>
+                  </div>
+                </dl>
+                <p>Consulta las existencias y los movimientos asociados a este producto.</p>
+              </aside>
+              <div class="record-sections">
+                @if (inventorySummary(); as stock) {
+                  <div class="record-strip inventory-stock-strip">
+                    <div>
+                      <span>Existencia</span
+                      ><strong
+                        >{{ quantity(stock.stock, row.base_unit?.decimal_precision) }}
+                        {{ row.base_unit?.symbol || 'und' }}</strong
+                      >
+                    </div>
+                    <div>
+                      <span>Disponible</span
+                      ><strong
+                        >{{ quantity(stock.available_stock, row.base_unit?.decimal_precision) }}
+                        {{ row.base_unit?.symbol || 'und' }}</strong
+                      >
+                    </div>
+                    <div>
+                      <span>Stock comprometido</span
+                      ><strong
+                        >{{ quantity(stock.reserved_stock, row.base_unit?.decimal_precision) }}
+                        {{ row.base_unit?.symbol || 'und' }}</strong
+                      >
+                    </div>
+                    <div>
+                      <span>Stock mínimo</span
+                      ><strong
+                        >{{ quantity(stock.min_stock ?? 0, row.base_unit?.decimal_precision) }}
+                        {{ row.base_unit?.symbol || 'und' }}</strong
+                      >
+                    </div>
+                  </div>
+
+                  <section class="record-section">
+                    <div class="section-heading">
+                      <div>
+                        <h3>Existencias por bodega</h3>
+                        <p>Consulta el stock disponible en cada ubicación.</p>
+                      </div>
+                    </div>
+                    <div class="ui-table-region">
+                      <table appPaginateTable class="ui-table">
+                        <thead>
+                          <tr>
+                            <th>Bodega</th>
+                            <th class="numeric">Stock</th>
+                            <th class="numeric">Reservado</th>
+                            <th class="numeric">Disponible</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (warehouseRow of stock.rows; track warehouseRow.id) {
+                            <tr>
+                              <td>{{ warehouseRow.warehouse_name || 'Sin bodega' }}</td>
+                              <td class="numeric">
+                                {{ quantity(warehouseRow.stock, row.base_unit?.decimal_precision) }}
+                              </td>
+                              <td class="numeric">
+                                {{
+                                  quantity(
+                                    warehouseRow.reserved_stock,
+                                    row.base_unit?.decimal_precision
+                                  )
+                                }}
+                              </td>
+                              <td class="numeric">
+                                <strong>{{
+                                  quantity(
+                                    warehouseRow.available_stock,
+                                    row.base_unit?.decimal_precision
+                                  )
+                                }}</strong>
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+
+                  @if (row.track_batches) {
+                    <section class="record-section" aria-labelledby="inventory-lots-title">
+                      <div class="section-heading">
+                        <div>
+                          <h3 id="inventory-lots-title">Lotes y vencimientos</h3>
+                          <p>Existencias por bodega y lote.</p>
+                        </div>
+                      </div>
+                      <div class="ui-table-region">
+                        <table appPaginateTable class="ui-table">
+                          <thead>
+                            <tr>
+                              <th>Lote</th>
+                              <th>Bodega</th>
+                              <th>Vencimiento</th>
+                              <th class="numeric">Cantidad</th>
+                              <th>Historial</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (lot of inventoryLots(); track lot.id) {
+                              <tr>
+                                <td>{{ lot.batch_code }}</td>
+                                <td>{{ lot.warehouse_name }}</td>
+                                <td>{{ lot.expires_on || 'Sin vencimiento' }}</td>
+                                <td class="numeric">
+                                  {{ quantity(lot.quantity, row.base_unit?.decimal_precision) }}
+                                </td>
+                                <td>
+                                  <button
+                                    type="button"
+                                    class="ui-button ui-button--text"
+                                    (click)="showLotTrace(lot.id)"
+                                  >
+                                    Ver trazabilidad
+                                  </button>
+                                </td>
+                              </tr>
+                            } @empty {
+                              <tr>
+                                <td colspan="5" class="ui-empty-copy">
+                                  <app-icon
+                                    class="app-icon ui-empty-icon"
+                                    aria-hidden="true"
+                                    name="inventory_2"
+                                  />Aún no hay lotes registrados.
+                                </td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                      @if (traceLoading()) {
+                        <p role="status">Cargando trazabilidad…</p>
+                      }
+                      @if (selectedLotTrace(); as trace) {
+                        <h4>Movimientos del lote {{ trace.lot.batch_code }}</h4>
+                        <div class="ui-table-region">
+                          <table appPaginateTable class="ui-table">
+                            <thead>
+                              <tr>
+                                <th>Fecha</th>
+                                <th>Origen</th>
+                                <th>Tipo</th>
+                                <th class="numeric">Cantidad</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              @for (entry of trace.rows; track entry.id) {
+                                <tr>
+                                  <td>{{ formatDate(entry.movement_date) }}</td>
+                                  <td>{{ entry.source }}</td>
+                                  <td>{{ entry.direction === 'in' ? 'Entrada' : 'Salida' }}</td>
+                                  <td class="numeric">
+                                    {{ quantity(entry.quantity, row.base_unit?.decimal_precision) }}
+                                  </td>
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        </div>
+                        <div class="movement-filters">
+                          <button
+                            type="button"
+                            class="ui-button ui-button--text"
+                            [disabled]="trace.current_page <= 1 || traceLoading()"
+                            (click)="showLotTrace(trace.lot.id, trace.current_page - 1)"
+                          >
+                            Anterior
+                          </button>
+                          <span
+                            >Página {{ trace.current_page }} de {{ trace.last_page }} ·
+                            {{ trace.total }} movimientos</span
+                          >
+                          <button
+                            type="button"
+                            class="ui-button ui-button--text"
+                            [disabled]="trace.current_page >= trace.last_page || traceLoading()"
+                            (click)="showLotTrace(trace.lot.id, trace.current_page + 1)"
+                          >
+                            Siguiente
+                          </button>
+                        </div>
+                      }
+                    </section>
+                  }
+
+                  <section
+                    class="record-section movement-history"
+                    aria-labelledby="movement-history-title"
+                  >
+                    <div class="section-heading">
+                      <div>
+                        <h3 id="movement-history-title">Historial de movimientos</h3>
+                        <p>
+                          {{ filteredMovements().length }} de
+                          {{ inventoryMovements().length }} registros
+                        </p>
+                      </div>
+                      <div class="movement-filters" aria-label="Filtrar historial de movimientos">
+                        <label
+                          >Desde
+                          <input
+                            type="date"
+                            [value]="movementFrom()"
+                            (input)="movementFrom.set($any($event.target).value)"
+                        /></label>
+                        <label
+                          >Hasta
+                          <input
+                            type="date"
+                            [value]="movementTo()"
+                            (input)="movementTo.set($any($event.target).value)"
+                        /></label>
+                        <label
+                          >Tipo
+                          <select
+                            [value]="movementTypeFilter()"
+                            (change)="movementTypeFilter.set($any($event.target).value)"
+                          >
+                            <option value="all">Todos</option>
+                            @for (type of movementTypes; track type.value) {
+                              <option [value]="type.value">{{ type.label }}</option>
+                            }
+                          </select>
+                        </label>
+                        @if (movementFrom() || movementTo() || movementTypeFilter() !== 'all') {
+                          <button
+                            type="button"
+                            class="ui-button ui-button--text"
+                            (click)="clearMovementFilters()"
+                          >
+                            Limpiar
+                          </button>
+                        }
+                      </div>
+                    </div>
+                    <div class="ui-table-region" tabindex="0">
+                      <table appPaginateTable class="ui-table history-table">
+                        <thead>
+                          <tr>
+                            <th>Fecha</th>
+                            <th>Tipo</th>
+                            <th class="numeric">Cantidad</th>
+                            <th class="numeric">Saldo</th>
+                            <th>Motivo</th>
+                            <th>Lote</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (movement of filteredMovements(); track movement.id) {
+                            <tr>
+                              <td data-label="Fecha">
+                                {{ formatDate(movement.movement_date || movement.created_at) }}
+                              </td>
+                              <td data-label="Tipo">
+                                <span class="movement-type">{{
+                                  movementLabel(movement.type)
+                                }}</span>
+                              </td>
+                              <td data-label="Cantidad" class="numeric">
+                                {{ quantity(movement.quantity, row.base_unit?.decimal_precision) }}
+                              </td>
+                              <td data-label="Saldo" class="numeric">
+                                {{
+                                  quantity(
+                                    movement.quantity_after ?? null,
+                                    row.base_unit?.decimal_precision
+                                  )
+                                }}
+                              </td>
+                              <td data-label="Motivo">{{ movement.reason || 'Sin motivo' }}</td>
+                              <td data-label="Lote">
+                                @for (allocation of movement.lot_allocations ?? []; track $index) {
+                                  <span
+                                    >{{ allocation.batch_code }} ({{
+                                      quantity(
+                                        allocation.quantity,
+                                        row.base_unit?.decimal_precision
+                                      )
+                                    }})
+                                  </span>
+                                } @empty {
+                                  {{ movement.batch || '—' }}
+                                }
+                              </td>
+                            </tr>
+                          } @empty {
+                            <tr>
+                              <td colspan="6" class="empty-cell">
+                                <app-icon
+                                  class="app-icon ui-empty-icon"
+                                  aria-hidden="true"
+                                  name="swap_horiz"
+                                />No hay movimientos registrados.
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                } @else {
+                  <div class="loading-state" role="status">
+                    <p>Cargando administración de inventario…</p>
+                  </div>
+                }
+                @if (actionError()) {
+                  <div class="ui-alert ui-alert--error" role="alert">{{ actionError() }}</div>
+                }
+              </div>
+            </div>
+          </div>
+          <footer class="record-sheet__footer">
+            <button
+              type="button"
+              class="ui-button ui-button--secondary"
+              (click)="closeManagement()"
+            >
+              Cerrar</button
+            ><small>El historial conserva la trazabilidad de las existencias.</small>
+          </footer>
+        </section>
+      </div>
+    }
+    @if (movementOpen() && selectedRow(); as row) {
+      <div class="record-overlay">
+        <button
+          type="button"
+          class="record-scrim"
+          (click)="closeMovement()"
+          aria-label="Cerrar movimiento"
+        ></button>
+        <form
+          class="record-sheet record-sheet--compact inventory-movement-modal"
+          [formGroup]="movementForm"
+          (ngSubmit)="registerMovement()"
+          appFocusTrap
+          (focusTrapEscape)="closeMovement()"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="movement-title"
+        >
+          <header class="record-sheet__header">
+            <div>
+              <h2 id="movement-title">Registrar movimiento</h2>
+              <p>Entrada, salida, ajuste, merma o traspaso entre bodegas.</p>
+            </div>
+            <button
+              type="button"
+              class="ui-button ui-button--text ui-button--icon"
+              (click)="closeMovement()"
+              aria-label="Cerrar"
+            >
+              <app-icon aria-hidden="true" name="close" />
+            </button>
+          </header>
+          <div class="record-sheet__body">
+            <div class="record-layout">
+              <aside class="record-context">
+                <div class="record-context__mark">
+                  <app-icon aria-hidden="true" name="inventory_2" />
+                </div>
+                <h3>{{ row.product_name }}</h3>
+                <p>{{ row.category_name || 'Sin categoría' }}</p>
+                <dl>
+                  <div>
+                    <dt>Bodega</dt>
+                    <dd>{{ row.warehouse_name || 'Sin bodega' }}</dd>
+                  </div>
+                  <div>
+                    <dt>SKU</dt>
+                    <dd>{{ row.sku || row.barcode || 'Sin código' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Unidad base</dt>
+                    <dd>
+                      {{ row.base_unit?.name || 'Unidad' }} · {{ row.base_unit?.symbol || 'und' }}
+                    </dd>
+                  </div>
+                </dl>
+                <p>Consulta las existencias y los movimientos asociados a este producto.</p>
+              </aside>
+              <div class="record-sections">
+                @if (actionError()) {
+                  <div class="ui-alert ui-alert--error" role="alert">{{ actionError() }}</div>
+                }
+                <section class="record-section">
+                  <div class="record-section__heading">
+                    <div>
+                      <h3>Operación de existencias</h3>
+                      <p>Selecciona el movimiento y la cantidad que vas a registrar.</p>
+                    </div>
+                  </div>
+                  <div class="record-grid">
+                    <label
+                      >Tipo de movimiento<select formControlName="type">
+                        @for (type of movementTypes; track type.value) {
+                          <option [value]="type.value">{{ type.label }}</option>
+                        }
+                      </select></label
+                    ><label
+                      >Cantidad<input
+                        type="number"
+                        min="0"
+                        step="any"
+                        inputmode="decimal"
+                        formControlName="quantity"
+                      /><small>{{ row.base_unit?.symbol || 'und' }}</small></label
+                    >
+                    @if (
+                      movementForm.getRawValue().type !== 'out' &&
+                      movementForm.getRawValue().type !== 'shrinkage' &&
+                      movementForm.getRawValue().type !== 'transfer'
+                    ) {
+                      <label
+                        >Costo unitario<input
+                          type="number"
+                          min="0"
+                          step="0.000001"
+                          inputmode="decimal"
+                          formControlName="unit_cost"
+                      /></label>
+                    }
+                  </div>
+                </section>
+                @if (movementForm.getRawValue().type === 'transfer') {
+                  <section class="record-section">
+                    <div class="record-section__heading">
+                      <div>
+                        <h3>Origen y destino</h3>
+                        <p>Selecciona las bodegas del traspaso.</p>
+                      </div>
+                    </div>
+                    <div class="record-grid">
+                      <label
+                        >Origen<select formControlName="source_warehouse_id">
+                          <option value="">Seleccionar bodega</option>
+                          @for (warehouse of warehouses(); track warehouse.id) {
+                            <option [value]="warehouse.id">{{ warehouse.name }}</option>
+                          }
+                        </select></label
+                      ><label
+                        >Destino<select formControlName="destination_warehouse_id">
+                          <option value="">Seleccionar bodega</option>
+                          @for (warehouse of warehouses(); track warehouse.id) {
+                            <option [value]="warehouse.id">{{ warehouse.name }}</option>
+                          }
+                        </select></label
+                      >
+                    </div>
+                    <aside class="record-note">
+                      <app-icon aria-hidden="true" name="sync_alt" />
+                      <p>
+                        Se registra una salida en la bodega origen y una entrada en la bodega
+                        destino dentro de una sola transacción.
+                      </p>
+                    </aside>
+                  </section>
+                }
+                <section class="record-section">
+                  <div class="record-section__heading">
+                    <div>
+                      <h3>Datos de trazabilidad</h3>
+                      <p>Identifica el motivo del movimiento y su lote, cuando corresponda.</p>
+                    </div>
+                  </div>
+                  <div class="record-grid">
+                    @if (movementForm.getRawValue().type !== 'transfer') {
+                      <label
+                        >Lote<input
+                          type="text"
+                          formControlName="batch"
+                          [placeholder]="
+                            row.track_batches ? 'Obligatorio en entradas' : 'Opcional'
+                          "
+                      /></label>
+                      @if (
+                        row.track_expiration &&
+                        (movementForm.getRawValue().type === 'in' ||
+                          movementForm.getRawValue().type === 'adjustment')
+                      ) {
+                        <label>Vencimiento<input type="date" formControlName="expires_on" /></label>
+                      }
+                    }
+                    <label class="record-wide"
+                      >Motivo<input
+                        type="text"
+                        formControlName="reason"
+                        placeholder="Compra, ajuste, devolución…"
+                    /></label>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+          <footer class="record-sheet__footer">
+            <button
+              type="button"
+              class="ui-button ui-button--secondary"
+              (click)="closeMovement()"
+              [disabled]="inventoryLoading()"
+            >
+              Cancelar</button
+            ><button
+              type="submit"
+              class="ui-button ui-button--primary"
+              [disabled]="inventoryLoading()"
+              [attr.aria-busy]="inventoryLoading()"
+            >
+              <app-icon aria-hidden="true" name="check" />{{
+                inventoryLoading()
+                  ? 'Guardando…'
+                  : movementForm.getRawValue().type === 'transfer'
+                    ? 'Confirmar traspaso'
+                    : 'Registrar movimiento'
+              }}
+            </button>
+          </footer>
+        </form>
+      </div>
+    }
+    @if (transformationOrder(); as order) {
+      <div class="record-overlay">
+        <button
+          type="button"
+          class="record-scrim"
+          (click)="closeTransformation()"
+          aria-label="Cerrar orden de producción"
+        ></button>
+        <section
+          class="record-sheet production-sheet"
+          appFocusTrap
+          (focusTrapEscape)="closeTransformation()"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="transformation-title"
+        >
+          <header class="record-sheet__header">
+            <div>
+              <h2 id="transformation-title">Orden de producción</h2>
+              <p>Procesa la materia prima y registra los productos resultantes.</p>
+            </div>
+            <button
+              type="button"
+              class="ui-button ui-button--text ui-button--icon"
+              (click)="closeTransformation()"
+              aria-label="Cerrar"
+            >
+              <app-icon aria-hidden="true" name="close" />
+            </button>
+          </header>
+          <div class="record-sheet__body">
+            <div class="record-layout">
+              <aside class="record-context">
+                <div class="record-context__mark">
+                  <app-icon aria-hidden="true" name="content_cut" />
+                </div>
+                <h3>{{ transformationSource()?.product_name }}</h3>
+                <p>{{ transformationSource()?.category_name || 'Sin categoría' }}</p>
+                <dl>
+                  <div>
+                    <dt>Materia prima disponible</dt>
+                    <dd>
+                      {{ quantity(order.available_quantity) }}
+                      {{ transformationSource()?.base_unit?.symbol || 'und' }}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Productos resultantes</dt>
+                    <dd>{{ transformationOutputs().length }} líneas</dd>
+                  </div>
+                  <div>
+                    <dt>Bodega</dt>
+                    <dd>{{ transformationSource()?.warehouse_name || 'Sin bodega' }}</dd>
+                  </div>
+                </dl>
+                <p>
+                  La salida de materia prima, los productos resultantes y la merma quedan vinculados
+                  a la orden.
+                </p>
+              </aside>
+              <div class="record-sections">
+                @if (actionError()) {
+                  <div class="ui-alert ui-alert--error" role="alert">{{ actionError() }}</div>
+                }
+                <section class="record-section">
+                  <div class="record-section__heading">
+                    <div>
+                      <h3>Balance del proceso</h3>
+                      <p>Distribuye la cantidad procesada entre productos resultantes y merma.</p>
+                    </div>
+                  </div>
+                  <div class="production-balance">
+                    <label class="record-input-field" for="transformation-quantity"
+                      >Cantidad a procesar
+                      <div class="production-quantity">
+                        <input
+                          id="transformation-quantity"
+                          type="number"
+                          min="0.000001"
+                          step="any"
+                          [value]="transformationQuantity()"
+                          (input)="transformationQuantity.set(+$any($event.target).value)"
+                        /><span>{{ transformationSource()?.base_unit?.symbol || 'und' }}</span>
+                      </div></label
+                    >
+                    <div>
+                      <span>Producto resultante</span
+                      ><strong>{{
+                        quantity(transformationQuantity() - transformationMerma())
+                      }}</strong
+                      ><small>{{ transformationSource()?.base_unit?.symbol || 'und' }}</small>
+                    </div>
+                    <div>
+                      <span>Merma calculada</span
+                      ><strong>{{ quantity(transformationMerma()) }}</strong
+                      ><small>{{ transformationSource()?.base_unit?.symbol || 'und' }}</small>
+                    </div>
+                  </div>
+                  @if (transformationQuantity() > order.available_quantity) {
+                    <div class="ui-alert ui-alert--error" role="alert">
+                      La cantidad a procesar supera el stock disponible.
+                    </div>
+                  }
+                  @if (transformationMerma() < 0) {
+                    <div class="ui-alert ui-alert--error" role="alert">
+                      Los productos resultantes superan la cantidad procesada.
+                    </div>
+                  }
+                </section>
+                <section class="record-section">
+                  <div class="record-section__heading production-lines-heading">
+                    <div>
+                      <h3>Productos resultantes</h3>
+                      <p>Agrega los cortes y registra su peso.</p>
+                    </div>
+                    <label class="record-input-field"
+                      >Agregar producto<select
+                        #destination
+                        (change)="
+                          addTransformationOutput(destination.value); destination.value = ''
+                        "
+                      >
+                        <option value="">Seleccionar corte…</option>
+                        @for (product of destinationProducts(); track product.id) {
+                          <option [value]="product.id">{{ product.name }}</option>
+                        }
+                      </select></label
+                    >
+                  </div>
+                  <div
+                    class="ui-table-region production-table-region"
+                    tabindex="0"
+                    aria-label="Productos resultantes de producción"
+                  >
+                    <table class="ui-table production-table">
+                      <thead>
+                        <tr>
+                          <th>Producto</th>
+                          <th class="numeric">Peso resultante</th>
+                          <th class="numeric">Participación</th>
+                          <th><span class="sr-only">Acciones</span></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (
+                          line of transformationOutputs();
+                          track line.product_id;
+                          let i = $index
+                        ) {
+                          <tr>
+                            <td>
+                              <strong>{{ transformationProductName(line.product_id) }}</strong
+                              ><small>{{ transformationSource()?.category_name }}</small>
+                              @if (transformationProduct(line.product_id)?.track_batches) {
+                                <label class="record-input-field"
+                                  >Lote<input
+                                    type="text"
+                                    [value]="line.batch_code"
+                                    (input)="
+                                      updateTransformationLot(
+                                        i,
+                                        'batch_code',
+                                        $any($event.target).value
+                                      )
+                                    "
+                                /></label>
+                              }
+                              @if (transformationProduct(line.product_id)?.track_expiration) {
+                                <label class="record-input-field"
+                                  >Vencimiento<input
+                                    type="date"
+                                    [value]="line.expires_on"
+                                    (input)="
+                                      updateTransformationLot(
+                                        i,
+                                        'expires_on',
+                                        $any($event.target).value
+                                      )
+                                    "
+                                /></label>
+                              }
+                            </td>
+                            <td class="numeric">
+                              <label class="production-line-quantity"
+                                ><span class="sr-only"
+                                  >Peso de {{ transformationProductName(line.product_id) }}</span
+                                ><input
+                                  type="number"
+                                  min="0"
+                                  step="any"
+                                  [value]="line.quantity"
+                                  (input)="updateTransformationOutput(i, $any($event.target).value)"
+                                /><span>{{
+                                  transformationSource()?.base_unit?.symbol || 'und'
+                                }}</span></label
+                              >
+                            </td>
+                            <td class="numeric">
+                              {{
+                                transformationQuantity()
+                                  ? quantity((line.quantity / transformationQuantity()) * 100, 1)
+                                  : '0'
+                              }}%
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                class="ui-button ui-button--danger ui-button--icon"
+                                (click)="removeTransformationOutput(i)"
+                                [attr.aria-label]="
+                                  'Quitar ' + transformationProductName(line.product_id)
+                                "
+                              >
+                                <app-icon aria-hidden="true" name="delete" />
+                              </button>
+                            </td>
+                          </tr>
+                        } @empty {
+                          <tr>
+                            <td colspan="4">
+                              <div class="ui-state">
+                                <app-icon aria-hidden="true" name="content_cut" /><strong
+                                  >Todavía no hay productos resultantes</strong
+                                >
+                                <p>Selecciona un corte para agregar la primera línea.</p>
+                              </div>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                      <tfoot>
+                        <tr>
+                          <td><strong>Merma</strong><small>Pérdida del proceso</small></td>
+                          <td class="numeric">
+                            {{ quantity(transformationMerma()) }}
+                            {{ transformationSource()?.base_unit?.symbol || 'und' }}
+                          </td>
+                          <td class="numeric">
+                            {{
+                              transformationQuantity()
+                                ? quantity(
+                                    (transformationMerma() / transformationQuantity()) * 100,
+                                    1
+                                  )
+                                : '0'
+                            }}%
+                          </td>
+                          <td><span class="record-status">Automática</span></td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+          <footer class="record-sheet__footer">
+            <button
+              type="button"
+              class="ui-button ui-button--secondary"
+              (click)="closeTransformation()"
+              [disabled]="inventoryLoading()"
+            >
+              Cancelar</button
+            ><small>Revisa los pesos y los lotes antes de confirmar.</small
+            ><button
+              type="button"
+              class="ui-button ui-button--primary"
+              [disabled]="
+                transformationOutputs().length === 0 ||
+                missingTransformationLot() ||
+                transformationMerma() < 0 ||
+                transformationQuantity() <= 0 ||
+                transformationQuantity() > order.available_quantity ||
+                inventoryLoading()
+              "
+              [attr.aria-busy]="inventoryLoading()"
+              (click)="completeTransformation()"
+            >
+              <app-icon aria-hidden="true" name="check" />{{
+                inventoryLoading() ? 'Confirmando…' : 'Confirmar transformación'
+              }}
+            </button>
+          </footer>
+        </section>
+      </div>
+    }
+  </div>
+</main>

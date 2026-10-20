@@ -1,0 +1,86 @@
+<header class="page-heading">
+  <div>
+    <app-icon class="app-icon page-heading__icon" aria-hidden="true"
+       name="receipt_long" />
+    <h1>Mis comprobantes</h1>
+    <p>Facturas y notas de crédito autorizadas asociadas a tu cuenta.</p>
+  </div>
+  <button
+    class="ui-button ui-button--secondary"
+    type="button"
+    (click)="loadDocuments()"
+    [disabled]="isLoading()"
+  >
+    <app-icon class="app-icon" aria-hidden="true" name="refresh" />Actualizar
+  </button>
+</header>
+<form class="filter-bar" (ngSubmit)="loadDocuments()" (appAutoFilter)="loadDocuments()">
+  <label class="ui-field"
+    ><span>Buscar</span
+    ><input name="search" [(ngModel)]="search" placeholder="Número o clave" /></label
+  ><label class="ui-field"
+    ><span>Tipo</span
+    ><select name="type" [(ngModel)]="type">
+      <option value="">Todos</option>
+      <option value="invoice">Factura</option>
+      <option value="credit_note">Nota de crédito</option>
+    </select></label
+  ><label class="ui-field"
+    ><span>Desde</span><input name="from" type="date" [(ngModel)]="dateFrom" /></label
+  ><label class="ui-field"
+    ><span>Hasta</span><input name="to" type="date" [(ngModel)]="dateTo" /></label
+  >
+</form>
+@if (isLoading()) {
+  <div class="portal-loading" role="status" aria-label="Cargando comprobantes">
+    <span class="portal-skeleton"></span><span class="portal-skeleton"></span
+    ><span class="portal-skeleton"></span>
+  </div>
+} @else if (documents().length) {
+  <div class="ui-table-region" tabindex="0" role="region" aria-label="Historial de comprobantes">
+    <table appPaginateTable [remotePagination]="pagination()" (pageRequested)="loadDocuments($event)" class="ui-table">
+      <thead>
+        <tr>
+          <th>Comprobante</th>
+          <th>Fecha</th>
+          <th>Estado</th>
+          <th>Total</th>
+          <th><span class="portal-documents-span">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (invoice of documents(); track invoice.id) {
+          <tr>
+            <td class="portal-table__primary" data-label="Comprobante">
+              <a [routerLink]="['/portal/documents', invoice.id]">{{ invoice.number }}</a
+              ><small>{{ invoice.issuer.name }}</small>
+            </td>
+            <td data-label="Fecha">{{ invoice.issue_date | date: 'dd/MM/yyyy' }}</td>
+            <td data-label="Estado">
+              <span class="ui-status"
+                ><app-icon class="app-icon" aria-hidden="true" name="verified" />{{ invoice.payment_status }}</span
+              >
+            </td>
+            <td class="portal-table__amount" data-label="Total">
+              {{ invoice.total | currency: invoice.currency }}
+            </td>
+            <td class="portal-table__actions" data-label="Acciones">
+              <a
+                class="ui-button ui-button--text ui-button--sm"
+                [routerLink]="['/portal/documents', invoice.id]"
+                >Ver detalle<app-icon class="app-icon" aria-hidden="true"
+                   name="visibility" /></a
+              >
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <div class="portal-state">
+    <app-icon class="app-icon" aria-hidden="true" name="search_off" />
+    <h2>No hay comprobantes</h2>
+    <p>Ajusta los filtros o vuelve cuando exista una autorización nueva.</p>
+  </div>
+}

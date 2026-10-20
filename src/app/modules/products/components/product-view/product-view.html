@@ -1,0 +1,463 @@
+<div class="record-overlay">
+  <button
+    type="button"
+    class="record-scrim"
+    (click)="goBack()"
+    aria-label="Cerrar detalle del producto"
+  ></button>
+  <div
+    class="record-sheet"
+    appFocusTrap
+    (focusTrapEscape)="goBack()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="product-view-title"
+  >
+    <header class="record-sheet__header">
+      <div>
+        <h2 id="product-view-title">Ficha de producto</h2>
+        <p>Información comercial, imágenes y control de existencias.</p>
+      </div>
+      <div class="record-actions">
+        <span class="record-status">{{ productTypeLabel() }}</span
+        ><button
+          type="button"
+          class="ui-button ui-button--text ui-button--icon"
+          (click)="goBack()"
+          aria-label="Cerrar panel"
+        >
+          <app-icon aria-hidden="true" name="close" />
+        </button>
+      </div>
+    </header>
+    <div class="record-sheet__body">
+      @if (isLoading() && !selectedProduct()) {
+        <div class="ui-state" role="status">Cargando información del producto…</div>
+      } @else if (error() && !selectedProduct()) {
+        <div class="ui-state ui-state--error" role="alert">
+          <p>{{ error() }}</p>
+          <button type="button" class="ui-button ui-button--secondary" (click)="reloadProduct()">
+            Reintentar
+          </button>
+        </div>
+      } @else {
+        <div class="record-layout">
+          <aside class="record-context">
+            <div class="record-context__mark">
+              <app-icon aria-hidden="true" name="inventory_2" />
+            </div>
+            <h3>{{ productName() }}</h3>
+            <p>{{ getCategoryLabel(productForm.getRawValue().category_id) }}</p>
+            <span
+              class="record-status"
+              [class.record-status--inactive]="!productForm.getRawValue().active"
+              >{{ statusLabel() }}</span
+            >
+            <dl>
+              <div>
+                <dt>Precio de venta</dt>
+                <dd>
+                  {{
+                    productForm.getRawValue().price
+                      | currency: productForm.getRawValue().currency : 'symbol' : '1.2-2'
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt>SKU</dt>
+                <dd>{{ productForm.getRawValue().sku || 'Sin SKU' }}</dd>
+              </div>
+              <div>
+                <dt>Código de barras</dt>
+                <dd>{{ productForm.getRawValue().barcode || 'Sin código' }}</dd>
+              </div>
+              <div>
+                <dt>Unidad</dt>
+                <dd>{{ selectedUnit()?.name || 'Sin unidad' }}</dd>
+              </div>
+            </dl>
+            @if (canReadInventory() && selectedProduct(); as product) {
+              <a
+                class="ui-button ui-button--secondary"
+                routerLink="/inventory"
+                [queryParams]="{ product: product.id }"
+                >Abrir inventario</a
+              >
+            }
+          </aside>
+          <form [formGroup]="productForm" class="record-sections">
+            <section class="record-section">
+              <div class="record-section__heading">
+                <div>
+                  <h3>Identidad del producto</h3>
+                  <p>Nombre, clasificación y códigos para encontrarlo en el catálogo.</p>
+                </div>
+              </div>
+              <div class="record-grid">
+                <app-record-field
+                  label="Nombre"
+                  [editable]="true"
+                  [editing]="isFieldEditing('name')"
+                  [disabled]="isLoading() || !canUpdateProduct()"
+                  (edit)="toggleFieldEdition('name')"
+                  [error]="getErrorMessage('name')"
+                  ><input formControlName="name" type="text" maxlength="255"
+                /></app-record-field>
+                <app-record-field
+                  label="SKU"
+                  [editable]="true"
+                  [editing]="isFieldEditing('sku')"
+                  [disabled]="isLoading() || !canUpdateProduct()"
+                  (edit)="toggleFieldEdition('sku')"
+                  ><input formControlName="sku" type="text"
+                /></app-record-field>
+                <app-record-field
+                  label="Código de barras"
+                  [editable]="true"
+                  [editing]="isFieldEditing('barcode')"
+                  [disabled]="isLoading() || !canUpdateProduct()"
+                  (edit)="toggleFieldEdition('barcode')"
+                  ><input formControlName="barcode" type="text" inputmode="numeric"
+                /></app-record-field>
+                <app-record-field
+                  label="Tipo de producto"
+                  [editable]="true"
+                  [editing]="isFieldEditing('type')"
+                  [disabled]="isLoading() || !canUpdateProduct()"
+                  (edit)="toggleFieldEdition('type')"
+                  ><select formControlName="type">
+                    @for (type of productTypes; track type.value) {
+                      <option [value]="type.value">{{ type.label }}</option>
+                    }
+                  </select></app-record-field
+                >
+                <app-record-field
+                  label="Categoría"
+                  [editable]="true"
+                  [editing]="isFieldEditing('category_id')"
+                  [disabled]="isLoading() || !canUpdateProduct()"
+                  (edit)="toggleFieldEdition('category_id')"
+                  ><select formControlName="category_id">
+                    <option value="">Sin categoría</option>
+                    @for (category of categories(); track category.id) {
+                      <option [value]="category.id">{{ category.name }}</option>
+                    }
+                  </select></app-record-field
+                >
+                <div class="record-wide">
+                  <app-record-field
+                    label="Descripción"
+                    [editable]="true"
+                    [editing]="isFieldEditing('description')"
+                    [disabled]="isLoading() || !canUpdateProduct()"
+                    (edit)="toggleFieldEdition('description')"
+                  >
+                    <textarea formControlName="description" rows="3"></textarea>
+                  </app-record-field>
+                </div>
+              </div>
+            </section>
+            <section class="record-section">
+              <div class="record-section__heading">
+                <div>
+                  <h3>Precio y facturación</h3>
+                  <p>Información que se utiliza al registrar la venta.</p>
+                </div>
+              </div>
+              <div class="record-grid">
+                <app-record-field
+                  label="Precio de venta"
+                  [editable]="true"
+                  [editing]="isFieldEditing('price')"
+                  [disabled]="isLoading() || !canUpdateProduct()"
+                  (edit)="toggleFieldEdition('price')"
+                  [error]="getErrorMessage('price')"
+                  ><input
+                    formControlName="price"
+                    type="number"
+                    min="0"
+                    step="0.000001"
+                    inputmode="decimal"
+                /></app-record-field>
+                <app-record-field
+                  label="Moneda"
+                  [editable]="true"
+                  [editing]="isFieldEditing('currency')"
+                  [disabled]="isLoading() || !canUpdateProduct()"
+                  (edit)="toggleFieldEdition('currency')"
+                  ><input formControlName="currency" type="text" maxlength="5"
+                /></app-record-field>
+                <app-record-field
+                  label="Impuesto"
+                  [editable]="true"
+                  [editing]="isFieldEditing('tax_id')"
+                  [disabled]="isLoading() || !canUpdateProduct()"
+                  (edit)="toggleFieldEdition('tax_id')"
+                  ><select formControlName="tax_id">
+                    <option value="">Sin impuesto</option>
+                    @for (tax of taxes(); track tax.id) {
+                      <option [value]="tax.id">{{ tax.name }} ({{ tax.percentage }}%)</option>
+                    }
+                  </select></app-record-field
+                >
+                <div class="record-readonly">
+                  <span>Costo de adquisición</span
+                  ><strong>{{ selectedProduct()?.cost ?? 'Sin compras recibidas' }}</strong
+                  ><small>Se registra al recibir una compra.</small>
+                </div>
+                <app-record-field
+                  label="Precio incluye impuesto"
+                  [editable]="true"
+                  [editing]="isFieldEditing('tax_included')"
+                  [disabled]="isLoading() || !canUpdateProduct()"
+                  (edit)="toggleFieldEdition('tax_included')"
+                >
+                  <div class="record-boolean-control">
+                    <input formControlName="tax_included" type="checkbox" class="ui-switch-input" />
+                    <span aria-hidden="true">{{
+                      productForm.controls.tax_included.value ? 'Sí' : 'No'
+                    }}</span>
+                  </div>
+                </app-record-field>
+                <app-record-field
+                  label="Producto activo"
+                  [editable]="true"
+                  [editing]="isFieldEditing('active')"
+                  [disabled]="isLoading() || !canUpdateProduct()"
+                  (edit)="toggleFieldEdition('active')"
+                >
+                  <div class="record-boolean-control">
+                    <input formControlName="active" type="checkbox" class="ui-switch-input" />
+                    <span aria-hidden="true">{{
+                      productForm.controls.active.value ? 'Activo' : 'Inactivo'
+                    }}</span>
+                  </div>
+                </app-record-field>
+              </div>
+            </section>
+            <section class="record-section">
+              <div class="record-section__heading">
+                <div>
+                  <h3>Unidad y control operativo</h3>
+                  <p>Configura cómo se mide y se controla este producto.</p>
+                </div>
+                <button
+                  type="button"
+                  class="ui-button ui-button--secondary ui-button--sm"
+                  (click)="toggleCapabilityEdition()"
+                  [disabled]="isLoading() || !canUpdateProduct()"
+                >
+                  <app-icon
+                    aria-hidden="true"
+                    [name]="isCapabilityEditing() ? 'check' : 'edit'"
+                  />{{ isCapabilityEditing() ? 'Bloquear campos' : 'Editar configuración' }}
+                </button>
+              </div>
+              <div class="record-grid">
+                <app-record-field label="Unidad base"
+                  ><select formControlName="base_unit_id">
+                    @for (unit of units(); track unit.id) {
+                      <option [value]="unit.id">{{ unit.name }} ({{ unit.symbol }})</option>
+                    }
+                  </select></app-record-field
+                >
+                <div class="record-readonly">
+                  <span>Precisión de la unidad</span
+                  ><strong>{{ selectedUnit()?.decimal_precision ?? '—' }} decimales</strong
+                  ><small>Paso: {{ quantityStep() }} {{ selectedUnit()?.symbol }}</small>
+                </div>
+              </div>
+              @if (productForm.getRawValue().type !== 'service') {
+                <div class="record-grid capability-grid">
+                  <label class="record-toggle"
+                    ><input type="checkbox" formControlName="track_inventory" />Controlar
+                    existencias</label
+                  ><label class="record-toggle"
+                    ><input type="checkbox" formControlName="allow_fractional_quantity" />Cantidades
+                    fraccionarias</label
+                  >
+                  @if (productForm.getRawValue().track_inventory) {
+                    <label class="record-toggle"
+                      ><input type="checkbox" formControlName="track_batches" />Seguimiento por
+                      lotes</label
+                    ><label class="record-toggle"
+                      ><input type="checkbox" formControlName="track_expiration" />Control de
+                      caducidad</label
+                    ><label class="record-toggle"
+                      ><input type="checkbox" formControlName="track_serial_numbers" />Números de
+                      serie</label
+                    >
+                  }
+                </div>
+              } @else {
+                <p class="record-note">
+                  Los servicios conservan su unidad para facturación y reportes; no descuentan
+                  existencias.
+                </p>
+              }
+            </section>
+            @if (selectedProduct(); as product) {
+              <section class="record-section">
+                <div class="record-section__heading">
+                  <div>
+                    <h3 id="product-images-title">Imágenes del producto</h3>
+                    <p>Hasta cinco imágenes. La primera es la principal.</p>
+                  </div>
+                  <label class="ui-button ui-button--secondary media-upload"
+                    ><app-icon aria-hidden="true" name="upload" />{{
+                      uploadingImage() ? 'Subiendo…' : 'Agregar imagen'
+                    }}<input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      (change)="onImageSelected($event)"
+                      [disabled]="
+                        uploadingImage() ||
+                        (product.images?.length ?? 0) >= 5 ||
+                        !canUpdateProduct()
+                      "
+                  /></label>
+                </div>
+                <div class="product-media">
+                  @for (image of product.images ?? []; track image.id) {
+                    <figure>
+                      <img [src]="image.url" [alt]="image.alt_text || product.name" />
+                      @if (image.is_primary) {
+                        <figcaption>Principal</figcaption>
+                      }
+                      <button
+                        type="button"
+                        class="ui-button ui-button--danger ui-button--icon"
+                        (click)="removeImage(image.id)"
+                        [disabled]="!canUpdateProduct()"
+                        aria-label="Eliminar imagen"
+                      >
+                        <app-icon aria-hidden="true" name="delete" />
+                      </button>
+                    </figure>
+                  } @empty {
+                    <div class="product-media__empty">
+                      <app-icon aria-hidden="true" name="image" /><span
+                        >Este producto todavía no tiene imágenes.</span
+                      >
+                    </div>
+                  }
+                </div>
+              </section>
+              @if (product.promotions?.length) {
+                <section class="record-section">
+                  <div class="record-section__heading">
+                    <div>
+                      <h3>Promociones asociadas</h3>
+                      <p>Ofertas configuradas para este producto.</p>
+                    </div>
+                  </div>
+                  @for (offer of product.promotions; track offer.id) {
+                    <p>
+                      <strong>{{ offer.name }}</strong> ·
+                      {{ offer.starts_at | date: 'dd/MM/yyyy HH:mm' }} –
+                      {{ offer.ends_at | date: 'dd/MM/yyyy HH:mm' }}
+                    </p>
+                  }
+                </section>
+              }
+            }
+            @if (error()) {
+              <div class="ui-alert ui-alert--error" role="alert">{{ error() }}</div>
+            }
+          </form>
+        </div>
+      }
+    </div>
+    <footer class="record-sheet__footer">
+      <button
+        type="button"
+        class="ui-button ui-button--secondary"
+        (click)="onBackOrCancel()"
+        [disabled]="isLoading()"
+      >
+        {{ isEditingAnyField() ? 'Cancelar' : 'Volver' }}</button
+      ><small>{{
+        hasUnsavedChanges()
+          ? 'Cambios pendientes de guardar'
+          : 'Edita cada campo con el botón de lápiz.'
+      }}</small>
+      @if (isEditingAnyField() || hasUnsavedChanges()) {
+        <button
+          type="button"
+          class="ui-button ui-button--primary"
+          (click)="onSaveChanges()"
+          [disabled]="isLoading() || !hasUnsavedChanges() || !canUpdateProduct()"
+        >
+          {{ isLoading() ? 'Guardando…' : 'Guardar cambios' }}
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="ui-button ui-button--danger"
+          (click)="openDeleteDialog()"
+          [disabled]="isLoading() || !canDeleteProduct()"
+        >
+          <app-icon aria-hidden="true" name="delete" />Eliminar
+        </button>
+      }
+    </footer>
+  </div>
+  @if (showUnsavedChangesDialog()) {
+    <div class="record-confirm-backdrop">
+      <section
+        class="record-confirm"
+        appFocusTrap
+        (focusTrapEscape)="stayOnPage()"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="unsaved-product-title"
+      >
+        <h3 id="unsaved-product-title">Hay cambios sin guardar</h3>
+        <p>Si continúas, se perderán los cambios realizados en este registro.</p>
+        <div class="record-actions">
+          <button type="button" class="ui-button ui-button--secondary" (click)="stayOnPage()">
+            Seguir editando</button
+          ><button
+            type="button"
+            class="ui-button ui-button--danger"
+            (click)="continueWithoutSavingChanges()"
+          >
+            Continuar sin guardar cambios
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+  @if (showDeleteDialog()) {
+    <div class="record-confirm-backdrop">
+      <section
+        class="record-confirm"
+        appFocusTrap
+        (focusTrapEscape)="closeDeleteDialog()"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-product-title"
+      >
+        <h3 id="delete-product-title">Eliminar producto</h3>
+        <p>Se eliminará este producto del catálogo. Confirma la acción para continuar.</p>
+        <div class="record-actions">
+          <button
+            type="button"
+            class="ui-button ui-button--secondary"
+            (click)="closeDeleteDialog()"
+            [disabled]="isLoading()"
+          >
+            Cancelar</button
+          ><button
+            type="button"
+            class="ui-button ui-button--danger"
+            (click)="onDelete()"
+            [disabled]="isLoading() || !canDeleteProduct()"
+          >
+            {{ isLoading() ? 'Eliminando…' : 'Eliminar producto' }}
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+</div>

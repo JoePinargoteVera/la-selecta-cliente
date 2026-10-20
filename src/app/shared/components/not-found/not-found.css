@@ -1,0 +1,8 @@
+:host { display: block; }
+.not-found-page { display: grid; min-height: 100dvh; place-items: center; padding: 2rem; background: var(--background); }
+.not-found-page section { width: min(100%, 34rem); text-align: center; }
+.not-found-page .app-icon { color: var(--primary); font-size: 3rem; }
+.not-found-page h1 { margin: 1rem 0 .5rem; color: var(--on-surface); font-size: clamp(1.8rem, 5vw, 2.4rem); letter-spacing: -.03em; }
+.not-found-page p { margin: 0 auto; max-width: 48ch; color: var(--on-surface-variant); line-height: 1.6; }
+.not-found-page div { display: flex; justify-content: center; gap: .75rem; margin-top: 1.5rem; }
+@media (max-width: 30rem) { .not-found-page div { align-items: stretch; flex-direction: column; } }

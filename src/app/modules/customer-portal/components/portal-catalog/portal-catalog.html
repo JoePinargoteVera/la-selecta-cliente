@@ -1,0 +1,99 @@
+<header class="page-heading">
+  <div>
+    <app-icon class="app-icon page-heading__icon" aria-hidden="true" name="inventory_2" />
+    <h1>Catálogo</h1>
+    <p>Productos y servicios disponibles para una cotización referencial.</p>
+  </div>
+</header>
+<form class="filter-bar" (ngSubmit)="load()" (appAutoFilter)="load()">
+  <label class="ui-field"
+    ><span>Buscar</span
+    ><input name="search" [(ngModel)]="search" placeholder="Nombre o SKU" /></label
+  ><label class="ui-field"
+    ><span>Categoría</span
+    ><select name="category" [(ngModel)]="category">
+      <option value="">Todas</option>
+      @for (c of categories(); track c.id) {
+        <option [value]="c.id">{{ c.name }}</option>
+      }
+    </select></label
+  >
+</form>
+@if (loading()) {
+  <div class="portal-loading" role="status" aria-label="Cargando catálogo">
+    <span class="portal-skeleton"></span><span class="portal-skeleton"></span
+    ><span class="portal-skeleton"></span>
+  </div>
+} @else {
+  <div class="catalog-grid">
+    @for (p of products(); track p.id) {
+      @let discount = discountPercent(p);
+      <article class="product-card ui-panel">
+        <a
+          class="product-card__media"
+          [routerLink]="['/portal/catalog', p.id]"
+          [attr.aria-label]="'Ver ' + p.name + (discount !== null ? ', con ' + discount + '% de descuento' : '')"
+        >
+          @if (p.images[0]; as image) {
+            <img [src]="image.url" [alt]="image.alt_text || p.name" loading="lazy" />
+          } @else {
+            <app-icon class="app-icon" aria-hidden="true" name="image" />
+          }
+          @if (discount !== null) {
+            <span class="product-card__offer" aria-hidden="true">
+              <app-icon class="app-icon" name="local_offer" />
+              {{ discount | number: '1.0-1' }}%
+            </span>
+          }
+        </a>
+        <div class="product-card__body">
+          <h2>
+            <a [routerLink]="['/portal/catalog', p.id]" [title]="p.name">{{ p.name }}</a>
+          </h2>
+          <span
+            class="availability"
+            [class.availability--low]="p.availability === 'low_stock'"
+            [class.availability--out]="p.availability === 'out_of_stock'"
+            >{{
+              p.availability === 'out_of_stock'
+                ? 'Sin disponibilidad'
+                : p.availability === 'low_stock'
+                  ? 'Disponibilidad limitada'
+                  : 'Disponible'
+            }}</span
+          >
+        </div>
+        <footer>
+          <span class="portal-price" [class.portal-price--offer]="p.promotional_price !== null && p.promotional_price !== undefined">
+            @if (p.promotional_price !== null && p.promotional_price !== undefined) {
+              <del>{{ p.price | currency: p.currency }}</del>
+              <strong>{{ p.promotional_price | currency: p.currency }}</strong>
+            } @else {
+              <strong>{{ p.price | currency: p.currency }}</strong>
+            }
+          </span>
+          <div class="product-card__actions">
+            <a
+              class="ui-button ui-button--text ui-button--sm"
+              [routerLink]="['/portal/catalog', p.id]"
+              >Detalles</a
+            ><button
+              class="ui-button ui-button--primary ui-button--sm"
+              type="button"
+              (click)="add(p)"
+              [disabled]="p.availability === 'out_of_stock'"
+            >
+              <app-icon class="app-icon" aria-hidden="true" [name]="addedProductId() === p.id ? 'check' : 'add'" />{{ addedProductId() === p.id ? 'Agregado' : 'Agregar' }}
+            </button>
+          </div>
+        </footer>
+      </article>
+    } @empty {
+      <div class="portal-state">
+        <app-icon class="app-icon" aria-hidden="true" name="search_off" />
+        <h2>Sin resultados</h2>
+        <p>Prueba con otro término o categoría.</p>
+      </div>
+    }
+  </div>
+}

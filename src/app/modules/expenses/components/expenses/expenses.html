@@ -1,0 +1,243 @@
+<!--
+THESIS: Un libro de control relaciona devengado, pagado y saldo; evita un mosaico de métricas desconectadas.
+OWN-WORLD: Tokens azul/pizarra existentes, superficies contables continuas, tablas densas y controles de radio medio.
+STORY: Revisar obligaciones, registrar el respaldo y resolver pagos o vencimientos sin salir del espacio de trabajo.
+FIRST VIEWPORT: Cabecera y acción arriba; franja financiera continua; filtros y registro ocupan el área principal, con editor lateral cuando se abre.
+FORM: Libro de control, extensión local priorizada, seed incumbent-extension.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+-->
+<main class="expense-page">
+  <div class="expense-shell">
+    <header class="page-heading">
+      <div>
+        <h1>Gastos</h1>
+        <p>Controla lo devengado, los pagos y los respaldos de cada obligación.</p>
+      </div>
+      <button class="ui-button ui-button--primary primary-action" type="button" (click)="openEditor()" [disabled]="!canCreate()" [attr.aria-expanded]="editorOpen()" aria-controls="expense-editor">
+        <app-icon class="app-icon" aria-hidden="true" name="add" />
+        Registrar gasto
+      </button>
+    </header>
+
+    <section class="ledger-strip" aria-label="Resumen completo de gastos filtrados" aria-live="polite">
+      <div class="ledger-cell ledger-accrued">
+        <span>Devengado</span>
+        <strong>{{ totals().accrued | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+      </div>
+      <span class="ledger-operator" aria-hidden="true">−</span>
+      <div class="ledger-cell">
+        <span>Pagado</span>
+        <strong>{{ totals().paid | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+      </div>
+      <span class="ledger-operator" aria-hidden="true">=</span>
+      <div class="ledger-cell ledger-balance">
+        <span>Saldo abierto</span>
+        <strong>{{ totals().balance | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+      </div>
+      <div class="overdue-cell" [class.has-overdue]="totals().overdue > 0">
+        <app-icon class="app-icon" aria-hidden="true" name="schedule" />
+        <div><span>Vencido</span><strong>{{ totals().overdue | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></div>
+      </div>
+    </section>
+
+    <form class="filter-bar" [formGroup]="filterForm" (ngSubmit)="applyFilters()" (appAutoFilter)="applyFilters()">
+      <label class="search-field">
+        <span class="expenses-span">Buscar gasto</span>
+        <app-icon class="app-icon" aria-hidden="true" name="search" />
+        <input formControlName="search" placeholder="Buscar descripción o referencia" />
+      </label>
+      <label>
+        <span class="expenses-span">Filtrar por estado</span>
+        <select formControlName="status">
+          <option value="">Todos los estados</option>
+          <option value="pending">Pendiente</option><option value="partial">Pago parcial</option>
+          <option value="paid">Pagado</option><option value="overdue">Vencido</option><option value="cancelled">Anulado</option>
+        </select>
+      </label>
+      <label>
+        <span class="expenses-span">Filtrar por categoría</span>
+        <select formControlName="category_id">
+          <option value="">Todas las categorías</option>
+          @for (category of categories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }
+        </select>
+      </label>
+      <label>
+        <span class="expenses-span">Filtrar por proveedor</span>
+        <select formControlName="partner_id">
+          <option value="">Todos los proveedores</option>
+          @for (supplier of suppliers(); track supplier.id) { <option [value]="supplier.id">{{ supplier.name }}</option> }
+        </select>
+      </label>
+      <fieldset class="ui-date-field">
+        <legend>Desde</legend>
+        <input class="ui-date-field__input" type="date" aria-label="Fecha desde" formControlName="date_from" />
+      </fieldset>
+      <fieldset class="ui-date-field">
+        <legend>Hasta</legend>
+        <input class="ui-date-field__input" type="date" aria-label="Fecha hasta" formControlName="date_to" />
+      </fieldset>
+      <button class="ui-button ui-button--text" type="button" (click)="clearFilters()">Limpiar</button>
+    </form>
+
+    @if (error()) {
+      <div class="error-banner" role="alert">
+        <app-icon class="app-icon" aria-hidden="true" name="error" />
+        <div><strong>No se pudo completar la operación.</strong><span>{{ error() }}</span></div>
+        <button type="button" (click)="loadAll()">Reintentar</button>
+      </div>
+    }
+
+    <div class="content-grid">
+      <section class="expense-register" aria-labelledby="register-title" [attr.aria-busy]="isLoading()">
+        <div class="register-heading">
+          <div><h2 id="register-title">Registro de obligaciones</h2><p>{{ expenses().length }} de {{ totalRows() }} gastos filtrados</p></div>
+          <button class="ui-button ui-button--text ui-button--icon" type="button" (click)="loadAll()" aria-label="Actualizar gastos">
+            <app-icon class="app-icon" aria-hidden="true" name="refresh" />
+          </button>
+        </div>
+
+        @if (isLoading()) {
+          <div class="skeleton-list" aria-label="Cargando gastos" role="status">
+            <span class="expenses-span">Cargando gastos y resumen contable.</span>
+            @for (row of [1, 2, 3, 4]; track row) { <div class="skeleton-row"></div> }
+          </div>
+        } @else if (expenses().length === 0) {
+          <div class="empty-state">
+            <app-icon class="app-icon" aria-hidden="true" name="receipt_long" />
+            <h3>Aún no hay gastos en esta vista</h3>
+            <p>Registra la primera obligación o limpia los filtros para recuperar otros resultados.</p>
+            @if (canCreate()) { <button class="ui-button ui-button--secondary" type="button" (click)="openEditor()">Registrar gasto</button> }
+          </div>
+        } @else {
+          <div class="ui-table-region table-scroll" tabindex="0" aria-label="Registro de gastos">
+            <table appPaginateTable [remotePagination]="pagination()" (pageRequested)="loadExpensePage($event)" class="ui-table">
+              <thead><tr><th>Gasto</th><th>Fecha / vencimiento</th><th>Estado</th><th class="numeric">Total</th><th class="numeric">Saldo</th><th><span class="expenses-span">Acciones</span></th></tr></thead>
+              <tbody>
+                @for (expense of expenses(); track expense.id) {
+                  <tr [class.selected]="selectedExpense()?.id === expense.id">
+                    <td data-label="Gasto"><strong>{{ expense.description }}</strong><span>{{ expense.category?.name || 'Sin categoría' }} · {{ expense.partner?.name || 'Sin proveedor' }}</span></td>
+                    <td data-label="Fecha / vencimiento"><time [attr.datetime]="expense.expense_date">{{ expense.expense_date | date: 'dd MMM yyyy' }}</time><span>Vence {{ expense.due_date ? (expense.due_date | date: 'dd MMM yyyy') : 'sin fecha' }}</span></td>
+                    <td data-label="Estado"><span class="status" [attr.data-status]="expense.status"><i aria-hidden="true"></i>{{ statusLabel(expense.status) }}</span></td>
+                    <td data-label="Total" class="numeric">{{ expense.total | currency: expense.currency : 'symbol' : '1.2-2' }}</td>
+                    <td data-label="Saldo" class="numeric balance-value">{{ expense.balance | currency: expense.currency : 'symbol' : '1.2-2' }}</td>
+                    <td data-label="Acciones"><button class="ui-button ui-button--text ui-button--icon row-action" type="button" (click)="selectExpense(expense)" [attr.aria-label]="'Gestionar ' + expense.description"><app-icon class="app-icon" aria-hidden="true" name="visibility" /></button></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (selectedExpense(); as expense) {
+          <section class="detail-rail" aria-labelledby="detail-title">
+            <div class="detail-heading">
+              <div><h3 id="detail-title">{{ expense.description }}</h3><p>{{ expense.reference_number || 'Sin referencia' }} · {{ expense.cost_center?.name || 'Sin centro de costo' }}</p></div>
+              <button class="ui-button ui-button--text ui-button--icon" type="button" (click)="selectedExpense.set(null)" aria-label="Cerrar detalle"><app-icon class="app-icon" aria-hidden="true" name="close" /></button>
+            </div>
+            <div class="detail-columns">
+              <div>
+                <h4>Aplicar pago</h4>
+                @if (expense.balance > 0 && expense.status !== 'cancelled' && canPay()) {
+                  <form class="inline-form" [formGroup]="paymentForm" (ngSubmit)="applyPayment()">
+                    <label>Monto<input type="number" min="0.01" step="0.01" formControlName="amount" /></label>
+                    <label>Fecha<input type="date" formControlName="paid_at" /></label>
+                    <label>Método<select formControlName="method"><option value="transfer">Transferencia</option><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="debit">Débito</option><option value="other">Otro</option></select></label>
+                    <label>Referencia<input formControlName="reference" /></label>
+                    <button class="ui-button ui-button--secondary" type="submit">Aplicar pago</button>
+                    @if (paymentForm.touched && paymentForm.invalid) { <small class="form-error">Completa monto, fecha y método con valores válidos.</small> }
+                  </form>
+                } @else { <p class="muted">Este gasto no admite nuevos pagos.</p> }
+              </div>
+              <div class="payment-history">
+                <h4>Historial de pagos</h4>
+                @for (payment of expense.payments; track payment.id) {
+                  <article [class.reversed]="payment.reversed_at">
+                    <div><strong>{{ payment.amount | currency: expense.currency }}</strong><span>{{ payment.paid_at | date: 'dd MMM yyyy' }} · {{ payment.method }}{{ payment.reference ? ' · ' + payment.reference : '' }}</span></div>
+                    @if (payment.reversed_at) {
+                      <span class="reversal-note">Reversado · {{ payment.reversal_reason }}</span>
+                    } @else if (canPay()) {
+                      <button class="ui-button ui-button--text" type="button" (click)="beginReverse(payment.id)">Reversar</button>
+                    }
+                    @if (reversalTarget() === payment.id) {
+                      <form class="reverse-form" [formGroup]="reversalForm" (ngSubmit)="reversePayment()">
+                        <label>Motivo<input formControlName="reason" aria-describedby="reversal-help" /></label>
+                        <small id="reversal-help">Mínimo 5 caracteres; el pago conservará su trazabilidad.</small>
+                        <div><button class="ui-button ui-button--secondary" type="button" (click)="reversalTarget.set(null)">Cancelar</button><button class="ui-button ui-button--danger" type="submit">Confirmar reverso</button></div>
+                      </form>
+                    }
+                  </article>
+                } @empty { <p class="muted ui-empty-copy"><app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="payments" />Aún no hay pagos registrados.</p> }
+              </div>
+              <div>
+                <h4>Respaldos privados</h4>
+                @for (attachment of expense.attachments; track attachment.id) {
+                  <button class="attachment-link" type="button" (click)="downloadAttachment(expense, attachment.id, attachment.original_name)"><app-icon class="app-icon" aria-hidden="true" name="download" />{{ attachment.original_name }}</button>
+                } @empty { <p class="muted ui-empty-copy"><app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="attach_file" />No hay archivos adjuntos.</p> }
+              </div>
+              @if (expense.status !== 'cancelled' && canCancel()) {
+                <div>
+                  <h4>Anular gasto</h4>
+                  <form class="inline-form cancellation" [formGroup]="cancellationForm" (ngSubmit)="cancelSelected()">
+                    <label>Motivo<input formControlName="reason" placeholder="Describe la corrección" /></label>
+                    <button class="ui-button ui-button--danger" type="submit">Anular gasto</button>
+                    @if (cancellationForm.touched && cancellationForm.invalid) { <small class="form-error">Explica el motivo con al menos 5 caracteres.</small> }
+                  </form>
+                </div>
+              }
+            </div>
+          </section>
+        }
+      </section>
+
+      @if (editorOpen()) {
+        <div class="ui-modal-backdrop ui-modal-backdrop--end">
+          <section id="expense-editor" class="ui-modal ui-modal--drawer expense-modal" appFocusTrap (focusTrapEscape)="closeEditor()" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+            <header class="ui-modal__header">
+              <div><h2 #editorTitle id="editor-title" tabindex="-1">Nuevo gasto</h2><p>El total se calcula en el servidor.</p></div>
+              <button class="ui-button ui-button--text ui-button--icon icon-action" type="button" (click)="closeEditor()" aria-label="Cerrar editor"><app-icon class="app-icon" aria-hidden="true" name="close" /></button>
+            </header>
+          <form class="ui-modal__body" [formGroup]="expenseForm" (ngSubmit)="submitExpense()">
+            <label class="field wide">Descripción<input formControlName="description" placeholder="Ej. Internet oficina agosto" />@if (expenseForm.controls.description.touched && expenseForm.controls.description.invalid) { <small>Escribe una descripción.</small> }</label>
+            <div class="form-row">
+              <label class="field">Categoría<select formControlName="expense_category_id"><option value="">Selecciona</option>@for (category of categories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }</select>@if (expenseForm.controls.expense_category_id.touched && expenseForm.controls.expense_category_id.invalid) { <small>Selecciona una categoría.</small> }</label>
+              <label class="field">Proveedor<select formControlName="partner_id"><option value="">Sin proveedor</option>@for (supplier of suppliers(); track supplier.id) { <option [value]="supplier.id">{{ supplier.name }}</option> }</select></label>
+            </div>
+            <div class="form-row"><label class="field">Centro de costo<select formControlName="cost_center_id"><option value="">Sin centro</option>@for (center of costCenters(); track center.id) { <option [value]="center.id">{{ center.code }} · {{ center.name }}</option> }</select></label><label class="field">Referencia<input formControlName="reference_number" /></label></div>
+            <div class="form-row"><label class="field">Fecha del gasto<input type="date" formControlName="expense_date" />@if (expenseForm.controls.expense_date.touched && expenseForm.controls.expense_date.invalid) { <small>Indica la fecha del gasto.</small> }</label><label class="field">Vencimiento<input type="date" formControlName="due_date" /></label></div>
+            <div class="amount-row"><label class="field">Subtotal<input type="number" min="0" step="0.01" formControlName="subtotal" />@if (expenseForm.controls.subtotal.touched && expenseForm.controls.subtotal.invalid) { <small>Usa un importe igual o mayor a cero.</small> }</label><span aria-hidden="true">+</span><label class="field">Impuestos<input type="number" min="0" step="0.01" formControlName="tax_total" />@if (expenseForm.controls.tax_total.touched && expenseForm.controls.tax_total.invalid) { <small>Usa un importe igual o mayor a cero.</small> }</label></div>
+            <label class="field wide">Notas<textarea rows="2" formControlName="notes"></textarea></label>
+            @if (canAttach()) {
+              <label class="file-field"><app-icon class="app-icon" aria-hidden="true" name="attach_file" /><span><strong>Adjuntar respaldo</strong><small>PDF, JPG, PNG o XML · hasta 10 MB</small></span><input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.xml" (change)="handleFiles($event)" /></label>
+            }
+            @if (selectedFiles().length > 0) { <p class="file-count">{{ selectedFiles().length }} archivo(s) listo(s) para cargar</p> }
+
+            <label class="recurrence-toggle"><input class="ui-switch-input" type="checkbox" formControlName="recurring" /><span><strong>Repetir este gasto</strong><small>Genera obligaciones futuras sin duplicarlas.</small></span></label>
+            @if (expenseForm.controls.recurring.value) {
+              <div class="recurrence-grid">
+                <label class="field">Frecuencia<select formControlName="recurrence_frequency"><option value="weekly">Semanal</option><option value="monthly">Mensual</option><option value="yearly">Anual</option></select></label>
+                <label class="field">Cada<input type="number" min="1" formControlName="recurrence_interval" />@if (expenseForm.controls.recurrence_interval.touched && expenseForm.controls.recurrence_interval.invalid) { <small>Indica un intervalo entre 1 y 52.</small> }</label>
+                <label class="field">Próxima fecha<input type="date" formControlName="recurrence_next_run_date" /></label>
+                <label class="field">Días para vencer<input type="number" min="0" formControlName="recurrence_due_days" /></label>
+                <label class="field wide">Finaliza (opcional)<input type="date" formControlName="recurrence_ends_at" /></label>
+              </div>
+            }
+
+            <details class="catalog-tools"><summary>Crear categoría o centro de costo</summary>
+              <div class="catalog-row" [formGroup]="categoryForm"><label class="field">Nueva categoría<input formControlName="name" /></label><button class="ui-button ui-button--text" type="button" (click)="createCategory()">Agregar</button></div>
+              <div class="catalog-row" [formGroup]="costCenterForm"><label class="field">Código<input formControlName="code" /></label><label class="field">Centro<input formControlName="name" /></label><button class="ui-button ui-button--text" type="button" (click)="createCostCenter()">Agregar</button></div>
+            </details>
+            <div class="ui-modal__footer editor-actions"><button class="ui-button ui-button--secondary" type="button" (click)="closeEditor()">Cancelar</button><button class="ui-button ui-button--primary" type="submit" [disabled]="isLoading() || savingAttachments()">{{ savingAttachments() ? 'Cargando respaldo…' : 'Guardar gasto' }}</button></div>
+          </form>
+          </section>
+        </div>
+      }
+    </div>
+
+    @if (activeRecurrences().length > 0) {
+      <section class="recurrence-list" aria-labelledby="recurrence-title">
+        <div><h2 id="recurrence-title">Recurrencias activas</h2><p>Próximas obligaciones automáticas.</p></div>
+        <ul>@for (row of activeRecurrences(); track row.id) { <li><div><strong>{{ row.description }}</strong><span>{{ row.frequency === 'monthly' ? 'Mensual' : row.frequency === 'weekly' ? 'Semanal' : 'Anual' }} · próxima {{ row.next_run_date | date: 'dd MMM yyyy' }}</span></div><strong>{{ row.total | currency: 'USD' }}</strong><button class="ui-button ui-button--text" type="button" (click)="cancelRecurrence(row.id)">Cancelar recurrencia</button></li> }</ul>
+      </section>
+    }
+  </div>
+</main>

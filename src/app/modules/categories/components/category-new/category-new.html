@@ -1,0 +1,74 @@
+<div class="ui-modal-backdrop ui-modal-backdrop--end">
+  <button type="button" (click)="goBack()" class="category-new-button" aria-label="Cerrar nueva categoría"></button>
+
+  <form
+    [formGroup]="categoryForm"
+    (ngSubmit)="onSubmit()"
+    appFocusTrap
+    (focusTrapEscape)="goBack()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="new-category-title"
+    class="category-new-form"
+  >
+    <header class="category-new-header">
+      <div>
+        <h2 id="new-category-title" class="category-new-h2">Nueva categoría</h2>
+        <p class="category-new-p">Define una clasificación para el catálogo.</p>
+      </div>
+      <button type="button" (click)="goBack()" class="category-new-button-2 adaptive-category-new-button" aria-label="Cerrar">
+        <app-icon class="app-icon" aria-hidden="true" name="close" />
+      </button>
+    </header>
+
+    <div class="field-stack field-stack--spacious no-scrollbar category-new-section">
+      <div class="field-stack">
+        <label class="category-new-label" for="category-name">
+          <span class="category-new-span">Nombre</span>
+        </label>
+        <input
+          id="category-name"
+          formControlName="name"
+          [class.category-new-state]="categoryForm.get('name')?.touched && getErrorMessage('name')"
+          [attr.aria-invalid]="categoryForm.get('name')?.touched && !!getErrorMessage('name')"
+          [attr.aria-describedby]="getErrorMessage('name') ? 'category-name-error' : null"
+          class="category-new-input"
+          placeholder="Nombre de la categoría"
+          type="text"
+        />
+        @if (categoryForm.get('name')?.touched && getErrorMessage('name')) {
+          <p id="category-name-error" class="category-new-p-2">{{ getErrorMessage('name') }}</p>
+        }
+
+        <label class="category-new-label" for="category-description">
+          <span class="category-new-span">Descripción</span>
+        </label>
+        <textarea
+          id="category-description"
+          formControlName="description"
+          [attr.aria-invalid]="categoryForm.get('description')?.touched && !!getErrorMessage('description')"
+          class="category-new-textarea"
+          placeholder="Explica qué productos pertenecen a esta categoría"
+          rows="4"
+        ></textarea>
+      </div>
+
+      <div class="category-new-row">
+        <app-icon class="app-icon category-new-span-2" aria-hidden="true" name="info" />
+        <p class="category-new-p-3">Usa un nombre breve y una descripción que permita clasificar productos sin ambigüedad.</p>
+      </div>
+    </div>
+
+    <footer class="category-new-footer">
+      <button type="button" [disabled]="isLoading()" (click)="goBack()" class="ui-button ui-button--secondary category-new-button-3">Descartar</button>
+      <button type="submit" [disabled]="isLoading()" class="ui-button ui-button--primary category-new-button-3">
+        @if (isLoading()) {
+          <app-icon class="app-icon is-spinning" aria-hidden="true" name="progress_activity" />
+          Guardando…
+        } @else {
+          Guardar categoría
+        }
+      </button>
+    </footer>
+  </form>
+</div>

@@ -1,0 +1,651 @@
+<main class="receivables-page">
+  <div class="receivables-shell">
+    <header class="page-heading">
+      <div>
+        <h1>Cartera y cobros</h1>
+        <p class="lede">
+          Revisa facturas, cuotas, anticipos y vencimientos en un mismo lugar.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="ui-button ui-button--primary"
+        (click)="openComposer()"
+        [disabled]="!canCollect()"
+      >
+        <app-icon class="app-icon" aria-hidden="true" name="add_card" />
+        Registrar cobro
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="error-banner" role="alert">
+        <app-icon class="app-icon" aria-hidden="true" name="error" />
+        <span>{{ error() }}</span>
+        <button type="button" (click)="reload()">Reintentar</button>
+      </div>
+    }
+
+    @if (report(); as aging) {
+      <section class="portfolio-summary" aria-labelledby="aging-title">
+        <article class="balance-card">
+          <div>
+            <span id="aging-title">Saldo total por cobrar</span>
+            <strong>{{ aging.totals.outstanding | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+            <small>Cartera calculada al {{ aging.as_of | date: 'dd MMM yyyy' }}</small>
+          </div>
+          <app-icon class="balance-mark app-icon" aria-hidden="true" name="monitoring" />
+        </article>
+        <div class="aging-buckets" aria-label="Antigüedad de saldos">
+          <article class="aging-bucket current">
+            <header><span>Al día</span><i aria-hidden="true"></i></header>
+            <strong>{{ aging.totals.current | currency: 'USD' : 'symbol' : '1.2-2' }}</strong
+            ><small>Por vencer</small>
+          </article>
+          <article class="aging-bucket">
+            <header><span>1–30 días</span><i aria-hidden="true"></i></header>
+            <strong>{{ aging.totals.days_1_30 | currency: 'USD' : 'symbol' : '1.2-2' }}</strong
+            ><small>Vencimiento reciente</small>
+          </article>
+          <article class="aging-bucket watch">
+            <header><span>31–60 días</span><i aria-hidden="true"></i></header>
+            <strong>{{ aging.totals.days_31_60 | currency: 'USD' : 'symbol' : '1.2-2' }}</strong
+            ><small>Requiere seguimiento</small>
+          </article>
+          <article class="aging-bucket critical">
+            <header><span>61+ días</span><i aria-hidden="true"></i></header>
+            <strong>{{
+              aging.totals.days_61_90 + aging.totals.days_91_plus
+                | currency: 'USD' : 'symbol' : '1.2-2'
+            }}</strong
+            ><small>Prioridad de cobro</small>
+          </article>
+          <article class="aging-bucket credit">
+            <header><span>Anticipos</span><i aria-hidden="true"></i></header>
+            <strong>{{
+              aging.totals.unapplied_credits | currency: 'USD' : 'symbol' : '1.2-2'
+            }}</strong
+            ><small>Saldo a favor</small>
+          </article>
+        </div>
+      </section>
+
+      <section class="workspace-grid">
+        <article class="register-card" aria-labelledby="receivable-title">
+          <div class="section-heading">
+            <div>
+              <h2 id="receivable-title">Cuotas pendientes</h2>
+              <p>Ordenadas para conciliar saldo, vencimiento y estado.</p>
+            </div>
+            <span class="count-chip">{{ aging.receivables.length }}</span>
+          </div>
+          <div class="ui-table-region table-scroll" tabindex="0" aria-label="Cartera por cobrar">
+            <table appPaginateTable class="ui-table">
+              <thead>
+                <tr>
+                  <th>Factura / cliente</th>
+                  <th>Vencimiento</th>
+                  <th>Cuota</th>
+                  <th class="numeric">Importe</th>
+                  <th class="numeric">Saldo</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of aging.receivables; track row.id) {
+                  <tr>
+                    <td data-label="Factura / cliente">
+                      <strong>{{ row.document?.number || 'Sin número' }}</strong
+                      ><span>{{ row.partner?.name || 'Cliente' }}</span>
+                    </td>
+                    <td data-label="Vencimiento">
+                      <time [attr.datetime]="row.due_date">{{
+                        row.due_date | date: 'dd MMM yyyy'
+                      }}</time>
+                    </td>
+                    <td data-label="Cuota">#{{ row.installment_number }}</td>
+                    <td data-label="Importe" class="numeric">{{ row.amount | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                    <td data-label="Saldo" class="numeric balance">
+                      {{ row.balance | currency: 'USD' : 'symbol' : '1.2-2' }}
+                    </td>
+                    <td data-label="Estado">
+                      <span class="status" [attr.data-status]="row.status"
+                        ><i></i>{{ statusLabel(row.status) }}</span
+                      >
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6">
+                      <div class="empty-state">
+                        <app-icon class="app-icon" aria-hidden="true" name="task_alt" /><strong>Cartera al día</strong>
+                        <p>No existen cuotas pendientes para este corte.</p>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <aside class="credit-card" aria-labelledby="credit-title">
+          <div class="section-heading credit-heading">
+            <div>
+              <app-icon class="section-icon app-icon" aria-hidden="true"
+                 name="move_down" />
+              <div>
+                <h2 id="credit-title">Aplicar anticipos</h2>
+                <p>Compensa saldos del mismo cliente.</p>
+              </div>
+            </div>
+            <span class="count-chip">{{ aging.credits.length }}</span>
+          </div>
+          @if (aging.credits.length === 0) {
+            <div class="credit-empty">
+              <app-icon class="app-icon" aria-hidden="true" name="verified" /><strong>Todo está conciliado</strong>
+              <p>No hay cobros pendientes de aplicar.</p>
+            </div>
+          } @else {
+            <form (submit)="submitCredit(); $event.preventDefault()">
+              <label
+                >Anticipo
+                <select [formField]="creditForm.payment_id" (change)="onCreditChange()">
+                  <option value="">Selecciona un anticipo</option>
+                  @for (credit of aging.credits; track credit.payment_id) {
+                    <option [value]="credit.payment_id">
+                      {{ credit.partner_name }} ·
+                      {{ credit.available_amount | currency: 'USD' : 'symbol' : '1.2-2' }}
+                    </option>
+                  }
+                </select>
+              </label>
+              <label
+                >Cuota destino
+                <select [formField]="creditForm.receivable_id" (change)="fillCreditAmount()">
+                  <option value="">Selecciona una cuota</option>
+                  @for (row of creditReceivables(); track row.id) {
+                    <option [value]="row.id">
+                      {{ row.document?.number }} · saldo
+                      {{ row.balance | currency: 'USD' : 'symbol' : '1.2-2' }}
+                    </option>
+                  }
+                </select>
+              </label>
+              <label
+                >Importe<input type="number" step="0.01" [formField]="creditForm.amount"
+              /></label>
+              <button
+                type="submit"
+                class="ui-button ui-button--secondary"
+                [disabled]="creditForm().invalid()"
+              >
+                Aplicar saldo
+              </button>
+            </form>
+          }
+        </aside>
+      </section>
+    } @else if (isLoading()) {
+      <div class="loading-state" aria-live="polite">Calculando cartera…</div>
+    }
+
+    <section class="payments-card" aria-labelledby="payments-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="payments-title">Historial de cobros</h2>
+          <p>Movimientos registrados y reversos conservados para auditoría.</p>
+        </div>
+        <span class="count-chip">{{ payments().length }}</span>
+      </div>
+      <div
+        class="ui-table-region payment-table-region"
+        tabindex="0"
+        aria-label="Historial de transacciones de cobro"
+      >
+        <table appPaginateTable class="ui-table payment-history-table">
+          <thead>
+            <tr>
+              <th>Factura</th>
+              <th>Cliente</th>
+              <th>Fecha y hora</th>
+              <th>Métodos</th>
+              <th class="numeric">Total</th>
+              <th class="numeric">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (group of paymentGroups(); track group.batchId) {
+              <tr>
+                <td data-label="Factura">
+                  <strong>{{
+                    group.documentNumbers.length
+                      ? group.documentNumbers.join(', ')
+                      : 'Sin factura vinculada'
+                  }}</strong>
+                </td>
+                <td data-label="Cliente">{{ group.partner }}</td>
+                <td data-label="Fecha y hora">
+                  <time [attr.datetime]="group.paymentDate">{{
+                    group.paymentDate | date: 'dd/MM/yyyy, HH:mm'
+                  }}</time>
+                </td>
+                <td data-label="Métodos">
+                  <div class="payment-methods">
+                    @for (payment of group.payments; track payment.id) {
+                      <span
+                        >{{ payment.payment_method?.name || methodLabel(payment.method) }} ·
+                        {{ payment.amount | currency: 'USD' : 'symbol' : '1.2-2' }}</span
+                      >
+                    }
+                  </div>
+                </td>
+                <td data-label="Total" class="numeric balance">
+                  {{ group.total | currency: 'USD' : 'symbol' : '1.2-2' }}
+                </td>
+                <td data-label="Acción" class="numeric">
+                  <button
+                    type="button"
+                    class="ui-button ui-button--text ui-button--sm row-action"
+                    (click)="openPaymentDetail(group)"
+                  >
+                    <app-icon class="app-icon" aria-hidden="true" name="visibility" />Ver
+                    detalle
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6">
+                  <div class="empty-state">
+                    <app-icon class="app-icon" aria-hidden="true" name="payments" /><strong>Todavía no hay cobros registrados</strong>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <!-- Legacy expanded payment layout retained temporarily for migration reference.
+        @for (group of paymentGroups(); track group.batchId) {
+          <article class="payment-group">
+            <header class="payment-group__header">
+              <div>
+                <strong>{{
+                  group.documentNumbers.length
+                    ? 'Factura ' + group.documentNumbers.join(', ')
+                    : 'Cobro sin factura vinculada'
+                }}</strong
+                ><span
+                  >{{ group.partner }} · {{ group.paymentDate | date: 'dd MMM yyyy, HH:mm' }}</span
+                >
+              </div>
+              <div>
+                <strong>{{ group.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong
+                ><span
+                  >{{ group.payments.length }}
+                  {{ group.payments.length === 1 ? 'medio' : 'medios' }} de pago</span
+                >
+              </div>
+            </header>
+            <div class="payment-group__lines">
+              @for (payment of group.payments; track payment.id) {
+                <article
+                  class="payment-entry"
+                  [class.reversed]="
+                    payment.status === 'reversed' || payment.entry_type === 'reversal'
+                  "
+                >
+                  <app-icon class="payment-icon app-icon" aria-hidden="true" [name]="payment.entry_type === 'reversal' ? 'undo' : 'account_balance_wallet'" />
+                  <div class="payment-meta">
+                    <strong>{{ payment.partner?.name || 'Cliente' }}</strong
+                    ><span
+                      >{{ methodLabel(payment.method) }} ·
+                      {{ payment.payment_date | date: 'dd MMM yyyy, HH:mm' }}</span
+                    >
+                  </div>
+                  <div class="payment-amount">
+                    <strong
+                      >{{ payment.entry_type === 'reversal' ? '−' : ''
+                      }}{{ payment.amount | currency: 'USD' : 'symbol' : '1.2-2' }}</strong
+                    ><span>{{
+                      payment.unapplied_amount
+                        ? 'Sin aplicar ' +
+                          (payment.unapplied_amount | currency: 'USD' : 'symbol' : '1.2-2')
+                        : payment.status
+                    }}</span>
+                  </div>
+                  @if (
+                    payment.entry_type === 'receipt' &&
+                    payment.status !== 'reversed' &&
+                    canReverse()
+                  ) {
+                    <button
+                      type="button"
+                      class="ui-button ui-button--text"
+                      (click)="startReversal(payment)"
+                    >
+                      Reversar
+                    </button>
+                  }
+                  @if (reversalModel().payment_id === payment.id) {
+                    <form
+                      class="reversal-form"
+                      (submit)="submitReversal(); $event.preventDefault()"
+                    >
+                      <label>Motivo del reverso<input [formField]="reversalForm.reason" /></label>
+                      <div>
+                        <button
+                          type="button"
+                          class="ui-button ui-button--secondary"
+                          (click)="cancelReversal()"
+                        >
+                          Cancelar</button
+                        ><button
+                          type="submit"
+                          class="ui-button ui-button--danger"
+                          [disabled]="reversalForm().invalid()"
+                        >
+                          Confirmar reverso
+                        </button>
+                      </div>
+                    </form>
+                  }
+                </article>
+              }
+            </div>
+          </article>
+        } @empty {
+          <p class="muted empty-payment">Todavía no hay cobros registrados.</p>
+        }
+      -->
+    </section>
+  </div>
+</main>
+
+@if (selectedPaymentGroup(); as group) {
+  <div class="ui-modal-backdrop payment-detail-layer" (click)="closePaymentDetail()">
+    <section
+      class="ui-modal payment-detail-modal"
+      appFocusTrap
+      (focusTrapEscape)="closePaymentDetail()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="payment-detail-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="ui-modal__header">
+        <div>
+          <h2 id="payment-detail-title">Detalle del cobro</h2>
+          <p>
+            {{
+              group.documentNumbers.length
+                ? 'Factura ' + group.documentNumbers.join(', ')
+                : 'Cobro sin factura vinculada'
+            }}
+            · {{ group.partner }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="ui-button ui-button--text ui-button--icon"
+          (click)="closePaymentDetail()"
+          aria-label="Cerrar detalle"
+        >
+          <app-icon class="app-icon" aria-hidden="true" name="close" />
+        </button>
+      </header>
+      <div class="ui-modal__body">
+        <dl class="payment-detail-summary">
+          <div>
+            <dt>Fecha y hora</dt>
+            <dd>{{ group.paymentDate | date: 'dd/MM/yyyy, HH:mm:ss' }}</dd>
+          </div>
+          <div>
+            <dt>Total cobrado</dt>
+            <dd>{{ group.total | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+          </div>
+        </dl>
+        <div class="payment-detail-lines">
+          @for (payment of group.payments; track payment.id) {
+            <article
+              [class.reversed]="payment.status === 'reversed' || payment.entry_type === 'reversal'"
+            >
+              <header>
+                <strong>{{ payment.payment_method?.name || methodLabel(payment.method) }}</strong
+                ><span>{{ payment.entry_type === 'reversal' ? 'Reverso' : payment.status }}</span>
+              </header>
+              <dl>
+                <div>
+                  <dt>Aplicado</dt>
+                  <dd>{{ payment.amount | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+                </div>
+                <div>
+                  <dt>Recibido</dt>
+                  <dd>
+                    {{
+                      payment.received_amount ?? payment.amount
+                        | currency: 'USD' : 'symbol' : '1.2-2'
+                    }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Cambio</dt>
+                  <dd>{{ payment.change_amount ?? 0 | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+                </div>
+              </dl>
+              @if (payment.reference) {
+                <p>
+                  Referencia: <strong>{{ payment.reference }}</strong>
+                </p>
+              }
+              @if (payment.unapplied_amount) {
+                <p>
+                  Sin aplicar:
+                  <strong>{{
+                    payment.unapplied_amount | currency: 'USD' : 'symbol' : '1.2-2'
+                  }}</strong>
+                </p>
+              }
+              @if (
+                payment.entry_type === 'receipt' && payment.status !== 'reversed' && canReverse()
+              ) {
+                <button
+                  type="button"
+                  class="ui-button ui-button--text ui-button--sm"
+                  (click)="startReversal(payment)"
+                >
+                  Reversar este pago
+                </button>
+              }
+              @if (reversalModel().payment_id === payment.id) {
+                <form class="reversal-form" (submit)="submitReversal(); $event.preventDefault()">
+                  <label>Motivo del reverso<input [formField]="reversalForm.reason" /></label>
+                  <div>
+                    <button
+                      type="button"
+                      class="ui-button ui-button--secondary"
+                      (click)="cancelReversal()"
+                    >
+                      Cancelar</button
+                    ><button
+                      type="submit"
+                      class="ui-button ui-button--danger"
+                      [disabled]="reversalForm().invalid()"
+                    >
+                      Confirmar
+                    </button>
+                  </div>
+                </form>
+              }
+            </article>
+          }
+        </div>
+      </div>
+      <footer class="ui-modal__footer">
+        <button type="button" class="ui-button ui-button--secondary" (click)="closePaymentDetail()">
+          Cerrar
+        </button>
+      </footer>
+    </section>
+  </div>
+}
+
+@if (composerOpen()) {
+  <div class="composer-layer ui-modal-backdrop ui-modal-backdrop--end">
+    <button
+      type="button"
+      class="composer-backdrop"
+      (click)="closeComposer()"
+      aria-label="Cerrar registro de cobro"
+    ></button>
+    <aside
+      class="composer ui-modal ui-modal--drawer"
+      appFocusTrap
+      (focusTrapEscape)="closeComposer()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="composer-title"
+    >
+      <header class="ui-modal__header">
+        <div><h2 id="composer-title">Registrar cobro</h2></div>
+        <button
+          type="button"
+          class="ui-button ui-button--text ui-button--icon"
+          (click)="closeComposer()"
+          aria-label="Cerrar"
+        >
+          <app-icon class="app-icon" aria-hidden="true" name="close" />
+        </button>
+      </header>
+      <form class="ui-modal__body" (submit)="submitCollection(); $event.preventDefault()">
+        <label
+          >Cliente
+          <select [formField]="paymentForm.partner_id" (change)="onPartnerChange()">
+            <option value="">Selecciona un cliente</option>
+            @for (partner of partners(); track partner.id) {
+              <option [value]="partner.id">{{ partner.name }}</option>
+            }
+          </select>
+          @if (paymentForm.partner_id().touched() && paymentForm.partner_id().errors().length) {
+            <small>{{ paymentForm.partner_id().errors()[0].message }}</small>
+          }
+        </label>
+        <label>Fecha<input type="date" [formField]="paymentForm.payment_date" /></label>
+
+        <fieldset>
+          <legend>Formas de pago</legend>
+          @for (tender of paymentForm.payments; track $index) {
+            <div class="line-grid">
+              <select [formField]="tender.method" aria-label="Forma de pago">
+                <option value="cash">Efectivo</option>
+                <option value="transfer">Transferencia</option>
+                <option value="card">Tarjeta</option>
+                <option value="check">Cheque</option>
+                <option value="other">Otro</option>
+              </select>
+              <input
+                type="number"
+                step="0.01"
+                [formField]="tender.amount"
+                aria-label="Importe cobrado"
+              />
+              <input
+                [formField]="tender.reference"
+                placeholder="Referencia"
+                aria-label="Referencia"
+              />
+              <button
+                type="button"
+                class="ui-button ui-button--text ui-button--icon"
+                (click)="removeTender($index)"
+                [disabled]="paymentForm.payments.length === 1"
+                aria-label="Eliminar forma de pago"
+              >
+                <app-icon class="app-icon" name="remove" />
+              </button>
+            </div>
+          }
+          <button type="button" class="ui-button ui-button--text" (click)="addTender()">
+            + Añadir forma de pago
+          </button>
+        </fieldset>
+
+        <fieldset>
+          <legend>Aplicaciones</legend>
+          @for (allocation of paymentForm.allocations; track $index) {
+            <div class="allocation-grid">
+              <select
+                [formField]="allocation.receivable_id"
+                (change)="fillAllocation($index)"
+                aria-label="Cuota a cobrar"
+              >
+                <option value="">Selecciona una cuota</option>
+                @for (row of availableReceivables(); track row.id) {
+                  <option [value]="row.id">
+                    {{ row.document?.number }} · cuota {{ row.installment_number }} ·
+                    {{ row.balance | currency: 'USD' : 'symbol' : '1.2-2' }}
+                  </option>
+                }
+              </select>
+              <input
+                type="number"
+                step="0.01"
+                [formField]="allocation.amount"
+                aria-label="Importe aplicado"
+              />
+              <button
+                type="button"
+                class="ui-button ui-button--text ui-button--icon"
+                (click)="removeAllocation($index)"
+                aria-label="Eliminar aplicación"
+              >
+                <app-icon class="app-icon" name="remove" />
+              </button>
+            </div>
+          }
+          <button type="button" class="ui-button ui-button--text" (click)="addAllocation()">
+            + Aplicar a otra cuota
+          </button>
+          <label class="advance-toggle"
+            ><input
+              class="ui-switch-input"
+              type="checkbox"
+              [formField]="paymentForm.allow_unapplied"
+            /><span>Permitir saldo no aplicado como anticipo</span></label
+          >
+          @if (paymentForm.allocations().errors().length) {
+            <small class="form-error">{{ paymentForm.allocations().errors()[0].message }}</small>
+          }
+        </fieldset>
+
+        <label>Notas<textarea rows="3" [formField]="paymentForm.notes"></textarea></label>
+        <div class="reconciliation">
+          <span
+            >Cobrado
+            <strong>{{ paymentTotal() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></span
+          ><span
+            >Aplicado
+            <strong>{{ allocationTotal() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></span
+          ><span
+            >Diferencia
+            <strong>{{
+              paymentTotal() - allocationTotal() | currency: 'USD' : 'symbol' : '1.2-2'
+            }}</strong></span
+          >
+        </div>
+        <footer class="ui-modal__footer">
+          <button type="button" class="ui-button ui-button--secondary" (click)="closeComposer()">
+            Cancelar</button
+          ><button
+            type="submit"
+            class="ui-button ui-button--primary"
+            [disabled]="paymentForm().invalid() || isLoading()"
+          >
+            {{ isLoading() ? 'Guardando…' : 'Registrar cobro' }}
+          </button>
+        </footer>
+      </form>
+    </aside>
+  </div>
+}

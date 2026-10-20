@@ -1,0 +1,56 @@
+<main class="login-page">
+  <section class="login-intro" aria-labelledby="login-intro-title">
+    <a class="login-brand" routerLink="/login"><img src="brand/selecta-mark.svg" width="64" height="64" alt=""><span><strong>La Selecta</strong><small>Tercena y despensa</small></span></a>
+    <div class="login-story"><h1 id="login-intro-title">Cada venta<br>cuenta.</h1><p>El día a día de La Selecta, en un mismo lugar. Atiende a tus clientes y mantén tu negocio en orden.</p></div>
+    <div class="login-capabilities"><div><app-icon name="point_of_sale" /><span>Ventas y facturación</span></div><div><app-icon name="inventory_2" /><span>Productos e inventario</span></div><div><app-icon name="payments" /><span>Caja y pagos</span></div></div>
+    <p class="login-signoff">Frescura en el mostrador. Claridad en tu negocio.</p>
+  </section>
+
+  <section class="login-card" aria-labelledby="login-title">
+    <header>
+      <h2 id="login-title">Iniciar sesión</h2>
+      <p>Bienvenido a La Selecta. Ingresa para comenzar.</p>
+    </header>
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
+      <label for="login-email">Correo electrónico</label>
+      <div class="input-shell">
+        <app-icon class="app-icon" aria-hidden="true" name="mail" />
+        <input id="login-email" autocomplete="username" formControlName="email" placeholder="tu@correo.com" type="email" [attr.aria-invalid]="loginForm.get('email')?.touched && !!getErrorMessage('email')" [attr.aria-describedby]="getErrorMessage('email') ? 'login-email-error' : null" />
+      </div>
+      @if (loginForm.get('email')?.touched && getErrorMessage('email')) {
+        <small class="field-error" id="login-email-error">{{ getErrorMessage('email') }}</small>
+      }
+
+      <label for="login-password">Contraseña</label>
+      <div class="input-shell">
+        <app-icon class="app-icon" aria-hidden="true" name="lock" />
+        <input id="login-password" autocomplete="current-password" formControlName="password" placeholder="Ingresa tu contraseña" type="password" [attr.aria-invalid]="loginForm.get('password')?.touched && !!getErrorMessage('password')" [attr.aria-describedby]="getErrorMessage('password') ? 'login-password-error' : null" />
+      </div>
+      @if (loginForm.get('password')?.touched && getErrorMessage('password')) {
+        <small class="field-error" id="login-password-error">{{ getErrorMessage('password') }}</small>
+      }
+
+      <a class="forgot-link" routerLink="/forgot-password">¿Olvidaste tu contraseña?</a>
+
+      <button class="ui-button ui-button--primary ui-button--lg login-submit" type="submit" [disabled]="isLoading()">
+        @if (isLoading()) {
+          <app-icon class="app-icon is-spinning" aria-hidden="true" name="progress_activity" />
+          Iniciando sesión…
+        } @else {
+          <app-icon class="app-icon" aria-hidden="true" name="login" />
+          Iniciar sesión
+        }
+      </button>
+    </form>
+
+    @if (!isDesktopMode) {
+      <footer>
+        <span>¿Necesitas una cuenta?</span>
+        <a routerLink="/register">Solicitar acceso</a>
+        <span aria-hidden="true">·</span>
+        <a routerLink="/portal">Portal de clientes</a>
+      </footer>
+    }
+  </section>
+</main>

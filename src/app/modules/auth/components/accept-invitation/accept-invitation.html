@@ -1,0 +1,42 @@
+<main class="accept-invitation-main">
+  <section class="accept-invitation-section" aria-labelledby="invite-title">
+    <h1 id="invite-title" class="accept-invitation-h1">Aceptar invitación</h1>
+
+    @if (loadingInvitation()) {
+      <p class="accept-invitation-p" role="status">Validando invitación…</p>
+    } @else if (invitationError()) {
+      <div class="accept-invitation-surface" role="alert">{{ invitationError() }}</div>
+      <a routerLink="/login" class="accept-invitation-a">Volver al inicio de sesión</a>
+    } @else if (invitation(); as invite) {
+      <p class="accept-invitation-p-2">
+        Te unirás a <strong>{{ invite.company.name }}</strong> como <strong>{{ invite.role.name }}</strong> usando {{ invite.email }}.
+      </p>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="field-stack">
+        <div>
+          <label for="invite-name" class="accept-invitation-label">Nombre</label>
+          <input id="invite-name" formControlName="name" autocomplete="name" class="accept-invitation-input" />
+        </div>
+        <div>
+          <label for="invite-password" class="accept-invitation-label">Contraseña</label>
+          <input id="invite-password" formControlName="password" type="password" autocomplete="new-password" class="accept-invitation-input" />
+        </div>
+        <div>
+          <label for="invite-password-confirmation" class="accept-invitation-label">Confirmar contraseña</label>
+          <input id="invite-password-confirmation" formControlName="passwordConfirmation" type="password" autocomplete="new-password" aria-describedby="invite-password-error" class="accept-invitation-input" />
+          @if (form.controls.passwordConfirmation.hasError('mismatch')) {
+            <p id="invite-password-error" class="accept-invitation-p-3">Las contraseñas no coinciden.</p>
+          }
+        </div>
+
+        @if (submitError()) {
+          <div class="accept-invitation-surface-2" role="alert">{{ submitError() }}</div>
+        }
+
+        <button type="submit" [disabled]="submitting() || form.invalid" class="ui-button ui-button--primary accept-invitation-button">
+          {{ submitting() ? 'Creando acceso…' : 'Aceptar y continuar' }}
+        </button>
+      </form>
+    }
+  </section>
+</main>

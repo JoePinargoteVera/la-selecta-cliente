@@ -1,0 +1,1023 @@
+<main class="report-page" (keydown.escape)="closeExportMenu()">
+  <div class="report-shell">
+    <header class="page-heading">
+      <div>
+        <h1>Reportes del negocio</h1>
+        <p>Ventas, gastos y resultados. La información para decidir tu siguiente paso.</p>
+      </div>
+      <div class="export-actions" role="group" aria-label="Exportar reporte">
+        <button
+          type="button"
+          class="ui-button ui-button--primary"
+          (click)="prepareExport('pdf')"
+          [disabled]="!canPrepareExport()"
+          [attr.aria-busy]="isExporting()"
+        >
+          <app-icon class="app-icon" aria-hidden="true" name="picture_as_pdf" /> Exportar PDF
+        </button>
+        <button
+          type="button"
+          class="ui-button ui-button--secondary"
+          (click)="prepareExport('xlsx')"
+          [disabled]="!canPrepareExport()"
+          [attr.aria-busy]="isExporting()"
+        >
+          <app-icon class="app-icon" aria-hidden="true" name="table_view" /> Excel
+        </button>
+        @if (preparedExport(); as export) {
+          <section
+            class="export-menu"
+            role="dialog"
+            aria-label="Acciones para reporte {{ export.format === 'pdf' ? 'PDF' : 'Excel' }}"
+          >
+            <p>Reporte {{ export.format === 'pdf' ? 'PDF' : 'Excel' }} listo</p>
+            <button
+              type="button"
+              class="ui-button ui-button--primary"
+              (click)="sharePreparedExport()"
+            >
+              <app-icon class="app-icon" aria-hidden="true" name="ios_share" /> Compartir
+            </button>
+            <button
+              type="button"
+              class="ui-button ui-button--secondary"
+              (click)="downloadPreparedExport()"
+            >
+              <app-icon class="app-icon" aria-hidden="true" name="download" /> Descargar
+            </button>
+            <button
+              type="button"
+              class="ui-button ui-button--text export-menu__close"
+              (click)="closeExportMenu()"
+            >
+              Cancelar
+            </button>
+          </section>
+        }
+      </div>
+    </header>
+    <div class="report-layout">
+      <aside class="report-directory" aria-label="Seleccionar informe">
+        <label class="report-area-label" for="report-area-select">Informe</label>
+        <select
+          id="report-area-select"
+          class="report-area-select"
+          aria-label="Área del reporte"
+          [value]="activeView()"
+          (change)="selectView($any($event.target).value)"
+        >
+          @for (view of views; track view.value) {
+            <option [value]="view.value">{{ view.label }}</option>
+          }
+        </select>
+        <nav
+          class="report-tabs"
+          role="tablist"
+          aria-orientation="vertical"
+          aria-label="Dimensiones del reporte"
+        >
+          @for (view of views; track view.value) {
+            <button
+              type="button"
+              role="tab"
+              [id]="'report-tab-' + view.value"
+              aria-controls="report-panel"
+              [attr.aria-selected]="activeView() === view.value"
+              [attr.tabindex]="activeView() === view.value ? 0 : -1"
+              [class.active]="activeView() === view.value"
+              [attr.title]="view.label + ' · ' + viewDescriptions[view.value]"
+              (click)="selectView(view.value)"
+              (keydown)="moveTab($event, view.value)"
+            >
+              <app-icon [name]="view.icon" aria-hidden="true" />
+              <span
+                ><strong>{{ view.label }}</strong
+                ><small>{{ viewDescriptions[view.value] }}</small></span
+              >
+            </button>
+          }
+        </nav>
+      </aside>
+
+      <div class="report-canvas">
+        <section class="report-controls" aria-label="Filtros del reporte">
+          <div class="period-controls">
+            <nav class="period-presets" aria-label="Períodos rápidos">
+              @for (preset of presets; track preset.value) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="isPresetActive(preset.value)"
+                  [class.active]="isPresetActive(preset.value)"
+                  (click)="applyPreset(preset.value)"
+                >
+                  {{ preset.label }}
+                </button>
+              }
+            </nav>
+            <div class="date-range">
+              <fieldset class="ui-date-field">
+                <legend>Desde</legend>
+                <input
+                  class="ui-date-field__input"
+                  type="date"
+                  aria-label="Fecha desde"
+                  [formField]="filterForm.from"
+                />
+              </fieldset>
+              <fieldset class="ui-date-field">
+                <legend>Hasta</legend>
+                <input
+                  class="ui-date-field__input"
+                  type="date"
+                  aria-label="Fecha hasta"
+                  [formField]="filterForm.to"
+                />
+              </fieldset>
+            </div>
+          </div>
+          <div class="filter-actions">
+            <label class="comparison-toggle">
+              <input
+                type="checkbox"
+                [checked]="comparisonEnabled()"
+                (change)="setComparisonEnabled($any($event.target).checked)"
+              />
+              <span>Comparar período anterior</span>
+            </label>
+            <p class="filter-feedback" role="status">
+              {{
+                isLoading() ? 'Actualizando resultados…' : 'Los filtros se aplican automáticamente'
+              }}
+            </p>
+          </div>
+
+          @if (report(); as analytics) {
+            <details class="advanced-filters">
+              <summary>
+                <app-icon name="filter_list" aria-hidden="true" /><span>Filtrar resultados</span>
+                @if (activeDimensions().length) {
+                  <b>{{ activeDimensions().length }}</b>
+                }
+                <app-icon class="filter-chevron" name="expand_more" aria-hidden="true" />
+              </summary>
+              <div class="dimension-grid">
+                @if (allowsFilter('product_id')) {
+                  <label for="report-product">
+                    Producto
+                    <ng-select
+                      [formField]="filterForm.product_id"
+                      [items]="analytics.filter_options.products"
+                      bindLabel="name"
+                      bindValue="id"
+                      placeholder="Todos"
+                      [clearable]="true"
+                      [searchable]="true"
+                      labelForId="report-product"
+                    ></ng-select>
+                  </label>
+                }
+                @if (allowsFilter('product_category_id')) {
+                  <label for="report-product-category">
+                    Categoría de producto
+                    <ng-select
+                      [formField]="filterForm.product_category_id"
+                      [items]="analytics.filter_options.product_categories"
+                      bindLabel="name"
+                      bindValue="id"
+                      placeholder="Todas"
+                      [clearable]="true"
+                      [searchable]="true"
+                      labelForId="report-product-category"
+                    ></ng-select>
+                  </label>
+                }
+                @if (allowsFilter('customer_id')) {
+                  <label for="report-customer">
+                    Cliente
+                    <ng-select
+                      [formField]="filterForm.customer_id"
+                      [items]="analytics.filter_options.customers"
+                      bindLabel="name"
+                      bindValue="id"
+                      placeholder="Todos"
+                      [clearable]="true"
+                      [searchable]="true"
+                      labelForId="report-customer"
+                    ></ng-select>
+                  </label>
+                }
+                @if (allowsFilter('supplier_id')) {
+                  <label for="report-supplier">
+                    Proveedor
+                    <ng-select
+                      [formField]="filterForm.supplier_id"
+                      [items]="analytics.filter_options.suppliers"
+                      bindLabel="name"
+                      bindValue="id"
+                      placeholder="Todos"
+                      [clearable]="true"
+                      [searchable]="true"
+                      labelForId="report-supplier"
+                    ></ng-select>
+                  </label>
+                }
+                @if (allowsFilter('expense_category_id')) {
+                  <label for="report-expense-category">
+                    Categoría de gasto
+                    <ng-select
+                      [formField]="filterForm.expense_category_id"
+                      [items]="analytics.filter_options.expense_categories"
+                      bindLabel="name"
+                      bindValue="id"
+                      placeholder="Todas"
+                      [clearable]="true"
+                      [searchable]="true"
+                      labelForId="report-expense-category"
+                    ></ng-select>
+                  </label>
+                }
+                @if (allowsFilter('user_id')) {
+                  <label for="report-user">
+                    {{ activeView() === 'payments' ? 'Responsable del cobro' : 'Usuario emisor' }}
+                    <ng-select
+                      [formField]="filterForm.user_id"
+                      [items]="analytics.filter_options.users"
+                      bindLabel="name"
+                      bindValue="id"
+                      placeholder="Todos"
+                      [clearable]="true"
+                      [searchable]="true"
+                      labelForId="report-user"
+                    ></ng-select>
+                  </label>
+                }
+                @if (allowsFilter('warehouse_id')) {
+                  <label for="report-warehouse">
+                    Almacén
+                    <ng-select
+                      [formField]="filterForm.warehouse_id"
+                      [items]="analytics.filter_options.warehouses"
+                      bindLabel="name"
+                      bindValue="id"
+                      placeholder="Todos"
+                      [clearable]="true"
+                      [searchable]="true"
+                      labelForId="report-warehouse"
+                    ></ng-select>
+                  </label>
+                }
+                @if (allowsFilter('payment_method')) {
+                  <label for="report-payment-method">
+                    Método de pago
+                    <ng-select
+                      [formField]="filterForm.payment_method"
+                      [items]="paymentMethodOptions()"
+                      bindLabel="name"
+                      bindValue="id"
+                      placeholder="Todos"
+                      [clearable]="true"
+                      [searchable]="true"
+                      labelForId="report-payment-method"
+                    ></ng-select>
+                  </label>
+                }
+                @if (allowsFilter('inactive_days')) {
+                  <label for="report-inactive-days">
+                    Inactividad desde
+                    <span class="suffix-field"
+                      ><input
+                        id="report-inactive-days"
+                        type="number"
+                        [formField]="filterForm.inactive_days"
+                      /><span>días</span></span
+                    >
+                  </label>
+                }
+              </div>
+              <div class="advanced-actions">
+                <button
+                  type="button"
+                  class="ui-button ui-button--text clear-button"
+                  (click)="clearDimensions()"
+                >
+                  Limpiar filtros
+                </button>
+              </div>
+            </details>
+            <details class="filter-scope">
+              <summary>Qué cambia con cada filtro</summary>
+              <p>
+                Producto y categoría: ventas, impuestos, margen, compras y stock. Cliente: ventas y
+                cobros. Proveedor: compras, gastos y obligaciones.
+              </p>
+              <p>
+                Método de pago: cobros y pagos; no modifica las ventas facturadas. Usuario: emisor
+                en ventas e incidencias, responsable en cobros. Almacén: ventas, compras y stock.
+              </p>
+              <p>
+                Los filtros sin relación con un indicador no lo modifican. Las comparaciones de
+                semana, mes, trimestre y año usan las mismas fechas desplazadas al período anterior.
+              </p>
+            </details>
+          }
+          @if (activeDimensions().length) {
+            <div class="active-filters" aria-label="Filtros activos">
+              @for (filter of activeDimensions(); track filter.key) {
+                <button
+                  type="button"
+                  (click)="clearDimension(filter.key)"
+                  [attr.aria-label]="'Quitar ' + filter.label"
+                >
+                  {{ filter.label }} <app-icon name="close" aria-hidden="true" />
+                </button>
+              }
+            </div>
+          }
+          @if (filters().from > filters().to) {
+            <p class="date-error" role="alert">
+              La fecha inicial no puede ser posterior a la final.
+            </p>
+          }
+        </section>
+
+        @if (error()) {
+          <div class="error-state" role="alert">
+            <span>{{ error() }}</span
+            ><button type="button" (click)="reload()">Reintentar</button>
+          </div>
+        }
+
+        @if (isLoading() && !report()) {
+          <div class="loading-state" aria-live="polite" aria-busy="true">
+            <span></span><span></span><span></span>
+            <p>Consultando movimientos e información histórica…</p>
+          </div>
+        } @else if (report(); as analytics) {
+          <section class="period-ledger" aria-label="Indicadores principales" aria-live="polite">
+            <header>
+              <div class="analysis-title">
+                <h2>{{ viewTitles[activeView()] }}</h2>
+                <p>{{ viewDescriptions[activeView()] }}</p>
+              </div>
+              <div class="period-context">
+                <span
+                  ><app-icon name="calendar_month" aria-hidden="true" />{{
+                    analytics.meta.period.from | date: 'dd MMM'
+                  }}
+                  — {{ analytics.meta.period.to | date: 'dd MMM yyyy' }}</span
+                >
+                @if (comparisonEnabled()) {
+                  <small
+                    >vs. {{ analytics.meta.previous_period.from | date: 'dd MMM' }} —
+                    {{ analytics.meta.previous_period.to | date: 'dd MMM yyyy' }}</small
+                  >
+                }
+                <small>{{ analytics.meta.currency }} · {{ analytics.meta.timezone }}</small>
+              </div>
+            </header>
+            @if (headlineMetrics().length) {
+              <div class="headline-strip" [style.--metric-count]="headlineMetrics().length">
+                @for (metric of headlineMetrics(); track metric.label) {
+                  <article [attr.data-trend]="metric.trend">
+                    <span [attr.title]="metric.help">{{ metric.label }}</span>
+                    <strong>{{ metricValue(metric) }}</strong>
+                    <small class="metric-kind">{{ kindLabel(metric) }}</small>
+                    @if (comparisonEnabled()) {
+                      <p>
+                        <app-icon
+                          [name]="
+                            metric.trend === 'up'
+                              ? 'trending_up'
+                              : metric.trend === 'down'
+                                ? 'trending_down'
+                                : 'trending_flat'
+                          "
+                          aria-hidden="true"
+                        />{{ comparison(metric) }}
+                      </p>
+                    }
+                  </article>
+                }
+              </div>
+            }
+          </section>
+
+          <section
+            id="report-panel"
+            class="report-workspace"
+            role="tabpanel"
+            tabindex="0"
+            [attr.aria-labelledby]="'report-tab-' + activeView()"
+            [attr.aria-busy]="isLoading()"
+          >
+            @if (activeView() === 'products' && !filters().product_id) {
+              <p class="filter-feedback">
+                Selecciona un producto para ver la evolución diaria de su precio y costo.
+              </p>
+            }
+            @if (activeView() === 'team') {
+              <p>
+                Comprobantes pendientes: {{ analytics.attention.pending_documents.total }} ·
+                Rechazados: {{ analytics.attention.pending_documents.rejected }}. Estos indicadores
+                son incidencias de emisión, no evaluaciones de desempeño del usuario.
+              </p>
+            }
+            @if (activeView() === 'sales') {
+              <div class="sales-overview">
+                <section class="sales-timeline" aria-label="Ventas y caja en el tiempo">
+                  <div class="section-heading">
+                    <div>
+                      <h2>Ventas y caja en el tiempo</h2>
+                      <p>Facturación, cobros y gastos por separado. {{ chartGrouping() }}</p>
+                    </div>
+                    <div class="legend">
+                      <span data-series="sales">Vendido</span
+                      ><span data-series="collected">Cobrado</span
+                      ><span data-series="expenses">Gastos</span>
+                    </div>
+                  </div>
+                  @if (!hasChartMovements()) {
+                    <div class="chart-empty">
+                      <app-icon
+                        class="app-icon ui-empty-icon"
+                        aria-hidden="true"
+                        name="show_chart"
+                      />
+                      <h3>No hay movimientos en este período</h3>
+                      <p>Prueba otro rango o registra una operación para iniciar la comparación.</p>
+                    </div>
+                  } @else {
+                    <div class="chart-frame">
+                      <span class="chart-axis-label">Monto (USD)</span>
+                      <div class="chart-y-axis" aria-hidden="true">
+                        <div class="chart-y-ticks">
+                          @for (tick of chartTicks(); track $index) {
+                            <span>{{ tick }}</span>
+                          }
+                        </div>
+                      </div>
+                      <div
+                        class="daily-chart"
+                        role="list"
+                        [style.--chart-columns]="chartSeries().length"
+                        aria-label="Ventas, cobros y gastos por intervalo, en dólares estadounidenses"
+                      >
+                        @for (point of chartSeries(); track point.date) {
+                          <div
+                            class="day-column"
+                            role="listitem"
+                            tabindex="0"
+                            [attr.aria-label]="
+                              (point.date | date: 'dd MMM yyyy') +
+                              ' a ' +
+                              (point.endDate | date: 'dd MMM yyyy') +
+                              ': vendido ' +
+                              money(point.sales) +
+                              ', cobrado ' +
+                              money(point.collected) +
+                              ', gastos ' +
+                              money(point.expenses)
+                            "
+                            [attr.title]="
+                              (point.date | date: 'dd MMM yyyy') +
+                              ' a ' +
+                              (point.endDate | date: 'dd MMM yyyy') +
+                              ' · Vendido ' +
+                              money(point.sales) +
+                              ' · Cobrado ' +
+                              money(point.collected) +
+                              ' · Gastos ' +
+                              money(point.expenses)
+                            "
+                          >
+                            <div class="bar-stack">
+                              <span
+                                class="bar sales"
+                                aria-hidden="true"
+                                [style.height.%]="barHeight(point.sales)"
+                              ></span>
+                              <span
+                                class="bar collected"
+                                aria-hidden="true"
+                                [style.height.%]="barHeight(point.collected)"
+                              ></span>
+                              <span
+                                class="bar expenses"
+                                aria-hidden="true"
+                                [style.height.%]="barHeight(point.expenses)"
+                              ></span>
+                            </div>
+                            <small>{{ point.label }}</small>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
+                </section>
+                <section
+                  class="sales-distribution"
+                  aria-label="Distribución de ventas por categoría"
+                >
+                  <h3>Ventas por categoría</h3>
+                  <p>Ingreso neto sin impuestos. Distribución de los saldos positivos.</p>
+                  <app-category-pie-chart
+                    [items]="salesPieItems()"
+                    title="Ventas por categoría"
+                  ></app-category-pie-chart>
+                </section>
+              </div>
+              <details class="trend-detail">
+                <summary>
+                  <app-icon name="show_chart" aria-hidden="true" />Ver tendencia de ventas y
+                  cobros<app-icon class="filter-chevron" name="expand_more" aria-hidden="true" />
+                </summary>
+                <section aria-label="Tendencia de ventas y cobros">
+                  <h3>Evolución de ventas y cobros</h3>
+                  <p>{{ chartGrouping() }} Los valores se expresan en USD.</p>
+                  <app-sales-line-chart
+                    [points]="chartSeries()"
+                    title="Evolución de ventas y cobros"
+                  ></app-sales-line-chart>
+                </section>
+              </details>
+              <div class="split-ledger">
+                <div>
+                  <h3>Por categoría</h3>
+                  @for (
+                    row of analytics.rankings.sales_by_category.slice(0, 8);
+                    track row.id || row.name
+                  ) {
+                    <div class="rank-row">
+                      <span
+                        >{{ row.name }}
+                        @if (row.units !== undefined && row.units !== null) {
+                          <small>{{ number(row.units, 6) }} {{ row.unit_symbol || '' }}</small>
+                        }</span
+                      ><b>{{ money(row.revenue || 0) }}</b>
+                    </div>
+                  } @empty {
+                    <p class="empty-copy ui-empty-copy">
+                      <app-icon
+                        class="app-icon ui-empty-icon"
+                        aria-hidden="true"
+                        name="category"
+                      />Sin ventas categorizadas.
+                    </p>
+                  }
+                </div>
+                <div>
+                  <h3>Por usuario</h3>
+                  @for (
+                    row of analytics.rankings.sales_by_user.slice(0, 8);
+                    track row.id || row.name
+                  ) {
+                    <div class="rank-row">
+                      <span>{{ row.name }}</span
+                      ><b>{{ money(row.revenue || 0) }}</b>
+                    </div>
+                  } @empty {
+                    <p class="empty-copy ui-empty-copy">
+                      <app-icon
+                        class="app-icon ui-empty-icon"
+                        aria-hidden="true"
+                        name="storefront"
+                      />Sin emisores en el período.
+                    </p>
+                  }
+                </div>
+              </div>
+            }
+
+            @if (activeView() === 'products') {
+              @if (filters().product_id && productPriceSeries().length) {
+                <div class="analytical-visuals single-visual">
+                  <section aria-label="Evolución del precio y costo unitario del producto">
+                    <h3>Precio y costo unitario del producto</h3>
+                    <p>
+                      Promedios ponderados por unidades vendidas, sin impuestos. Se muestran hasta
+                      12 intervalos del período.
+                    </p>
+                    <app-sales-line-chart
+                      [points]="productPriceSeries()"
+                      title="Precio y costo unitario del producto"
+                      primaryLabel="Precio medio"
+                      secondaryLabel="Costo unitario"
+                    ></app-sales-line-chart>
+                  </section>
+                </div>
+              }
+              <div class="section-heading">
+                <div>
+                  <h2>Productos y margen histórico</h2>
+                  <p>
+                    Ordenados por ingreso neto. El costo corresponde al registrado en cada venta.
+                  </p>
+                </div>
+              </div>
+              <div
+                class="ui-table-region table-scroll"
+                tabindex="0"
+                aria-label="Ventas por período"
+              >
+                <table appPaginateTable class="ui-table">
+                  <thead>
+                    <tr>
+                      <th>Producto</th>
+                      <th class="numeric">Cantidad</th>
+                      <th class="numeric">Ingreso neto</th>
+                      <th class="numeric">Costo de ventas</th>
+                      <th class="numeric">Descuentos</th>
+                      <th class="numeric">Devoluciones</th>
+                      <th class="numeric">Margen</th>
+                      @if (comparisonEnabled()) {
+                        <th class="numeric">Variación</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of analytics.rankings.products; track row.id) {
+                      <tr>
+                        <td data-label="Producto">
+                          <b>{{ row.name }}</b
+                          ><small>{{ row.category }} · {{ row.sku || 'Sin SKU' }}</small>
+                        </td>
+                        <td data-label="Cantidad" class="numeric">
+                          {{ number(row.units, row.unit_precision ?? 6) }}
+                          {{ row.unit_symbol || 'und' }}
+                        </td>
+                        <td data-label="Ingreso neto" class="numeric">{{ money(row.revenue) }}</td>
+                        <td data-label="Costo de ventas" class="numeric">{{ money(row.cogs) }}</td>
+                        <td data-label="Descuentos" class="numeric">
+                          {{ money(row.discounts || 0) }}
+                        </td>
+                        <td data-label="Devoluciones" class="numeric">
+                          {{ money(row.returns || 0) }}
+                        </td>
+                        <td data-label="Margen" class="numeric">
+                          <b>{{ money(row.gross_profit) }}</b
+                          ><small>{{ number(row.margin_percent) }}%</small>
+                        </td>
+                        @if (comparisonEnabled()) {
+                          <td data-label="Variación" class="numeric">
+                            {{
+                              row.change_percent === null
+                                ? 'Nuevo'
+                                : number(row.change_percent) + '%'
+                            }}
+                          </td>
+                        }
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td [attr.colspan]="comparisonEnabled() ? 8 : 7" class="empty-cell">
+                          <app-icon
+                            class="app-icon ui-empty-icon"
+                            aria-hidden="true"
+                            name="inventory_2"
+                          />
+                          No hay productos vendidos con estos filtros.
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            @if (activeView() === 'customers') {
+              <div class="section-heading">
+                <div>
+                  <h2>Clientes y señales de continuidad</h2>
+                  <p>
+                    Compra, frecuencia, última actividad y cartera pendiente en una misma lectura.
+                  </p>
+                </div>
+              </div>
+              <div
+                class="ui-table-region table-scroll"
+                tabindex="0"
+                aria-label="Clientes por período"
+              >
+                <table appPaginateTable class="ui-table">
+                  <thead>
+                    <tr>
+                      <th>Cliente</th>
+                      <th class="numeric">Facturación</th>
+                      <th class="numeric">Ticket</th>
+                      <th>Última compra</th>
+                      <th class="numeric">Frecuencia</th>
+                      <th class="numeric">CxC</th>
+                      <th>Señal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of analytics.rankings.customers; track row.id) {
+                      <tr>
+                        <td data-label="Cliente">
+                          <b>{{ row.name }}</b
+                          ><small>{{ row.sales_count }} ventas</small>
+                        </td>
+                        <td data-label="Facturación" class="numeric">{{ money(row.revenue) }}</td>
+                        <td data-label="Ticket" class="numeric">{{ money(row.average_ticket) }}</td>
+                        <td data-label="Última compra">
+                          {{
+                            row.last_purchase_date
+                              ? (row.last_purchase_date | date: 'dd/MM/yyyy')
+                              : 'Nunca'
+                          }}
+                        </td>
+                        <td data-label="Frecuencia" class="numeric">
+                          {{
+                            row.frequency_days === null ? '—' : number(row.frequency_days) + ' días'
+                          }}
+                        </td>
+                        <td data-label="CxC" class="numeric">
+                          <b>{{ money(row.outstanding) }}</b
+                          ><small>{{ money(row.overdue) }} vencido</small>
+                        </td>
+                        <td data-label="Señal">
+                          <span
+                            class="status-chip"
+                            [attr.data-state]="
+                              row.inactive ? 'attention' : row.new ? 'new' : 'current'
+                            "
+                            >{{
+                              row.inactive
+                                ? 'Inactivo'
+                                : row.new
+                                  ? 'Nuevo'
+                                  : row.frequent
+                                    ? 'Frecuente'
+                                    : 'Activo'
+                            }}</span
+                          >
+                        </td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td colspan="7" class="empty-cell">
+                          <app-icon
+                            class="app-icon ui-empty-icon"
+                            aria-hidden="true"
+                            name="groups"
+                          />
+                          No hay clientes en el alcance seleccionado.
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            @if (activeView() === 'suppliers') {
+              <div class="section-heading">
+                <div>
+                  <h2>Proveedores y obligaciones</h2>
+                  <p>Compra neta de devoluciones, pagos realizados y saldo pendiente.</p>
+                </div>
+              </div>
+              <div
+                class="ui-table-region table-scroll"
+                tabindex="0"
+                aria-label="Compras y obligaciones por proveedor"
+              >
+                <table appPaginateTable class="ui-table">
+                  <thead>
+                    <tr>
+                      <th>Proveedor</th>
+                      <th class="numeric">Compras</th>
+                      <th class="numeric">Pagado</th>
+                      <th class="numeric">Pendiente</th>
+                      <th class="numeric">Vencido</th>
+                      <th class="numeric">Documentos</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of analytics.rankings.suppliers; track row.id) {
+                      <tr>
+                        <td data-label="Proveedor">
+                          <b>{{ row.name }}</b>
+                        </td>
+                        <td data-label="Compras" class="numeric">{{ money(row.purchases) }}</td>
+                        <td data-label="Pagado" class="numeric">{{ money(row.paid) }}</td>
+                        <td data-label="Pendiente" class="numeric">
+                          <b>{{ money(row.outstanding) }}</b>
+                        </td>
+                        <td
+                          data-label="Vencido"
+                          class="numeric"
+                          [class.danger-text]="row.overdue > 0"
+                        >
+                          {{ money(row.overdue) }}
+                        </td>
+                        <td data-label="Documentos" class="numeric">{{ row.purchase_count }}</td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td colspan="6" class="empty-cell">
+                          <app-icon
+                            class="app-icon ui-empty-icon"
+                            aria-hidden="true"
+                            name="local_shipping"
+                          />
+                          No hay proveedores en el alcance seleccionado.
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            @if (activeView() === 'payments') {
+              <div class="analytical-visuals">
+                <section aria-label="Cobros en el tiempo">
+                  <h3>Evolución de cobros</h3>
+                  <p>
+                    Cobros netos de reversos según la fecha del movimiento. {{ chartGrouping() }}
+                  </p>
+                  <app-sales-line-chart
+                    [points]="paymentLineSeries()"
+                    title="Evolución de cobros"
+                    primaryLabel="Cobrado"
+                    [secondaryLabel]="null"
+                  ></app-sales-line-chart>
+                </section>
+                <section aria-label="Cobros por método de pago">
+                  <h3>Cobros por método</h3>
+                  <p>Composición de cobros netos por método en el período seleccionado.</p>
+                  <app-category-pie-chart
+                    [items]="paymentPieItems()"
+                    title="Cobros por método de pago"
+                  ></app-category-pie-chart>
+                </section>
+              </div>
+            }
+
+            @if (activeView() === 'expenses') {
+              <div class="section-heading">
+                <div>
+                  <h2>Gasto operativo por categoría</h2>
+                  <p>Devengado no anulado; las compras de inventario se presentan por separado.</p>
+                </div>
+              </div>
+              <div class="analytical-visuals">
+                <section aria-label="Gastos en el tiempo">
+                  <h3>Evolución de gastos</h3>
+                  <p>Gastos operativos devengados por fecha. {{ chartGrouping() }}</p>
+                  <app-sales-line-chart
+                    [points]="expenseLineSeries()"
+                    title="Evolución de gastos operativos"
+                    primaryLabel="Gastos"
+                    [secondaryLabel]="null"
+                  ></app-sales-line-chart>
+                </section>
+                <section aria-label="Distribución de gastos por categoría">
+                  <h3>Gastos por categoría</h3>
+                  <p>Distribución de los gastos operativos del período seleccionado.</p>
+                  <app-category-pie-chart
+                    [items]="expensePieItems()"
+                    title="Gastos por categoría"
+                  ></app-category-pie-chart>
+                </section>
+              </div>
+              <div class="category-ledger">
+                @for (row of analytics.rankings.expense_categories; track row.id || row.name) {
+                  <div>
+                    <span
+                      ><b>{{ row.name }}</b
+                      ><small>{{ row.count || 0 }} registros</small></span
+                    ><strong>{{ money(row.amount || 0) }}</strong>
+                    @if (comparisonEnabled()) {
+                      <small>{{
+                        row.change_percent === null
+                          ? 'Nuevo'
+                          : number(row.change_percent) + '% vs anterior'
+                      }}</small>
+                    }
+                  </div>
+                } @empty {
+                  <p class="empty-copy ui-empty-copy">
+                    <app-icon
+                      class="app-icon ui-empty-icon"
+                      aria-hidden="true"
+                      name="receipt_long"
+                    />No existen gastos en el período seleccionado.
+                  </p>
+                }
+              </div>
+            }
+
+            @if (activeView() === 'profitability') {
+              <div class="section-heading">
+                <div>
+                  <h2>Puente de rentabilidad</h2>
+                  <p>Una aproximación gerencial reproducible, no un estado de resultados formal.</p>
+                </div>
+              </div>
+              <div class="profit-bridge">
+                <article>
+                  <span>Ingreso neto</span
+                  ><strong>{{ money(analytics.summary.net_revenue.value) }}</strong
+                  ><small>Subtotal autorizado neto de notas de crédito</small>
+                </article>
+                <article>
+                  <span>Costo de ventas</span
+                  ><strong>{{ money(analytics.summary.cogs.value) }}</strong
+                  ><small>Costo registrado al realizar la venta</small>
+                </article>
+                <article>
+                  <span>Margen bruto</span
+                  ><strong>{{ money(analytics.summary.gross_profit.value) }}</strong
+                  ><small
+                    >{{ number(analytics.summary.gross_margin_percent.value) }}% del ingreso
+                    neto</small
+                  >
+                </article>
+                <article>
+                  <span>Gastos operativos</span
+                  ><strong>{{ money(analytics.summary.expenses.value) }}</strong
+                  ><small>Devengados y no anulados</small>
+                </article>
+                <article class="result">
+                  <span>Resultado estimado</span
+                  ><strong>{{ money(analytics.summary.operating_result.value) }}</strong>
+                  @if (comparisonEnabled()) {
+                    <small>{{ comparison(analytics.summary.operating_result) }}</small>
+                  }
+                </article>
+              </div>
+              <div class="analytical-visuals single-visual">
+                <section aria-label="Ingreso neto y costo de ventas en el tiempo">
+                  <h3>Ingreso neto y costo de ventas</h3>
+                  <p>
+                    Compara ambos importes para ver la evolución del margen bruto.
+                    {{ chartGrouping() }}
+                  </p>
+                  <app-sales-line-chart
+                    [points]="profitabilityLineSeries()"
+                    title="Ingreso neto y costo de ventas"
+                    primaryLabel="Ingreso neto"
+                    secondaryLabel="Costo de ventas"
+                  ></app-sales-line-chart>
+                </section>
+              </div>
+              <div class="quality-note" role="note">
+                <app-icon class="app-icon" aria-hidden="true" name="info" />
+                <p>
+                  {{ analytics.data_quality.note }} Líneas con costo de ventas estimado:
+                  {{ analytics.data_quality.estimated_cogs_lines }}.
+                </p>
+              </div>
+            }
+            @if (detailTable(); as table) {
+              <section class="detail-ledger">
+                <h3>{{ table.title }}</h3>
+                <p>{{ table.note }}</p>
+                <div class="ui-table-region">
+                  <table appPaginateTable class="ui-table">
+                    <thead>
+                      <tr>
+                        @for (column of table.columns; track column) {
+                          <th scope="col">{{ column }}</th>
+                        }
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (row of table.rows; track $index) {
+                        <tr>
+                          @for (cell of row; track $index) {
+                            <td [attr.data-label]="table.columns[$index]">{{ cell }}</td>
+                          }
+                        </tr>
+                      } @empty {
+                        <tr>
+                          <td [attr.colspan]="table.columns.length" class="ui-empty-copy">
+                            <app-icon
+                              class="app-icon ui-empty-icon"
+                              aria-hidden="true"
+                              name="query_stats"
+                            />No hay movimientos con estos filtros.
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            }
+          </section>
+
+          <footer class="scope-note">
+            <app-icon name="info" aria-hidden="true" />
+            <p>
+              {{ analytics.meta.scope_notes['product_and_category'] }}
+              {{ analytics.meta.scope_notes['payment_method'] }}
+            </p>
+          </footer>
+        }
+      </div>
+    </div>
+  </div>
+</main>

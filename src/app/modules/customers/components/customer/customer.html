@@ -1,0 +1,156 @@
+<main class="record-page">
+  <header class="record-page__heading">
+    <div>
+      <h1>{{ pluralLabel }}</h1>
+      <p>{{ description }}</p>
+    </div>
+    <button
+      type="button"
+      routerLink="new"
+      class="ui-button ui-button--primary"
+      [disabled]="!canCreateCustomer()"
+    >
+      <app-icon
+        aria-hidden="true"
+        [name]="partnerRole === 'supplier' ? 'local_shipping' : 'person_add'"
+      />Nuevo {{ singularLabel }}
+    </button>
+  </header>
+  <section class="record-strip" [attr.aria-label]="'Resumen de ' + pluralLabel">
+    <div>
+      <span>En el directorio</span><strong>{{ totalCustomers() }}</strong
+      ><small>{{ pluralLabel }} registrados</small>
+    </div>
+    <div>
+      <span>Con correo electrónico</span><strong>{{ emailCount() }}</strong
+      ><small>Canal digital de contacto</small>
+    </div>
+    <div>
+      <span>Correo y teléfono</span><strong>{{ completeContactCount() }}</strong
+      ><small>Información de contacto completa</small>
+    </div>
+  </section>
+  <section class="record-register" aria-labelledby="partner-register-title">
+    <div class="record-register__heading">
+      <div>
+        <h2 id="partner-register-title">Directorio de {{ pluralLabel.toLocaleLowerCase() }}</h2>
+        <p>{{ filteredPartners().length }} resultados · identidad y contacto comercial</p>
+      </div>
+      <label class="record-search"
+        ><app-icon aria-hidden="true" name="search" /><input
+          type="search"
+          [value]="search()"
+          (input)="updateSearch($event)"
+          aria-label="Buscar por nombre, identificación o correo"
+          placeholder="Nombre, identificación o correo"
+        />
+        @if (search()) {
+          <button type="button" (click)="clearSearch()" aria-label="Limpiar búsqueda">
+            <app-icon aria-hidden="true" name="close" />
+          </button>
+        }
+      </label>
+    </div>
+    @if (isLoading()) {
+      <div class="ui-state" role="status">Cargando {{ pluralLabel.toLocaleLowerCase() }}…</div>
+    } @else if (error()) {
+      <div class="ui-state ui-state--error" role="alert">
+        <strong>No pudimos cargar el directorio</strong>
+        <p>{{ error() }}</p>
+        <button type="button" class="ui-button ui-button--secondary" (click)="loadCustomers()">
+          Reintentar
+        </button>
+      </div>
+    } @else if (!filteredPartners().length) {
+      <div class="ui-state">
+        <app-icon aria-hidden="true" [name]="roleIcon" /><strong>{{
+          search() ? 'No hay coincidencias' : 'El directorio está vacío'
+        }}</strong>
+        <p>
+          {{
+            search()
+              ? 'Prueba con otro nombre, identificación o correo.'
+              : 'Registra el primer ' + singularLabel + ' para comenzar.'
+          }}
+        </p>
+        @if (search()) {
+          <button type="button" class="ui-button ui-button--secondary" (click)="clearSearch()">
+            Limpiar búsqueda
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="ui-table-region" tabindex="0" [attr.aria-label]="'Listado de ' + pluralLabel">
+        <table appPaginateTable class="ui-table partner-register-table">
+          <thead>
+            <tr>
+              <th>{{ partnerRole === 'supplier' ? 'Proveedor' : 'Cliente' }}</th>
+              <th>Identificación</th>
+              <th>Contacto</th>
+              <th>Estado</th>
+              <th><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (customer of filteredPartners(); track customer.id) {
+              <tr>
+                <td [attr.data-label]="partnerRole === 'supplier' ? 'Proveedor' : 'Cliente'">
+                  <div class="record-person">
+                    <span class="record-avatar" aria-hidden="true">{{
+                      getCustomerInitials(customer)
+                    }}</span>
+                    <div>
+                      <a [routerLink]="[customer.id]" class="record-link">{{
+                        getCustomerName(customer)
+                      }}</a
+                      ><small>{{
+                        partnerRole === 'supplier'
+                          ? 'Abastecimiento y compras'
+                          : 'Facturación y cartera'
+                      }}</small>
+                    </div>
+                  </div>
+                </td>
+                <td data-label="Identificación">
+                  <span class="partner-document">{{ getCustomerIdentification(customer) }}</span>
+                </td>
+                <td data-label="Contacto">
+                  <div class="record-contact">
+                    <span
+                      ><app-icon aria-hidden="true" name="mail" />{{
+                        getCustomerEmail(customer)
+                      }}</span
+                    ><span
+                      ><app-icon aria-hidden="true" name="call" />{{
+                        getCustomerPhone(customer)
+                      }}</span
+                    >
+                  </div>
+                </td>
+                <td data-label="Estado">
+                  <span
+                    class="record-status"
+                    [class.record-status--inactive]="!isCustomerActive(customer)"
+                    >{{ isCustomerActive(customer) ? 'Activo' : 'Inactivo' }}</span
+                  >
+                </td>
+                <td data-label="Ficha">
+                  <a
+                    [routerLink]="[customer.id]"
+                    class="ui-button ui-button--text"
+                    [attr.aria-label]="'Ver ' + singularLabel + ' ' + getCustomerName(customer)"
+                    >Ver ficha<app-icon aria-hidden="true" name="visibility"
+                  /></a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <footer class="record-table-note">
+      Consulta la ficha para actualizar la identidad fiscal y los datos de contacto.
+    </footer>
+  </section>
+</main>
+<router-outlet />

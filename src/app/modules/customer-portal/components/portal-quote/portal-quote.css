@@ -1,0 +1,47 @@
+.totals-summary__discount dd,
+.quote-line__discount { color: var(--primary); font-weight: 750; }
+.quote-update-status {
+  min-height: 1.5rem;
+  margin: 0 0 0.75rem;
+  color: var(--on-surface-variant);
+  font-size: 0.85rem;
+}
+.quote-lines {
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container-lowest);
+}
+.quote-lines__head,
+.quote-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem 8rem 5rem;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1.25rem;
+}
+.quote-lines__head {
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.quote-lines__head span:nth-child(3),
+.quote-line__amount { text-align: right; }
+.quote-line + .quote-line { border-top: 1px solid var(--table-divider); }
+.quote-line__product { display: grid; gap: 0.2rem; min-width: 0; }
+.quote-line__product strong { color: var(--on-surface); overflow-wrap: anywhere; }
+.quote-line__product small { color: var(--on-surface-variant); }
+.quote-line__product .quote-line__discount { color: var(--primary); }
+.quote-line__quantity input { width: 100%; }
+.quote-line__amount { font-variant-numeric: tabular-nums; }
+@media (max-width: 48rem) {
+  .quote-lines__head { display: none; }
+  .quote-line { grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; }
+  .quote-line__product { grid-column: 1 / -1; }
+  .quote-line__quantity { grid-column: 1; width: 7rem; }
+  .quote-line__amount { grid-column: 2; grid-row: 2; }
+  .quote-line > button { grid-column: 1 / -1; justify-self: start; }
+}

@@ -1,0 +1,55 @@
+<main class="admin-page notifications-page">
+  <div class="admin-shell notifications-shell">
+    <header class="admin-page-header">
+      <div><h1>Notificaciones</h1><p>Avisos destinados a tu cuenta según los permisos de tus roles.</p></div>
+      <button type="button" class="ui-button ui-button--secondary" (click)="load(page())" [disabled]="loading()" [attr.aria-busy]="loading()">@if (!loading()) { <app-icon class="app-icon" aria-hidden="true" name="refresh" /> }{{ loading() ? 'Actualizando…' : 'Actualizar' }}</button>
+    </header>
+
+    <div class="notifications-layout">
+      <section class="ui-panel notifications-inbox" aria-labelledby="inbox-title">
+        <div class="notifications-inbox__heading">
+          <div><h2 id="inbox-title">Bandeja personal</h2><p>{{ unreadCount() }} sin leer · {{ total() }} en total</p></div>
+          <app-icon class="app-icon" aria-hidden="true" name="inbox" />
+        </div>
+        @if (error()) { <div class="ui-alert ui-alert--error" role="alert">{{ error() }}</div> }
+        @if (loading() && items().length === 0) { <p class="notifications-state" role="status">Cargando notificaciones…</p> }
+        @else {
+          <div class="notifications-list">
+            @for (item of items(); track item.id) {
+              <article class="notification-row" [class.notification-row--unread]="!item.read_at">
+                <app-icon class="notification-row__icon app-icon" aria-hidden="true" [name]="item.event === 'low_stock' || item.event === 'lot_expiring' ? 'inventory_2' : 'sell'" />
+                <div class="notification-row__body">
+                  <div class="notification-row__title"><h3>{{ item.title }}</h3>@if (!item.read_at) { <span class="notification-row__new">Nueva</span> }</div>
+                  <p>{{ item.body }}</p>
+                  <time [attr.datetime]="item.created_at">{{ item.created_at | date:'dd MMM y, HH:mm' }}</time>
+                </div>
+                @if (!item.read_at) { <button type="button" class="notification-row__read" (click)="markRead(item)">Marcar como leída</button> }
+              </article>
+            } @empty { <div class="notifications-state"><app-icon class="app-icon" aria-hidden="true" name="notifications_none" /><h3>Sin notificaciones</h3><p>Los avisos para tus roles aparecerán aquí.</p></div> }
+          </div>
+        }
+        @if (lastPage() > 1) {
+          <nav class="notifications-pagination" aria-label="Páginas de notificaciones">
+            <button type="button" class="ui-button ui-button--secondary" [disabled]="loading() || page() === 1" (click)="load(page() - 1)">Anterior</button>
+            <span>Página {{ page() }} de {{ lastPage() }}</span>
+            <button type="button" class="ui-button ui-button--secondary" [disabled]="loading() || page() === lastPage()" (click)="load(page() + 1)">Siguiente</button>
+          </nav>
+        }
+      </section>
+
+      <aside class="ui-panel notifications-push" aria-labelledby="push-title">
+        <div class="notifications-push__heading"><app-icon class="app-icon" aria-hidden="true" name="phonelink_ring" /><h2 id="push-title">Avisos en este dispositivo</h2></div>
+        <p>Recibe avisos push cuando no estés viendo la aplicación. Su contenido depende de las decisiones de la empresa y de tus permisos.</p>
+        @if (!pushSupported) { <p class="notifications-push__state">Este navegador no admite notificaciones push.</p> }
+        @else if (pushChecking()) { <p class="notifications-push__state" role="status">Comprobando avisos push…</p> }
+        @else if (pushPermission() === 'denied') { <p class="notifications-push__state">El navegador bloqueó los avisos. Puedes habilitarlos en los permisos del sitio.</p> }
+        @else if (!pushConfigured()) { <p class="notifications-push__state">El servidor aún no tiene configurado Web Push.</p> }
+        @else {
+          <p class="notifications-push__state">{{ pushSubscribed() ? 'Avisos push activados en este navegador.' : 'Los avisos push están desactivados en este navegador.' }}</p>
+          <button type="button" class="ui-button ui-button--secondary" [disabled]="pushBusy()" (click)="togglePush()">{{ pushBusy() ? 'Actualizando…' : pushSubscribed() ? 'Desactivar notificaciones push' : 'Activar notificaciones push' }}</button>
+        }
+        @if (pushError()) { <p class="notifications-push__error" role="alert">{{ pushError() }}</p> }
+      </aside>
+    </div>
+  </div>
+</main>

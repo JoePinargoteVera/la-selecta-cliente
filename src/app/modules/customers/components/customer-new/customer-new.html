@@ -1,0 +1,215 @@
+<div class="record-overlay">
+  <button
+    type="button"
+    class="record-scrim"
+    (click)="goBack()"
+    [attr.aria-label]="'Cerrar formulario de ' + partnerLabel"
+  ></button>
+  <form
+    class="record-sheet record-sheet--compact"
+    [formGroup]="customerForm"
+    (ngSubmit)="onSubmit()"
+    appFocusTrap
+    (focusTrapEscape)="goBack()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="new-partner-title"
+  >
+    <header class="record-sheet__header">
+      <div>
+        <h2 id="new-partner-title">Nuevo {{ partnerLabel }}</h2>
+        <p>Registra la identidad fiscal y los canales de contacto.</p>
+      </div>
+      <button
+        type="button"
+        class="ui-button ui-button--text ui-button--icon"
+        (click)="goBack()"
+        [disabled]="isLoading()"
+        aria-label="Cerrar formulario"
+      >
+        <app-icon aria-hidden="true" name="close" />
+      </button>
+    </header>
+    <div class="record-sheet__body">
+      <div class="record-layout">
+        <aside class="record-context">
+          <div class="record-context__mark">
+            <app-icon
+              aria-hidden="true"
+              [name]="partnerRole === 'supplier' ? 'local_shipping' : 'person'"
+            />
+          </div>
+          <h3>{{ partnerRole === 'supplier' ? 'Alta de proveedor' : 'Alta de cliente' }}</h3>
+          <p>
+            {{
+              partnerRole === 'supplier'
+                ? 'Organiza a quienes abastecen el negocio.'
+                : 'Prepara el registro para facturación y cartera.'
+            }}
+          </p>
+          <dl>
+            <div>
+              <dt>Tipo de registro</dt>
+              <dd>{{ partnerRole === 'supplier' ? 'Proveedor' : 'Cliente' }}</dd>
+            </div>
+            <div>
+              <dt>Identidad</dt>
+              <dd>Nombre e identificación fiscal</dd>
+            </div>
+            <div>
+              <dt>Contacto</dt>
+              <dd>Correo, teléfono y dirección</dd>
+            </div>
+          </dl>
+          <p>El tipo de registro se asigna según el directorio desde el que lo creas.</p>
+        </aside>
+        <div class="record-sections">
+          @if (apiError()) {
+            <div class="ui-alert ui-alert--error" role="alert">{{ apiError() }}</div>
+          }
+          <section class="record-section" aria-labelledby="identity-section-title">
+            <div class="record-section__heading">
+              <h3 id="identity-section-title">Identidad fiscal</h3>
+              <p>Datos que aparecerán en documentos y operaciones.</p>
+            </div>
+
+            <div class="record-grid">
+              <label class="field record-wide">
+                <span>Nombre completo o razón social</span>
+                <input
+                  type="text"
+                  formControlName="name"
+                  autocomplete="organization"
+                  maxlength="160"
+                  placeholder="Ej. Comercial Andina S.A."
+                  [class.is-invalid]="
+                    customerForm.controls.name.touched && !!getErrorMessage('name')
+                  "
+                  aria-describedby="partner-name-error"
+                />
+                @if (customerForm.controls.name.touched && getErrorMessage('name')) {
+                  <small id="partner-name-error" class="form-error">{{
+                    getErrorMessage('name')
+                  }}</small>
+                }
+              </label>
+
+              <label class="field">
+                <span>Tipo de identificación</span>
+                <select formControlName="identification_type">
+                  @for (type of identificationTypes; track type.value) {
+                    <option [value]="type.value">{{ type.label }}</option>
+                  }
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Número de identificación</span>
+                <input
+                  type="text"
+                  formControlName="identification"
+                  [attr.inputmode]="
+                    customerForm.controls.identification_type.value === 'passport'
+                      ? 'text'
+                      : 'numeric'
+                  "
+                  autocomplete="off"
+                  maxlength="20"
+                  [placeholder]="identificationPlaceholder"
+                  [class.is-invalid]="
+                    customerForm.controls.identification.touched &&
+                    !!getErrorMessage('identification')
+                  "
+                  aria-describedby="partner-identification-error"
+                />
+                @if (
+                  customerForm.controls.identification.touched && getErrorMessage('identification')
+                ) {
+                  <small id="partner-identification-error" class="form-error">{{
+                    getErrorMessage('identification')
+                  }}</small>
+                }
+              </label>
+            </div>
+          </section>
+
+          <section class="record-section" aria-labelledby="contact-section-title">
+            <div class="record-section__heading">
+              <h3 id="contact-section-title">Contacto</h3>
+              <p>Información para comunicaciones comerciales y operativas.</p>
+            </div>
+
+            <div class="record-grid">
+              <label class="field">
+                <span>Correo electrónico <em>Opcional</em></span>
+                <input
+                  type="email"
+                  formControlName="email"
+                  autocomplete="email"
+                  maxlength="180"
+                  [placeholder]="
+                    partnerRole === 'supplier' ? 'proveedor@empresa.com' : 'cliente@empresa.com'
+                  "
+                  [class.is-invalid]="
+                    customerForm.controls.email.touched && !!getErrorMessage('email')
+                  "
+                  aria-describedby="partner-email-error"
+                />
+                @if (customerForm.controls.email.touched && getErrorMessage('email')) {
+                  <small id="partner-email-error" class="form-error">{{
+                    getErrorMessage('email')
+                  }}</small>
+                }
+              </label>
+
+              <label class="field">
+                <span>Teléfono <em>Opcional</em></span>
+                <input
+                  type="tel"
+                  formControlName="phone"
+                  autocomplete="tel"
+                  maxlength="32"
+                  placeholder="Ej. +593 99 123 4567"
+                />
+              </label>
+
+              <label class="field record-wide">
+                <span>Dirección <em>Opcional</em></span>
+                <textarea
+                  formControlName="address"
+                  autocomplete="street-address"
+                  maxlength="320"
+                  rows="3"
+                  placeholder="Calle, número, edificio, ciudad…"
+                ></textarea>
+              </label>
+            </div>
+          </section>
+
+          <aside class="record-note">
+            <app-icon class="app-icon" aria-hidden="true" name="verified_user" />
+            <p>
+              Verifica la identificación antes de guardar. Este dato se usa en la facturación
+              electrónica y otros documentos fiscales.
+            </p>
+          </aside>
+        </div>
+      </div>
+    </div>
+    <footer class="record-sheet__footer">
+      <button
+        type="button"
+        class="ui-button ui-button--secondary"
+        (click)="goBack()"
+        [disabled]="isLoading()"
+      >
+        Descartar</button
+      ><small>Verifica la identificación antes de guardar.</small
+      ><button type="submit" class="ui-button ui-button--primary" [disabled]="isLoading()">
+        <app-icon aria-hidden="true" name="save" />{{
+          isLoading() ? 'Guardando…' : 'Guardar ' + partnerLabel
+        }}
+      </button>
+    </footer>
+  </form>
+</div>

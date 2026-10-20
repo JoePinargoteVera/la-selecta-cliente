@@ -1,0 +1,7 @@
+@import '@ng-select/ng-select/themes/default.theme.css';
+@import './styles/tokens.css';
+@import './styles/base.css';
+@import './styles/compositions.css';
+@import './styles/components.css';
+@import './styles/workspace.css';
+@import './styles/records.css';

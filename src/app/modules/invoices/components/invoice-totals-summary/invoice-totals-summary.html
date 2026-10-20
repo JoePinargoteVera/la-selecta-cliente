@@ -1,0 +1,34 @@
+<section class="invoice-summary ui-panel" aria-labelledby="invoice-summary-title" [attr.aria-busy]="loading()">
+  <div class="summary-heading">
+    <div>
+      <h2 id="invoice-summary-title">Resumen de la factura</h2>
+      <p>Se actualiza al instante y se valida antes de guardar.</p>
+    </div>
+    @if (verified()) {
+      <span class="ui-status ui-status--success">
+        <app-icon class="app-icon" aria-hidden="true" name="verified" />
+        Verificado
+      </span>
+    }
+  </div>
+
+  @if (!online()) {
+    <div class="ui-alert ui-alert--warning" role="status">
+      <app-icon class="app-icon" aria-hidden="true" name="cloud_off" />
+      <span>Sin conexión. Conservamos el borrador en este dispositivo.</span>
+    </div>
+  } @else if (error()) {
+    <div class="ui-alert ui-alert--error" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="ui-button ui-button--text" (click)="retry.emit()">Reintentar</button>
+    </div>
+  }
+
+  <dl class="summary-ledger" aria-live="polite">
+    <div><dt>Subtotal comercial</dt><dd>{{ totals().grossSubtotal | currency:'USD':'symbol':'1.2-2' }}</dd></div>
+    <div><dt>Descuentos</dt><dd>− {{ totals().discountTotal | currency:'USD':'symbol':'1.2-2' }}</dd></div>
+    <div><dt>Base imponible</dt><dd>{{ totals().subtotal | currency:'USD':'symbol':'1.2-2' }}</dd></div>
+    <div><dt>IVA incluido o agregado</dt><dd>{{ totals().taxTotal | currency:'USD':'symbol':'1.2-2' }}</dd></div>
+    <div class="summary-total"><dt>Total</dt><dd>{{ totals().total | currency:'USD':'symbol':'1.2-2' }}</dd></div>
+  </dl>
+</section>

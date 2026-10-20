@@ -1,0 +1,24 @@
+<main class="portal-page">
+  <header class="portal-header">
+    <a class="portal-brand" routerLink="/portal"
+      ><app-icon class="app-icon" aria-hidden="true" name="architecture" /><span><strong>La Selecta</strong><small>Portal de comprobantes</small></span></a
+    >
+  </header>
+  <section class="portal-hero" aria-live="polite">
+    @if (error()) {
+      <h1>No pudimos confirmar tu cuenta</h1>
+      <p>{{ error() }}</p>
+      <a class="ui-button ui-button--primary ui-button--lg" routerLink="/portal"
+        >Volver al portal</a
+      >
+    } @else if (verified()) {
+      <h1>Tu correo fue confirmado</h1>
+      <p>La cuenta ya está activa. Ahora puedes iniciar sesión y consultar tus comprobantes.</p>
+      <a class="ui-button ui-button--primary ui-button--lg" routerLink="/portal">Iniciar sesión</a>
+    } @else {
+      <h1>Confirmando tu correo</h1>
+      <p>Este proceso toma solo unos segundos. No cierres esta ventana.</p>
+      <app-icon class="app-icon" aria-hidden="true" name="progress_activity" />
+    }
+  </section>
+</main>

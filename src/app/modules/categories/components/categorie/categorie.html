@@ -1,0 +1,99 @@
+<main class="category-page">
+  <header class="page-heading">
+    <div>
+      <h1>Categorías de productos</h1>
+      <p>Organiza tus productos por categoría para encontrarlos con facilidad.</p>
+    </div>
+    <a
+      routerLink="/categories/new"
+      class="ui-button ui-button--primary"
+      [class.is-disabled]="!canCreateCategory()"
+      [attr.aria-disabled]="!canCreateCategory()"
+      [attr.tabindex]="canCreateCategory() ? null : -1"
+      [attr.title]="canCreateCategory() ? null : 'No tienes permiso para crear categorías'"
+    >
+      <app-icon class="app-icon" aria-hidden="true" name="add" />
+      Nueva categoría
+    </a>
+  </header>
+
+  <section class="category-ledger" aria-label="Resumen de categorías">
+    <article><span>Total</span><strong>{{ categories().length }}</strong><small>Categorías registradas</small></article>
+    <article><span>Activas</span><strong>{{ activeCount() }}</strong><small>Disponibles para clasificar</small></article>
+    <article><span>Inactivas</span><strong>{{ inactiveCount() }}</strong><small>Fuera de uso operativo</small></article>
+    <article><span>Productos clasificados</span><strong>{{ classifiedProducts() }}</strong><small>Productos asignados a una categoría</small></article>
+  </section>
+
+  <section class="category-register" aria-labelledby="category-register-title">
+    <div class="register-heading">
+      <div>
+        <h2 id="category-register-title">Registro de categorías</h2>
+        <p>{{ filteredCategories().length }} resultados visibles</p>
+      </div>
+      <div class="filter-row" aria-label="Filtros de categorías">
+        <label class="search-control">
+          <span>Buscar</span>
+          <app-icon class="app-icon" aria-hidden="true" name="search" />
+          <input
+            type="search"
+            [value]="search()"
+            (input)="updateSearch($event)"
+            placeholder="Nombre o descripción"
+          />
+        </label>
+        <div class="status-filter" role="group" aria-label="Filtrar por estado">
+          <button type="button" [class.is-active]="status() === 'all'" [attr.aria-pressed]="status() === 'all'" (click)="setStatus('all')">Todas</button>
+          <button type="button" [class.is-active]="status() === 'active'" [attr.aria-pressed]="status() === 'active'" (click)="setStatus('active')">Activas</button>
+          <button type="button" [class.is-active]="status() === 'inactive'" [attr.aria-pressed]="status() === 'inactive'" (click)="setStatus('inactive')">Inactivas</button>
+        </div>
+      </div>
+    </div>
+
+    @if (isLoading()) {
+      <div class="ui-state" aria-live="polite">
+        <app-icon class="app-icon is-spinning" aria-hidden="true" name="progress_activity" />
+        <p>Cargando categorías…</p>
+      </div>
+    } @else if (error()) {
+      <div class="ui-state ui-state--error" role="alert">
+        <app-icon class="app-icon" aria-hidden="true" name="error" />
+        <p>{{ error() }}</p>
+        <button type="button" class="ui-button ui-button--secondary" (click)="loadCategories()">Reintentar</button>
+      </div>
+    } @else if (filteredCategories().length === 0) {
+      <div class="ui-state">
+        <app-icon class="app-icon" aria-hidden="true" name="category" />
+        <p>{{ categories().length === 0 ? 'Aún no hay categorías registradas.' : 'No hay coincidencias con estos filtros.' }}</p>
+      </div>
+    } @else {
+      <div class="ui-table-region desktop-table" tabindex="0" aria-label="Listado de categorías">
+        <table appPaginateTable class="ui-table">
+          <caption class="categorie-caption">Categorías registradas y cantidad de productos</caption>
+          <thead><tr><th>Nombre</th><th>Descripción</th><th class="numeric">Productos</th><th>Estado</th><th><span class="categorie-caption">Acciones</span></th></tr></thead>
+          <tbody>
+            @for (category of filteredCategories(); track category.id) {
+              <tr>
+                <td data-label="Nombre"><span class="category-avatar" aria-hidden="true">{{ getCategoryInitials(category) }}</span><strong>{{ getCategoryName(category) }}</strong></td>
+                <td data-label="Descripción">{{ getCategoryDescription(category) }}</td>
+                <td data-label="Productos" class="numeric">{{ category.products_count }}</td>
+                <td data-label="Estado"><span class="status-badge" [class.status-badge--inactive]="!category.active">{{ getCategoryStatus(category) }}</span></td>
+                <td data-label="Acciones"><a [routerLink]="['/categories', category.id]" class="row-action" [attr.aria-label]="'Ver categoría ' + getCategoryName(category)"><app-icon class="app-icon" aria-hidden="true" name="visibility" /></a></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="mobile-cards">
+        @for (category of filteredCategories(); track category.id) {
+          <article>
+            <header><span class="category-avatar" aria-hidden="true">{{ getCategoryInitials(category) }}</span><div><strong>{{ getCategoryName(category) }}</strong><p>{{ getCategoryDescription(category) }}</p></div></header>
+            <footer><span class="status-badge" [class.status-badge--inactive]="!category.active">{{ getCategoryStatus(category) }}</span><span>{{ category.products_count }} productos</span></footer>
+            <a [routerLink]="['/categories', category.id]" class="ui-button ui-button--secondary">Ver detalle</a>
+          </article>
+        }
+      </div>
+    }
+  </section>
+</main>
+
+<router-outlet />

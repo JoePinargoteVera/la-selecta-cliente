@@ -1,0 +1,97 @@
+<a class="ui-button ui-button--text" routerLink="/portal/catalog"
+  ><app-icon class="app-icon" aria-hidden="true" name="arrow_back" />Volver al catálogo</a
+>
+@if (loading()) {
+  <div class="portal-state" role="status">Cargando producto…</div>
+} @else if (product(); as p) {
+  <article class="product-detail ui-panel">
+    <section class="product-gallery" aria-label="Imágenes del producto">
+      <div class="product-gallery__main">
+        @if (selectedImage(); as image) {
+          <img [src]="image.url" [alt]="image.alt_text || p.name" />
+        } @else {
+          <app-icon class="app-icon" aria-hidden="true" name="image" /><small>Sin imágenes</small>
+        }
+      </div>
+      @if (p.images.length > 1) {
+        <div class="product-gallery__thumbs">
+          @for (image of p.images; track image.id) {
+            <button
+              type="button"
+              (click)="selectedImage.set(image)"
+              [class.active]="selectedImage()?.id === image.id"
+              [attr.aria-label]="'Mostrar imagen de ' + p.name"
+            >
+              <img [src]="image.url" [alt]="image.alt_text || ''" />
+            </button>
+          }
+        </div>
+      }
+    </section>
+    <section class="product-detail__content">
+      <span class="status">{{ p.category?.name || 'Sin categoría' }}</span>
+      @if (p.promotions?.length) {
+        <div class="portal-offers" aria-label="Promociones del producto">
+          @for (offer of p.promotions; track offer.id) {
+            <p class="portal-offer"><app-icon class="app-icon" aria-hidden="true" name="local_offer" />
+              <span><strong>{{ offer.name }}</strong> · {{ offer.kind === 'percent' ? offer.value + '% de descuento' : offer.kind === 'portal-product-detail-state' ? '$' + offer.value + ' por unidad' : offer.kind === 'bundle' ? 'Paga ' + offer.buy_quantity + ' y lleva ' + offer.get_quantity : 'Recompensa por compras' }} · {{ offer.starts_at | date:'dd/MM/yyyy HH:mm' }} – {{ offer.ends_at | date:'dd/MM/yyyy HH:mm' }}
+              @if (offer.weekdays?.length) { · {{ weekdayLabels(offer.weekdays) }} }
+              @if (offer.time_from) { · desde {{ offer.time_from }} }
+              @if (offer.time_to) { · hasta {{ offer.time_to }} }
+              </span>
+            </p>
+          }
+        </div>
+      }
+      <div>
+        <h1>{{ p.name }}</h1>
+        <p>{{ p.description || 'Producto disponible para cotización.' }}</p>
+      </div>
+      <dl class="product-facts">
+        @if (p.sku) {
+          <div>
+            <dt>SKU</dt>
+            <dd>{{ p.sku }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Disponibilidad</dt>
+          <dd>
+            {{
+              p.availability === 'out_of_stock'
+                ? 'Sin disponibilidad'
+                : p.availability === 'low_stock'
+                  ? 'Limitada'
+                  : 'Disponible'
+            }}
+          </dd>
+        </div>
+        @if (p.tax) {
+          <div>
+            <dt>Impuesto</dt>
+            <dd>{{ p.tax.name }} · {{ p.tax.rate }}%</dd>
+          </div>
+        }
+      </dl>
+      <footer>
+        <span class="portal-price portal-price--detail" [class.portal-price--offer]="p.promotional_price !== null && p.promotional_price !== undefined">
+          @if (p.promotional_price !== null && p.promotional_price !== undefined) {
+            <del>{{ p.price | currency: p.currency }}</del>
+            <strong>{{ p.promotional_price | currency: p.currency }}</strong>
+            <small>Precio con promoción por unidad</small>
+          } @else {
+            <strong>{{ p.price | currency: p.currency }}</strong>
+          }
+        </span>
+        <button
+          class="ui-button ui-button--primary"
+          type="button"
+          (click)="add(p)"
+          [disabled]="p.availability === 'out_of_stock'"
+        >
+          <app-icon class="app-icon" aria-hidden="true" name="add" />Agregar a cotización
+        </button>
+      </footer>
+    </section>
+  </article>
+}

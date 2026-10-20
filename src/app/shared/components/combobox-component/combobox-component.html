@@ -1,0 +1,54 @@
+<div class="select-buscador">
+  <div class="control file-selector-button" (click)="abrir()" (keydown)="onControlKeydown($event)" tabindex="0"
+       [attr.role]="abierto() ? null : 'combobox'" [attr.aria-label]="placeholder()"
+       [attr.aria-expanded]="abierto()" aria-haspopup="listbox"
+       [attr.aria-controls]="listboxId">
+    @if (!abierto()) {
+      <span class="texto" [class.placeholder]="!seleccionado()">
+        {{ seleccionado() ? etiquetaSeleccionada() : placeholder() }}
+      </span>
+      @if (seleccionado()) {
+        <button type="button" class="limpiar" (click)="limpiar($event)" aria-label="Limpiar selección">
+          ✕
+        </button>
+      }
+    } @else {
+      <input
+        #inputBusqueda
+        type="text"
+        class="input-busqueda"
+        [ngModel]="termino()"
+        (ngModelChange)="onSearchTermChange($event)"
+        (keydown)="onKeydown($event)"
+        [placeholder]="placeholder()"
+        [attr.aria-label]="placeholder()"
+        role="combobox"
+        [attr.aria-expanded]="abierto()"
+        aria-haspopup="listbox"
+        [attr.aria-controls]="listboxId"
+        [attr.aria-activedescendant]="indiceActivo() >= 0 ? optionId(indiceActivo()) : null"
+        autocomplete="off"
+      />
+    }
+  </div>
+
+  @if (abierto()) {
+    <ul [id]="listboxId" class="opciones" role="listbox" [attr.aria-label]="placeholder()">
+      @for (item of opcionesFiltradas(); track valorDe(item); let i = $index) {
+        <li
+          role="option"
+          [id]="optionId(i)"
+          [attr.aria-selected]="valorDe(item) === value()"
+          [class.activo]="i === indiceActivo()"
+          [class.seleccionado]="valorDe(item) === value()"
+          (mousedown)="onOpcionMousedown($event, item)"
+          (mouseenter)="indiceActivo.set(i)"
+        >
+          {{ textoDe(item) }}
+        </li>
+      } @empty {
+        <li class="sin-resultados">Sin resultados</li>
+      }
+    </ul>
+  }
+</div>

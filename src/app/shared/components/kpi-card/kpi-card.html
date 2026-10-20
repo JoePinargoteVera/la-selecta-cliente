@@ -1,0 +1,40 @@
+<article [attr.aria-label]="title()" [attr.aria-busy]="loading()">
+  <header>
+    <span>{{ title() }}</span>
+    @if (icon()) {
+      <app-icon class="app-icon" aria-hidden="true" [name]="icon()" />
+    }
+  </header>
+
+  @if (loading()) {
+    <div class="skeleton" aria-label="Cargando indicador"></div>
+    <small>Actualizando…</small>
+  } @else if (error()) {
+    <strong class="state-value">—</strong>
+    <small class="state-message" role="status">{{ error() }}</small>
+  } @else if (empty()) {
+    <strong class="state-value">—</strong>
+    <small>Sin datos disponibles</small>
+  } @else {
+    <div class="value-row">
+      <strong>{{ formattedValue() }}</strong>
+      @if (unit()) {
+        <span class="unit">{{ unit() }}</span>
+      }
+    </div>
+
+    @if (comparison() || percentage() !== null) {
+      <footer [class]="'trend trend--' + trend()">
+        @if (trendIcon()) {
+          <app-icon class="app-icon" aria-hidden="true" [name]="trendIcon()" />
+        }
+        @if (percentage() !== null) {
+          <span>{{ percentage() | number: '1.0-1' }}%</span>
+        }
+        @if (comparison()) {
+          <small>{{ comparison() }}</small>
+        }
+      </footer>
+    }
+  }
+</article>

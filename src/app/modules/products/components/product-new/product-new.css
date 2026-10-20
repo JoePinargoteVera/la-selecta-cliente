@@ -1,0 +1,6 @@
+:host {
+  display: contents;
+}
+.form-error {
+  color: var(--error);
+}

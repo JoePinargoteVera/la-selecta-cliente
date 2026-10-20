@@ -1,0 +1,11 @@
+{
+  "name": "sistema-facturacion-desktop",
+  "version": "1.0.0",
+  "description": "Aplicación de escritorio local para el sistema de facturación",
+  "author": "Sistema de Facturación",
+  "private": true,
+  "main": "main.cjs",
+  "dependencies": {
+    "electron-log": "^5.4.4"
+  }
+}

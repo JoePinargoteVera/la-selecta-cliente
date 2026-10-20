@@ -1,0 +1,305 @@
+<div class="category-view-row">
+  <button type="button" (click)="goBack()" class="ui-scrim category-view-button" aria-label="Cerrar detalle de categoría"></button>
+
+  <form
+    [formGroup]="categoryForm"
+    (ngSubmit)="onSaveChanges()"
+    appFocusTrap
+    (focusTrapEscape)="goBack()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="category-view-title"
+    class="category-view-form"
+  >
+    <div class="category-view-row-2">
+      <div>
+        <h2 id="category-view-title" class="category-view-h2">Detalle de categoría</h2>
+        <p class="category-view-p">
+          Consulta, edita por campo o elimina este registro.
+        </p>
+      </div>
+
+      <div class="category-view-row-3">
+        <span
+          class="category-view-span"
+        >
+          {{ statusLabel() }}
+        </span>
+        <button
+          type="button"
+          (click)="goBack()"
+          class="category-view-button-2 adaptive-category-view-button"
+          aria-label="Cerrar panel"
+        >
+          <app-icon class="app-icon" data-icon="close" name="close" />
+        </button>
+      </div>
+    </div>
+
+    <div class="field-stack field-stack--spacious no-scrollbar category-view-section">
+      @if (isLoading() && !selectedCategory()) {
+        <div class="category-view-surface">
+          <p class="category-view-p">Cargando informacion de la categoria...</p>
+        </div>
+      } @else if (error() && !selectedCategory()) {
+        <div class="field-stack field-stack--compact category-view-surface-2">
+          <p class="category-view-p-2">{{ error() }}</p>
+          <button
+            type="button"
+            (click)="reloadCategory()"
+            class="ui-button ui-button--danger"
+          >
+            Reintentar
+          </button>
+        </div>
+      } @else {
+        <div
+          class="category-view-row-4"
+        >
+          <app-icon class="app-icon category-view-span-2" data-icon="category" name="category" />
+          <div>
+            <p class="category-view-p-3">{{ categoryName() }}</p>
+            <p class="category-view-p-4">
+              Productos asociados: {{ selectedCategory()?.products_count ?? 0 }}
+            </p>
+          </div>
+        </div>
+
+        <div class="field-stack">
+          <div class="category-view-grid">
+            <label class="category-view-label">
+              <span
+                class="category-view-span-3"
+                >Nombre</span
+              >
+              <input
+                formControlName="name"
+                [class.category-view-state]="
+                  categoryForm.get('name')?.touched && getErrorMessage('name')
+                "
+                [ngClass]="getFieldStateClasses('name')"
+                class="category-view-input"
+                placeholder="Ej. Repuestos"
+                type="text"
+              />
+              @if (categoryForm.get('name')?.touched && getErrorMessage('name')) {
+                <p class="category-view-p-5">{{ getErrorMessage('name') }}</p>
+              }
+            </label>
+            <button
+            type="button"
+            (click)="toggleFieldEdition('name')"
+            [disabled]="isLoading() || !canUpdateCategory()"
+            [attr.title]="canUpdateCategory() ? null : 'No tienes permiso para actualizar categorias'"
+              class="category-view-button-3 adaptive-category-view-button-2"
+              [attr.aria-label]="
+                isFieldEditing('name') ? 'Bloquear edicion de nombre' : 'Editar nombre'
+              "
+            >
+              <app-icon
+                class="app-icon"
+                [class.category-view-state-2]="!isFieldEditing('name')"
+                [class.category-view-span-2]="isFieldEditing('name')"
+                data-icon="edit"
+               [name]="isFieldEditing('name') ? 'check' : 'edit'" />
+            </button>
+          </div>
+
+          <div class="category-view-grid">
+            <label class="category-view-label">
+              <span
+                class="category-view-span-3"
+                >Descripcion</span
+              >
+              <textarea
+                formControlName="description"
+                [ngClass]="getFieldStateClasses('description')"
+                class="category-view-textarea"
+                placeholder="Detalle de la categoria"
+                rows="4"
+              ></textarea>
+            </label>
+            <button
+            type="button"
+            (click)="toggleFieldEdition('description')"
+            [disabled]="isLoading() || !canUpdateCategory()"
+            [attr.title]="canUpdateCategory() ? null : 'No tienes permiso para actualizar categorias'"
+              class="category-view-button-3 adaptive-category-view-button-2"
+              [attr.aria-label]="
+                isFieldEditing('description')
+                  ? 'Bloquear edicion de descripcion'
+                  : 'Editar descripcion'
+              "
+            >
+              <app-icon
+                class="app-icon"
+                [class.category-view-state-2]="!isFieldEditing('description')"
+                [class.category-view-span-2]="isFieldEditing('description')"
+                data-icon="edit"
+               [name]="isFieldEditing('description') ? 'check' : 'edit'" />
+            </button>
+          </div>
+
+          <div class="category-view-grid">
+            <label
+              [ngClass]="getFieldStateClasses('active')"
+              class="category-view-label-2"
+            >
+              <input formControlName="active" type="checkbox" class="ui-switch-input" />
+              <span class="category-view-span-4">Categoria activa</span>
+            </label>
+            <button
+              type="button"
+              (click)="toggleFieldEdition('active')"
+              [disabled]="isLoading() || !canUpdateCategory()"
+              [attr.title]="canUpdateCategory() ? null : 'No tienes permiso para actualizar categorias'"
+              class="category-view-button-4 adaptive-category-view-button-2"
+              [attr.aria-label]="
+                isFieldEditing('active') ? 'Bloquear edicion de estado' : 'Editar estado'
+              "
+            >
+              <app-icon
+                class="app-icon"
+                [class.category-view-state-2]="!isFieldEditing('active')"
+                [class.category-view-span-2]="isFieldEditing('active')"
+                data-icon="edit"
+               [name]="isFieldEditing('active') ? 'check' : 'edit'" />
+            </button>
+          </div>
+        </div>
+
+        @if (error()) {
+          <div class="category-view-surface-3">{{ error() }}</div>
+        }
+
+        <div
+          class="category-view-row-5"
+        >
+          <app-icon class="app-icon category-view-span-2" data-icon="info" name="info" />
+          <p class="category-view-p-6">
+            Edita solo los campos necesarios y usa "Guardar cambios" para persistir la informacion.
+          </p>
+        </div>
+      }
+    </div>
+
+    <div class="category-view-row-6">
+      <button
+        type="button"
+        [disabled]="isLoading()"
+        (click)="onBackOrCancel()"
+        class="ui-button ui-button--secondary category-view-button-5"
+      >
+        {{ isEditingAnyField() ? 'Cancelar' : 'Volver' }}
+      </button>
+
+      @if (isEditingAnyField()) {
+        <button
+          type="submit"
+          [disabled]="isLoading() || !hasUnsavedChanges() || !canUpdateCategory()"
+          [attr.title]="canUpdateCategory() ? null : 'No tienes permiso para actualizar categorias'"
+          class="ui-button ui-button--primary category-view-button-5"
+        >
+          @if (isLoading()) {
+            <span
+              class="category-view-span-5"
+            ></span>
+            <span>Guardando...</span>
+          } @else {
+            <span>Guardar cambios</span>
+          }
+        </button>
+      } @else {
+        <button
+          type="button"
+          [disabled]="isLoading() || !canDeleteCategory()"
+          [attr.title]="canDeleteCategory() ? null : 'No tienes permiso para eliminar categorias'"
+          (click)="openDeleteDialog()"
+          class="ui-button ui-button--danger category-view-button-5"
+        >
+          <app-icon class="app-icon category-view-span-6" data-icon="delete" name="delete" />
+          <span>Eliminar</span>
+        </button>
+      }
+    </div>
+  </form>
+
+  @if (showUnsavedChangesDialog()) {
+    <div
+      class="ui-scrim category-view-row-7"
+    >
+      <div
+        appFocusTrap
+        (focusTrapEscape)="stayOnPage()"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="category-unsaved-title"
+        class="ui-drawer category-view-surface-4"
+      >
+        <h3 id="category-unsaved-title" class="category-view-h3">Hay cambios sin guardar</h3>
+        <p class="category-view-p">
+          Si continuas, se perderan los cambios realizados en esta categoria.
+        </p>
+        <div class="category-view-row-8">
+          <button
+            type="button"
+            (click)="stayOnPage()"
+            class="ui-button ui-button--secondary category-view-button-5"
+          >
+            Seguir editando
+          </button>
+          <button
+            type="button"
+            (click)="continueWithoutSavingChanges()"
+            class="ui-button ui-button--danger category-view-button-5"
+          >
+            Continuar sin guardar cambios
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (showDeleteDialog()) {
+    <div
+      class="ui-scrim category-view-row-7"
+    >
+      <div
+        appFocusTrap
+        (focusTrapEscape)="closeDeleteDialog()"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="category-delete-title"
+        class="ui-drawer category-view-surface-4"
+      >
+        <h3 id="category-delete-title" class="category-view-h3">Eliminar categoría</h3>
+        <p class="category-view-p">
+          Esta accion eliminara la categoria y volveras al listado principal.
+        </p>
+        <div class="category-view-row-8">
+          <button
+            type="button"
+            [disabled]="isLoading()"
+            (click)="closeDeleteDialog()"
+            class="ui-button ui-button--secondary category-view-button-5"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            [disabled]="isLoading() || !canDeleteCategory()"
+            [attr.title]="canDeleteCategory() ? null : 'No tienes permiso para eliminar categorias'"
+            (click)="onDelete()"
+            class="ui-button ui-button--danger category-view-button-5"
+          >
+            @if (isLoading()) {
+              Eliminando...
+            } @else {
+              Eliminar categoria
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

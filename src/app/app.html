@@ -1,0 +1,15 @@
+<app-alert-container />
+<router-outlet />
+
+@if (isBootstrapping()) {
+  <section class="bootstrap-screen" role="status" aria-live="polite" aria-label="Iniciando La Selecta">
+    <div class="bootstrap-brand" aria-hidden="true">
+      <app-icon class="app-icon" name="architecture" />
+    </div>
+    <div>
+      <strong>La Selecta</strong>
+      <p>Preparando tu espacio de trabajo…</p>
+    </div>
+    <span class="bootstrap-progress" aria-hidden="true"></span>
+  </section>
+}

@@ -1,0 +1,14 @@
+:host { display: block; }
+.invoice-summary { padding: 1.25rem; }
+.summary-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.summary-heading h2 { color: var(--on-surface); font-size: 1rem; font-weight: 800; }
+.summary-heading p { color: var(--on-surface-variant); font-size: .75rem; margin-top: .2rem; }
+.summary-ledger { margin-top: 1rem; }
+.summary-ledger > div { display: flex; justify-content: space-between; gap: 1rem; padding: .65rem 0; border-bottom: 1px solid var(--outline-variant); }
+.summary-ledger dt { color: var(--on-surface-variant); font-size: .78rem; }
+.summary-ledger dd { color: var(--on-surface); font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.summary-ledger .summary-total { align-items: baseline; border-bottom: 0; border-top: 1px solid var(--outline); margin-top: .35rem; padding-top: 1rem; }
+.summary-total dt { color: var(--on-surface); font-weight: 800; }
+.summary-total dd { color: var(--primary); font-size: 1.55rem; font-weight: 850; letter-spacing: -.03em; }
+.summary-state { color: var(--on-surface-variant); font-size: .8rem; margin-top: 1rem; }
+@media (max-width: 63.99rem) { .invoice-summary { border-radius: 0; border-inline: 0; } }

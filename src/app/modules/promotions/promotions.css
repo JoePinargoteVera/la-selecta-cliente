@@ -1,0 +1,154 @@
+:host {
+  display: block;
+}
+.offer-operation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-radius: var(--radius-xl);
+}
+.offer-operation__copy {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.offer-operation h2 {
+  margin: 0;
+  font-size: 1rem;
+  color: inherit;
+}
+.offer-operation p {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+.offer-register-note {
+  color: var(--on-surface-variant);
+  font-size: 0.75rem;
+}
+.offer-table {
+  min-width: 66rem;
+}
+.offer-table td > small,
+.festival-register small {
+  display: block;
+  margin-top: 0.4rem;
+  color: var(--on-surface-variant);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  max-width: 35ch;
+}
+.offer-table td > strong {
+  font-size: 0.82rem;
+}
+.offer-name {
+  text-align: left;
+  font-size: 0.87rem;
+}
+.offer-benefit {
+  color: var(--primary);
+}
+.festival-register > div {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.1rem 1.5rem;
+  border-bottom: 1px solid var(--outline-variant);
+}
+.festival-register > div:last-child {
+  border-bottom: 0;
+}
+.festival-register > div > div {
+  flex: 1;
+}
+.festival-register strong {
+  font-size: 0.87rem;
+}
+.festival-empty {
+  padding: 1.5rem;
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+.offer-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin: 0;
+}
+.offer-detail-grid dt {
+  color: var(--on-surface-variant);
+  font-size: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.offer-detail-grid dd {
+  margin: 0;
+  font-size: 0.87rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.weekday-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.weekday-fieldset legend {
+  color: var(--on-surface-variant);
+  font-size: 0.8rem;
+}
+.weekday-fieldset p {
+  font-size: 0.74rem;
+  color: var(--on-surface-variant);
+  margin: 0.3rem 0 0.75rem;
+}
+.weekday-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.weekday-list label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-lg);
+  color: var(--on-surface-variant);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.weekday-list label.is-selected {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-color: var(--primary);
+}
+.weekday-list input {
+  accent-color: var(--primary);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 60rem) {
+  .offer-operation {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 48rem) {
+  .offer-detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .festival-register > div {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+}

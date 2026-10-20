@@ -1,0 +1,10 @@
+:host { display: block; }
+.access-denied-page { display: grid; min-height: 100dvh; place-items: center; padding-inline: 1rem; }
+.access-denied-page > section { width: min(100%, 36rem); border: 1px solid var(--outline-variant); border-radius: var(--radius-xl); background: var(--surface-container-lowest); padding: clamp(1.5rem, 5vw, 2.5rem); box-shadow: var(--shadow-raised); text-align: center; }
+.access-denied-page__icon { display: grid; width: 4rem; height: 4rem; margin: 0 auto 1rem; place-items: center; border-radius: var(--radius-full); background: var(--error-container); color: var(--on-error-container); font-size: 2rem; }
+.access-denied-page__eyebrow { margin: 0; color: var(--error); font-size: .7rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+.access-denied-page h1 { margin: .45rem 0 .65rem; color: var(--on-surface); font-size: clamp(1.65rem, 5vw, 2.2rem); letter-spacing: -.035em; }
+.access-denied-page__message { margin: 0 auto; max-width: 52ch; color: var(--on-surface-variant); line-height: 1.6; }
+.access-denied-page__guidance { display: flex; align-items: flex-start; gap: .65rem; margin: 1.25rem 0; border-radius: var(--radius-lg); background: var(--surface-container-low); padding: .85rem; color: var(--on-surface-variant); text-align: left; }
+.access-denied-page__guidance .app-icon { color: var(--primary); font-size: 1.1rem; }
+.access-denied-page__guidance p { margin: 0; font-size: .76rem; line-height: 1.5; }

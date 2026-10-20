@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es-EC">
+  <head>
+    <meta charset="utf-8" />
+    <title>La Selecta · Tercena y despensa</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=1" />
+    <meta
+      name="description"
+      content="Gestión integral de facturación, cartera, compras, inventario y reportes."
+    />
+    <meta name="theme-color" content="#20334f" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="brand/selecta-mark.svg" />
+
+    <script>
+      (function () {
+        const storageKey = 'fc-theme-mode';
+        const root = document.documentElement;
+
+        const readStoredMode = function () {
+          try {
+            const value = window.localStorage.getItem(storageKey);
+            if (value === 'light' || value === 'dark' || value === 'system') {
+              return value;
+            }
+          } catch {
+            // Ignore storage read failures.
+          }
+
+          return 'system';
+        };
+
+        const mode = readStoredMode();
+        const prefersDark = window.matchMedia
+          ? window.matchMedia('(prefers-color-scheme: dark)').matches
+          : false;
+        const useDark = mode === 'dark' || (mode === 'system' && prefersDark);
+
+        root.classList.toggle('dark', useDark);
+        root.style.colorScheme = useDark ? 'dark' : 'light';
+        root.setAttribute('data-theme-mode', mode);
+      })();
+    </script>
+  </head>
+  <body class="erp-app">
+    <!--! THESIS: La Selecta organiza la venta diaria, la caja y el abastecimiento con la claridad de un mercado contemporáneo. OWN-WORLD: azul tinta, rojo cereza, superficies marfil, Manrope y DM Sans, iconos Lucide. STORY: vender, reponer y conciliar en un espacio coherente. FIRST VIEWPORT: rail azul tinta con expansión hover, barra de contexto y área amplia de trabajo. FORM: mercado de azulejo, dirección 3, b25d8b93; paleta azul elegida tras la petición del usuario. -->
+    <app-root></app-root>
+  </body>
+</html>
