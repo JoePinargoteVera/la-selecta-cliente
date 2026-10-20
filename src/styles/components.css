@@ -744,9 +744,9 @@ button[aria-busy='true']:not(:has(.ui-button__spinner))::before {
   font-size: 0.7rem;
   font-weight: 800;
 }
-.ui-status .ui-status--success {
-  background: var(--tertiary-container);
-  color: var(--on-tertiary-container);
+.ui-status--success {
+  background: var(--success-container);
+  color: var(--on-success-container);
 }
 
 .ui-alert {

@@ -1049,7 +1049,7 @@
   background-color: var(--error-container);
 }
 :is(.invoice-new-surface-2) {
-  background-color: var(--primary);
+  background-color: var(--primary-container);
 }
 :is(.invoice-surface-5) {
   background-color: var(--primary);

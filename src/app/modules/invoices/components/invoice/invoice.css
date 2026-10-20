@@ -81,6 +81,11 @@
   grid-column: 1 / -1;
   justify-self: start;
 }
+
+.invoice-surface-5 :is(.invoice-p-9, .invoice-p-10) {
+  color: var(--on-primary);
+}
+
 .transaction-detail {
   overflow: hidden;
   border: 1px solid var(--outline-variant);
