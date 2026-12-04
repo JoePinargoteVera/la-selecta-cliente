@@ -2,7 +2,6 @@
   <header class="record-page__heading">
     <div>
       <h1>{{ pluralLabel }}</h1>
-      <p>{{ description }}</p>
     </div>
     <button
       type="button"
@@ -19,22 +18,22 @@
   <section class="record-strip" [attr.aria-label]="'Resumen de ' + pluralLabel">
     <div>
       <span>En el directorio</span><strong>{{ totalCustomers() }}</strong
-      ><small>{{ pluralLabel }} registrados</small>
+      >
     </div>
     <div>
       <span>Con correo electrónico</span><strong>{{ emailCount() }}</strong
-      ><small>Canal digital de contacto</small>
+      >
     </div>
     <div>
       <span>Correo y teléfono</span><strong>{{ completeContactCount() }}</strong
-      ><small>Información de contacto completa</small>
+      >
     </div>
   </section>
   <section class="record-register" aria-labelledby="partner-register-title">
     <div class="record-register__heading">
       <div>
         <h2 id="partner-register-title">Directorio de {{ pluralLabel.toLocaleLowerCase() }}</h2>
-        <p>{{ filteredPartners().length }} resultados · identidad y contacto comercial</p>
+        <p>{{ filteredPartners().length }} resultados</p>
       </div>
       <label class="record-search"
         ><app-icon aria-hidden="true" name="search" /><input

@@ -1,14 +1,8 @@
 <main class="procurement-page" [attr.aria-busy]="isLoading()">
   <div class="procurement-shell">
-    <header class="page-heading hero-card">
-      <div>
-        <h1>Compras y cuentas por pagar</h1>
-        <p class="hero-copy">
-          Recibe inventario al costo real, controla vencimientos y conserva cada pago o reverso en
-          el libro.
-        </p>
-      </div>
-      <div class="hero-actions">
+    <header class="page-heading">
+      <h1>Compras y cuentas por pagar</h1>
+      <div class="purchase-actions">
         <button
           type="button"
           class="ui-button ui-button--secondary"
@@ -36,7 +30,6 @@
         [value]="aging()?.totals?.outstanding ?? 0"
         currency="USD"
         [comparison]="(aging()?.totals?.open_count ?? 0) + ' obligaciones abiertas'"
-        icon="account_balance_wallet"
         [loading]="isLoading()"
         [error]="error()"
       />
@@ -44,25 +37,20 @@
         title="Vencido"
         [value]="aging()?.totals?.overdue ?? 0"
         currency="USD"
-        comparison="Requiere seguimiento"
         icon="warning"
         tone="danger"
         [loading]="isLoading()"
         [error]="error()"
       />
       <app-kpi-card
-        title="Compras recibidas"
+        title="Compras registradas"
         [value]="purchases().length"
-        comparison="Documentos visibles"
-        icon="receipt_long"
         [loading]="isLoading()"
         [error]="error()"
       />
       <app-kpi-card
         title="Anticipos disponibles"
         [value]="availableCredits().length"
-        comparison="Pagos aún no aplicados"
-        icon="payments"
         [loading]="isLoading()"
         [error]="error()"
       />
@@ -88,23 +76,19 @@
         [class.active]="activeView() === 'payments'"
         (click)="activeView.set('payments')"
       >
-        Pagos salientes
+        Pagos
       </button>
     </nav>
 
     @if (activeView() === 'purchases') {
       <section class="workspace-card">
         <div class="section-heading">
-          <div>
-            <h2>Documentos de proveedor</h2>
-          </div>
-          <span class="count-pill">{{ purchases().length }} compras</span>
+          <h2>Documentos de proveedor</h2>
         </div>
         @if (purchases().length === 0 && !isLoading()) {
           <div class="empty-state">
             <app-icon class="app-icon" name="shopping_cart" />
             <h3>Aún no hay compras</h3>
-            <p>Registra un comprobante y recíbelo para impactar inventario y CxP.</p>
           </div>
         } @else {
           <div class="ui-table-region table-scroll" tabindex="0" aria-label="Compras registradas">
@@ -448,7 +432,6 @@
                   <td colspan="8" class="empty-state ui-empty-copy">
                     <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="payments" />
                     <h3>Sin pagos salientes</h3>
-                    <p>Los pagos, anticipos y reversos aparecerán aquí.</p>
                   </td>
                 </tr>
               }
@@ -573,7 +556,7 @@
             <button type="button" (click)="addPurchaseItem()">+ Agregar línea</button>
           </div>
         </div>
-        <p>Si un producto llega en varios lotes, agrega una línea por lote.</p>
+        <p>Agrega una línea por lote.</p>
         @if (purchaseModel().supplier_id && onlySupplierProducts() && productOptions().length === 0) {
           <p>Este proveedor aún no tiene productos relacionados. Desactiva «Solo productos del proveedor» para ver todos.</p>
         }
@@ -746,11 +729,7 @@
         </div>
         <p class="payment-reference-help">
           <app-icon class="app-icon" aria-hidden="true" name="info" />
-          <span
-            ><strong>Referencia:</strong> identificador del comprobante externo, por ejemplo el
-            número de transferencia, autorización de tarjeta o cheque. En efectivo puede quedar
-            vacía; usa Notas para explicaciones adicionales.</span
-          >
+          <span>Usa el número de transferencia, autorización o cheque como referencia.</span>
         </p>
         @for (tender of paymentForm.payments; track $index) {
           <div class="compact-row compact-row--payment">

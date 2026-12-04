@@ -2,7 +2,6 @@
   <header class="page-heading">
     <div>
       <h1>Categorías de productos</h1>
-      <p>Organiza tus productos por categoría para encontrarlos con facilidad.</p>
     </div>
     <a
       routerLink="/categories/new"
@@ -18,10 +17,10 @@
   </header>
 
   <section class="category-ledger" aria-label="Resumen de categorías">
-    <article><span>Total</span><strong>{{ categories().length }}</strong><small>Categorías registradas</small></article>
-    <article><span>Activas</span><strong>{{ activeCount() }}</strong><small>Disponibles para clasificar</small></article>
-    <article><span>Inactivas</span><strong>{{ inactiveCount() }}</strong><small>Fuera de uso operativo</small></article>
-    <article><span>Productos clasificados</span><strong>{{ classifiedProducts() }}</strong><small>Productos asignados a una categoría</small></article>
+    <article><span>Total</span><strong>{{ categories().length }}</strong></article>
+    <article><span>Activas</span><strong>{{ activeCount() }}</strong></article>
+    <article><span>Inactivas</span><strong>{{ inactiveCount() }}</strong></article>
+    <article><span>Productos clasificados</span><strong>{{ classifiedProducts() }}</strong></article>
   </section>
 
   <section class="category-register" aria-labelledby="category-register-title">
@@ -73,7 +72,7 @@
           <tbody>
             @for (category of filteredCategories(); track category.id) {
               <tr>
-                <td data-label="Nombre"><span class="category-avatar" aria-hidden="true">{{ getCategoryInitials(category) }}</span><strong>{{ getCategoryName(category) }}</strong></td>
+                <td data-label="Nombre"><div class="category-name-cell"><span class="category-avatar" aria-hidden="true">{{ getCategoryInitials(category) }}</span><strong>{{ getCategoryName(category) }}</strong></div></td>
                 <td data-label="Descripción">{{ getCategoryDescription(category) }}</td>
                 <td data-label="Productos" class="numeric">{{ category.products_count }}</td>
                 <td data-label="Estado"><span class="status-badge" [class.status-badge--inactive]="!category.active">{{ getCategoryStatus(category) }}</span></td>

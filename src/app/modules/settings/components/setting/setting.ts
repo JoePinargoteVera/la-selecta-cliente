@@ -43,7 +43,6 @@ type SettingSection = 'company' | 'business' | 'taxes' | 'payments' | 'warehouse
 interface SettingTab {
   id: SettingSection;
   label: string;
-  description: string;
   icon: string;
 }
 
@@ -82,43 +81,36 @@ export class Setting {
     {
       id: 'company',
       label: 'Empresa',
-      description: 'Datos fiscales y operativos de la compania.',
       icon: 'corporate_fare',
     },
     {
       id: 'taxes',
       label: 'Impuestos',
-      description: 'Gestion de impuestos para la emision de comprobantes.',
       icon: 'percent',
     },
     {
       id: 'payments',
       label: 'Pagos',
-      description: 'Formas de pago disponibles al facturar.',
       icon: 'payments',
     },
     {
       id: 'warehouses',
       label: 'Bodegas',
-      description: 'Lugares físicos donde se recibe y controla inventario.',
       icon: 'warehouse',
     },
     {
       id: 'business',
       label: 'Administración empresarial',
-      description: 'Decisiones sobre precios, costos y avisos.',
       icon: 'tune',
     },
     {
       id: 'certificate',
       label: 'Certificado digital',
-      description: 'Configuracion de firma electronica.',
       icon: 'verified_user',
     },
     {
       id: 'mail',
       label: 'Correo',
-      description: 'Configura el envío de invitaciones desde este equipo.',
       icon: 'mail',
     },
   ];
@@ -159,18 +151,18 @@ export class Setting {
     },
     {
       id: 'price_changed',
-      label: 'Precio automatizado',
-      description: 'Cuando la política actualiza el precio de venta.',
+      label: 'Cambio automático de precio',
+      description: 'Tras recibir una compra.',
     },
     {
       id: 'low_stock',
-      label: 'Stock mínimo',
-      description: 'Cuando una salida alcanza el mínimo de una bodega.',
+      label: 'Stock en mínimo',
+      description: 'Al alcanzar el mínimo de la bodega tras una salida.',
     },
     {
       id: 'lot_expiring',
       label: 'Lote próximo a vencer',
-      description: 'Revisión diaria de lotes con existencias.',
+      description: 'Revisión diaria de lotes con stock.',
     },
   ];
   readonly notificationChannels: ReadonlyArray<{ id: BusinessNotificationChannel; label: string }> =

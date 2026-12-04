@@ -46,12 +46,11 @@ describe('CustomerNew', () => {
     expect(component.customerForm.enabled).toBe(true);
   });
 
-  it('shows a fixed partner type and only keeps the identification type select', () => {
+  it('names the partner type in the title and only offers an identification type select', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.textContent).toContain('Tipo de registro');
-    expect(element.textContent).toContain('Cliente');
+    expect(element.querySelector('h2')?.textContent?.trim()).toBe('Nuevo cliente');
     expect(element.querySelectorAll('select')).toHaveLength(1);
   });
 

@@ -206,6 +206,28 @@ export const routes: Routes = [
         title: 'Facturas | La Selecta',
       },
       {
+        path: 'credit-notes/new',
+        loadComponent: () => import('./modules/credit-notes/components/credit-notes/credit-notes').then(module => module.CreditNotes),
+        canActivate: [permissionGuard],
+        canDeactivate: [pendingChangesGuard],
+        data: { permission: PERMISSIONS.DOCUMENTS_CREATE, mode: 'new' },
+        title: 'Nueva nota de crédito | La Selecta',
+      },
+      {
+        path: 'credit-notes/:id',
+        loadComponent: () => import('./modules/credit-notes/components/credit-notes/credit-notes').then(module => module.CreditNotes),
+        canActivate: [permissionGuard],
+        data: { permission: PERMISSIONS.DOCUMENTS_READ, mode: 'detail' },
+        title: 'Nota de crédito | La Selecta',
+      },
+      {
+        path: 'credit-notes',
+        loadComponent: () => import('./modules/credit-notes/components/credit-notes/credit-notes').then(module => module.CreditNotes),
+        canActivate: [permissionGuard],
+        data: { permission: PERMISSIONS.DOCUMENTS_READ, mode: 'list' },
+        title: 'Notas de crédito | La Selecta',
+      },
+      {
         path: 'receivables',
         loadComponent: () =>
           import('./modules/receivables/components/receivables/receivables').then(

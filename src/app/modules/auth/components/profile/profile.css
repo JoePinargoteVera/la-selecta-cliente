@@ -28,7 +28,6 @@ form .ui-button { justify-self: start; }
 .profile-facts { display: flex; align-items: baseline; flex-wrap: wrap; gap: .35rem .7rem; padding: .8rem 1rem; border-radius: var(--radius-lg); background: var(--surface-container); }
 .profile-facts span { color: var(--on-surface-variant); font-size: .8rem; }
 .profile-facts strong { color: var(--on-surface); font-size: .9rem; }
-.profile-facts small { flex-basis: 100%; color: var(--on-surface-variant); }
 .profile-hint { margin: 0; color: var(--on-surface-variant); font-size: .8rem; line-height: 1.55; }
 @media (max-width: 68rem) { .profile-grid { grid-template-columns: 1fr; } }
 @media (max-width: 42rem) { .profile-identity { align-items: flex-start; flex-wrap: wrap; } .profile-identity__meta { justify-items: start; width: 100%; padding-top: .8rem; border-top: 1px solid var(--outline-variant); text-align: left; } .profile-fields { grid-template-columns: 1fr; } }

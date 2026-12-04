@@ -3,7 +3,6 @@
     <header class="page-heading">
       <div>
         <h1>Reportes del negocio</h1>
-        <p>Ventas, gastos y resultados. La información para decidir tu siguiente paso.</p>
       </div>
       <div class="export-actions" role="group" aria-label="Exportar reporte">
         <button
@@ -85,15 +84,11 @@
               [attr.aria-selected]="activeView() === view.value"
               [attr.tabindex]="activeView() === view.value ? 0 : -1"
               [class.active]="activeView() === view.value"
-              [attr.title]="view.label + ' · ' + viewDescriptions[view.value]"
               (click)="selectView(view.value)"
               (keydown)="moveTab($event, view.value)"
             >
               <app-icon [name]="view.icon" aria-hidden="true" />
-              <span
-                ><strong>{{ view.label }}</strong
-                ><small>{{ viewDescriptions[view.value] }}</small></span
-              >
+              <strong>{{ view.label }}</strong>
             </button>
           }
         </nav>
@@ -145,9 +140,7 @@
               <span>Comparar período anterior</span>
             </label>
             <p class="filter-feedback" role="status">
-              {{
-                isLoading() ? 'Actualizando resultados…' : 'Los filtros se aplican automáticamente'
-              }}
+              {{ isLoading() ? 'Actualizando…' : '' }}
             </p>
           </div>
 
@@ -305,18 +298,19 @@
               </div>
             </details>
             <details class="filter-scope">
-              <summary>Qué cambia con cada filtro</summary>
+              <summary>Alcance de los filtros</summary>
               <p>
-                Producto y categoría: ventas, impuestos, margen, compras y stock. Cliente: ventas y
-                cobros. Proveedor: compras, gastos y obligaciones.
+                <strong>Producto y categoría</strong> · ventas, impuestos, margen, compras y stock.<br />
+                <strong>Cliente</strong> · ventas, cobros y cuentas por cobrar.<br />
+                <strong>Proveedor</strong> · compras, gastos y cuentas por pagar.
               </p>
               <p>
-                Método de pago: cobros y pagos; no modifica las ventas facturadas. Usuario: emisor
-                en ventas e incidencias, responsable en cobros. Almacén: ventas, compras y stock.
+                <strong>Método de pago</strong> · cobros y pagos.<br />
+                <strong>Usuario</strong> · emisor en ventas e incidencias, responsable en cobros y gastos.<br />
+                <strong>Almacén</strong> · ventas, compras y stock.
               </p>
               <p>
-                Los filtros sin relación con un indicador no lo modifican. Las comparaciones de
-                semana, mes, trimestre y año usan las mismas fechas desplazadas al período anterior.
+                Semana, mes, trimestre y año se comparan con las fechas equivalentes del período anterior.
               </p>
             </details>
           }
@@ -350,14 +344,13 @@
         @if (isLoading() && !report()) {
           <div class="loading-state" aria-live="polite" aria-busy="true">
             <span></span><span></span><span></span>
-            <p>Consultando movimientos e información histórica…</p>
+            <p>Cargando reporte…</p>
           </div>
         } @else if (report(); as analytics) {
           <section class="period-ledger" aria-label="Indicadores principales" aria-live="polite">
             <header>
               <div class="analysis-title">
                 <h2>{{ viewTitles[activeView()] }}</h2>
-                <p>{{ viewDescriptions[activeView()] }}</p>
               </div>
               <div class="period-context">
                 <span
@@ -412,14 +405,13 @@
           >
             @if (activeView() === 'products' && !filters().product_id) {
               <p class="filter-feedback">
-                Selecciona un producto para ver la evolución diaria de su precio y costo.
+                Selecciona un producto para ver su historial de precio y costo.
               </p>
             }
             @if (activeView() === 'team') {
               <p>
-                Comprobantes pendientes: {{ analytics.attention.pending_documents.total }} ·
-                Rechazados: {{ analytics.attention.pending_documents.rejected }}. Estos indicadores
-                son incidencias de emisión, no evaluaciones de desempeño del usuario.
+                Incidencias de emisión · {{ analytics.attention.pending_documents.total }} pendientes ·
+                {{ analytics.attention.pending_documents.rejected }} rechazados
               </p>
             }
             @if (activeView() === 'sales') {
@@ -428,7 +420,7 @@
                   <div class="section-heading">
                     <div>
                       <h2>Ventas y caja en el tiempo</h2>
-                      <p>Facturación, cobros y gastos por separado. {{ chartGrouping() }}</p>
+                      <p>{{ chartGrouping() }}</p>
                     </div>
                     <div class="legend">
                       <span data-series="sales">Vendido</span
@@ -444,7 +436,6 @@
                         name="show_chart"
                       />
                       <h3>No hay movimientos en este período</h3>
-                      <p>Prueba otro rango o registra una operación para iniciar la comparación.</p>
                     </div>
                   } @else {
                     <div class="chart-frame">
@@ -519,7 +510,7 @@
                   aria-label="Distribución de ventas por categoría"
                 >
                   <h3>Ventas por categoría</h3>
-                  <p>Ingreso neto sin impuestos. Distribución de los saldos positivos.</p>
+                  <p>Ingreso neto positivo, sin impuestos</p>
                   <app-category-pie-chart
                     [items]="salesPieItems()"
                     title="Ventas por categoría"
@@ -533,7 +524,7 @@
                 </summary>
                 <section aria-label="Tendencia de ventas y cobros">
                   <h3>Evolución de ventas y cobros</h3>
-                  <p>{{ chartGrouping() }} Los valores se expresan en USD.</p>
+                  <p>{{ chartGrouping() }}</p>
                   <app-sales-line-chart
                     [points]="chartSeries()"
                     title="Evolución de ventas y cobros"
@@ -593,10 +584,7 @@
                 <div class="analytical-visuals single-visual">
                   <section aria-label="Evolución del precio y costo unitario del producto">
                     <h3>Precio y costo unitario del producto</h3>
-                    <p>
-                      Promedios ponderados por unidades vendidas, sin impuestos. Se muestran hasta
-                      12 intervalos del período.
-                    </p>
+                    <p>Promedios por unidad, sin impuestos · hasta 12 intervalos</p>
                     <app-sales-line-chart
                       [points]="productPriceSeries()"
                       title="Precio y costo unitario del producto"
@@ -609,9 +597,7 @@
               <div class="section-heading">
                 <div>
                   <h2>Productos y margen histórico</h2>
-                  <p>
-                    Ordenados por ingreso neto. El costo corresponde al registrado en cada venta.
-                  </p>
+                  <p>Costo registrado al vender</p>
                 </div>
               </div>
               <div
@@ -687,10 +673,7 @@
             @if (activeView() === 'customers') {
               <div class="section-heading">
                 <div>
-                  <h2>Clientes y señales de continuidad</h2>
-                  <p>
-                    Compra, frecuencia, última actividad y cartera pendiente en una misma lectura.
-                  </p>
+                  <h2>Actividad por cliente</h2>
                 </div>
               </div>
               <div
@@ -774,7 +757,7 @@
               <div class="section-heading">
                 <div>
                   <h2>Proveedores y obligaciones</h2>
-                  <p>Compra neta de devoluciones, pagos realizados y saldo pendiente.</p>
+                  <p>Compras netas de devoluciones</p>
                 </div>
               </div>
               <div
@@ -833,10 +816,8 @@
             @if (activeView() === 'payments') {
               <div class="analytical-visuals">
                 <section aria-label="Cobros en el tiempo">
-                  <h3>Evolución de cobros</h3>
-                  <p>
-                    Cobros netos de reversos según la fecha del movimiento. {{ chartGrouping() }}
-                  </p>
+                  <h3>Cobros netos por fecha</h3>
+                  <p>{{ chartGrouping() }}</p>
                   <app-sales-line-chart
                     [points]="paymentLineSeries()"
                     title="Evolución de cobros"
@@ -846,7 +827,6 @@
                 </section>
                 <section aria-label="Cobros por método de pago">
                   <h3>Cobros por método</h3>
-                  <p>Composición de cobros netos por método en el período seleccionado.</p>
                   <app-category-pie-chart
                     [items]="paymentPieItems()"
                     title="Cobros por método de pago"
@@ -858,14 +838,14 @@
             @if (activeView() === 'expenses') {
               <div class="section-heading">
                 <div>
-                  <h2>Gasto operativo por categoría</h2>
-                  <p>Devengado no anulado; las compras de inventario se presentan por separado.</p>
+                  <h2>Gastos operativos</h2>
+                  <p>Devengados, sin anulaciones ni compras de inventario</p>
                 </div>
               </div>
               <div class="analytical-visuals">
                 <section aria-label="Gastos en el tiempo">
                   <h3>Evolución de gastos</h3>
-                  <p>Gastos operativos devengados por fecha. {{ chartGrouping() }}</p>
+                  <p>{{ chartGrouping() }}</p>
                   <app-sales-line-chart
                     [points]="expenseLineSeries()"
                     title="Evolución de gastos operativos"
@@ -875,7 +855,6 @@
                 </section>
                 <section aria-label="Distribución de gastos por categoría">
                   <h3>Gastos por categoría</h3>
-                  <p>Distribución de los gastos operativos del período seleccionado.</p>
                   <app-category-pie-chart
                     [items]="expensePieItems()"
                     title="Gastos por categoría"
@@ -903,7 +882,7 @@
                       class="app-icon ui-empty-icon"
                       aria-hidden="true"
                       name="receipt_long"
-                    />No existen gastos en el período seleccionado.
+                    />No hay gastos en este período.
                   </p>
                 }
               </div>
@@ -913,7 +892,6 @@
               <div class="section-heading">
                 <div>
                   <h2>Puente de rentabilidad</h2>
-                  <p>Una aproximación gerencial reproducible, no un estado de resultados formal.</p>
                 </div>
               </div>
               <div class="profit-bridge">
@@ -951,10 +929,7 @@
               <div class="analytical-visuals single-visual">
                 <section aria-label="Ingreso neto y costo de ventas en el tiempo">
                   <h3>Ingreso neto y costo de ventas</h3>
-                  <p>
-                    Compara ambos importes para ver la evolución del margen bruto.
-                    {{ chartGrouping() }}
-                  </p>
+                  <p>{{ chartGrouping() }}</p>
                   <app-sales-line-chart
                     [points]="profitabilityLineSeries()"
                     title="Ingreso neto y costo de ventas"
@@ -974,7 +949,9 @@
             @if (detailTable(); as table) {
               <section class="detail-ledger">
                 <h3>{{ table.title }}</h3>
-                <p>{{ table.note }}</p>
+                @if (table.note) {
+                  <p>{{ table.note }}</p>
+                }
                 <div class="ui-table-region">
                   <table appPaginateTable class="ui-table">
                     <thead>
@@ -1009,13 +986,6 @@
             }
           </section>
 
-          <footer class="scope-note">
-            <app-icon name="info" aria-hidden="true" />
-            <p>
-              {{ analytics.meta.scope_notes['product_and_category'] }}
-              {{ analytics.meta.scope_notes['payment_method'] }}
-            </p>
-          </footer>
         }
       </div>
     </div>

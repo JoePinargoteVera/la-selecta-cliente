@@ -204,7 +204,7 @@ export interface PosRefund {
   cash_session_id: string;
   total: string;
   status: 'completed' | 'reversed';
-  fiscal_status: 'credit_note_required' | 'credit_note_issued' | 'not_required';
+  fiscal_status: 'credit_note_required' | 'credit_note_issued' | 'not_required' | 'not_permitted';
   reason: string;
   restock: boolean;
   processed_at: string;

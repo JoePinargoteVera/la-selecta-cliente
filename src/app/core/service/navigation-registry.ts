@@ -69,6 +69,12 @@ export class NavigationRegistry {
           permission: PERMISSIONS.PARTNERS_READ,
         },
         {
+          label: 'Notas de crédito',
+          path: '/credit-notes',
+          icon: 'receipt_long',
+          permission: PERMISSIONS.DOCUMENTS_READ,
+        },
+        {
           label: 'Proveedores',
           path: '/suppliers',
           icon: 'local_shipping',

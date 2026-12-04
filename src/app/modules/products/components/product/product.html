@@ -2,7 +2,6 @@
   <header class="record-page__heading">
     <div>
       <h1>Productos</h1>
-      <p>El catálogo de La Selecta: precios, clasificación y disponibilidad para la venta.</p>
     </div>
     <div class="record-actions">
       <a routerLink="/inventory" class="ui-button ui-button--secondary"
@@ -20,22 +19,21 @@
   <section class="record-strip" aria-label="Resumen del catálogo">
     <div>
       <span>Productos en el catálogo</span><strong>{{ totalProducts() }}</strong
-      ><small>Total de registros</small>
+      >
     </div>
     <div>
       <span>En esta página</span><strong>{{ filteredProducts().length }}</strong
-      ><small>Resultados del listado actual</small>
+      >
     </div>
     <div>
       <span>Activos en esta página</span><strong>{{ activeProducts() }}</strong
-      ><small>Disponibles para operar</small>
+      >
     </div>
   </section>
   <section class="record-register" aria-labelledby="product-register-title">
     <div class="record-register__heading">
       <div>
         <h2 id="product-register-title">Catálogo de productos</h2>
-        <p>Abre una ficha para consultar o actualizar el producto.</p>
       </div>
       <label class="record-search"
         ><app-icon aria-hidden="true" name="search" /><input

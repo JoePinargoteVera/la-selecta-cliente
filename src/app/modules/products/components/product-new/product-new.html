@@ -18,7 +18,6 @@
     <header class="record-sheet__header">
       <div>
         <h2 id="product-new-title">Nuevo producto</h2>
-        <p>Prepara el producto para la venta y el control de existencias.</p>
       </div>
       <button
         type="button"
@@ -30,210 +29,184 @@
       </button>
     </header>
     <div class="record-sheet__body">
-      <div class="record-layout">
-        <aside class="record-context">
-          <div class="record-context__mark"><app-icon aria-hidden="true" name="inventory_2" /></div>
-          <h3>Alta en el catálogo</h3>
-          <p>Completa la identidad, el precio y la forma de controlar este registro.</p>
-          <dl>
+      <div class="record-sections">
+        <section class="record-section">
+          <div class="record-section__heading">
             <div>
-              <dt>Información básica</dt>
-              <dd>Nombre y clasificación</dd>
+              <h3>Identidad del producto</h3>
             </div>
-            <div>
-              <dt>Venta</dt>
-              <dd>Precio e impuesto</dd>
-            </div>
-            <div>
-              <dt>Operación</dt>
-              <dd>Unidad y existencias</dd>
-            </div>
-          </dl>
-          <p>Los campos de inventario se adaptan al tipo de producto que selecciones.</p>
-        </aside>
-        <div class="record-sections">
-          <section class="record-section">
-            <div class="record-section__heading">
-              <div>
-                <h3>Identidad del producto</h3>
-                <p>Un nombre claro y sus códigos facilitan encontrarlo al vender.</p>
-              </div>
-            </div>
-            <div class="record-grid">
-              <div class="record-wide">
-                <app-record-field label="Nombre del producto" [error]="getError('name')"
-                  ><input #nameInput formControlName="name" type="text"
-                /></app-record-field>
-              </div>
-              <app-record-field label="Código de barras"
-                ><input
-                  #barcodeInput
-                  formControlName="barcode"
-                  inputmode="numeric"
-                  autocomplete="off"
-                  (keydown.enter)="captureBarcode($event)"
-                  aria-describedby="product-barcode-status"
-                /><small
-                  id="product-barcode-status"
-                  aria-live="polite"
-                  [class.form-error]="
-                    barcodeStatus() === 'duplicate' || barcodeStatus() === 'error'
-                  "
-                  >{{ barcodeMessage() }}</small
-                ></app-record-field
-              ><app-record-field label="SKU" hint="Se genera desde el nombre si queda vacío."
-                ><input formControlName="sku" type="text"
+          </div>
+          <div class="record-grid">
+            <div class="record-wide">
+              <app-record-field label="Nombre del producto" [error]="getError('name')"
+                ><input #nameInput formControlName="name" type="text"
               /></app-record-field>
-              <div class="record-wide">
-                <app-record-field label="Descripción">
-                  <textarea formControlName="description" rows="3"></textarea>
-                </app-record-field>
-              </div>
             </div>
-          </section>
-          <section class="record-section">
-            <div class="record-section__heading">
-              <div>
-                <h3>Clasificación</h3>
-                <p>Elige dónde se organiza y cómo se mide.</p>
-              </div>
+            <app-record-field label="Código de barras"
+              ><input
+                #barcodeInput
+                formControlName="barcode"
+                inputmode="numeric"
+                autocomplete="off"
+                (keydown.enter)="captureBarcode($event)"
+                aria-describedby="product-barcode-status"
+              /><small
+                id="product-barcode-status"
+                aria-live="polite"
+                [class.form-error]="
+                  barcodeStatus() === 'duplicate' || barcodeStatus() === 'error'
+                "
+                >{{ barcodeMessage() }}</small
+              ></app-record-field
+            ><app-record-field label="SKU" hint="Se genera desde el nombre si queda vacío."
+              ><input formControlName="sku" type="text"
+            /></app-record-field>
+            <div class="record-wide">
+              <app-record-field label="Descripción">
+                <textarea formControlName="description" rows="3"></textarea>
+              </app-record-field>
             </div>
-            <div class="record-grid">
-              <app-record-field label="Tipo"
-                ><select formControlName="type">
-                  <option value="product">Producto</option>
-                  <option value="service">Servicio</option>
-                  <option value="raw_material">Materia prima</option>
-                </select></app-record-field
-              ><app-record-field label="Unidad base"
-                ><select formControlName="base_unit_id" required>
-                  @for (unit of units(); track unit.id) {
-                    <option [value]="unit.id">{{ unit.name }} ({{ unit.symbol }})</option>
-                  }
-                </select></app-record-field
-              ><app-record-field label="Categoría"
-                ><select formControlName="category_id" (change)="onCategoryChange()">
-                  <option value="">Sin categoría</option>
-                  @for (category of categories(); track category.id) {
-                    <option [value]="category.id">{{ category.name }}</option>
-                  }
-                  @if (canCreateCategory) {
-                    <option value="__create__">Crear categoría…</option>
-                  }
-                </select></app-record-field
-              ><app-record-field label="Impuesto"
-                ><select formControlName="tax_id">
-                  <option value="">Sin impuesto</option>
-                  @for (tax of taxes(); track tax.id) {
-                    <option [value]="tax.id">{{ tax.name }} ({{ tax.percentage }}%)</option>
-                  }
-                </select></app-record-field
-              >
+          </div>
+        </section>
+        <section class="record-section">
+          <div class="record-section__heading">
+            <div>
+              <h3>Clasificación</h3>
             </div>
-          </section>
-          @if (creatingCategory()) {
-            <div class="record-note">
-              <div class="record-input-field">
-                <label for="new-category-name">Nueva categoría</label
-                ><input
-                  id="new-category-name"
-                  [value]="categoryName()"
-                  (input)="categoryName.set($any($event.target).value)"
-                  (keydown.enter)="$event.preventDefault(); saveCategory()"
-                  maxlength="255"
-                />
-                @if (categoryError()) {
-                  <p class="form-error" role="alert">{{ categoryError() }}</p>
+          </div>
+          <div class="record-grid">
+            <app-record-field label="Tipo"
+              ><select formControlName="type">
+                <option value="product">Producto</option>
+                <option value="service">Servicio</option>
+                <option value="raw_material">Materia prima</option>
+              </select></app-record-field
+            ><app-record-field label="Unidad base"
+              ><select formControlName="base_unit_id" required>
+                @for (unit of units(); track unit.id) {
+                  <option [value]="unit.id">{{ unit.name }} ({{ unit.symbol }})</option>
                 }
-                <div class="record-actions">
-                  <button
-                    type="button"
-                    class="ui-button ui-button--primary"
-                    [disabled]="categorySaving()"
-                    (click)="saveCategory()"
-                  >
-                    {{ categorySaving() ? 'Creando…' : 'Crear y seleccionar' }}</button
-                  ><button
-                    type="button"
-                    class="ui-button ui-button--secondary"
-                    (click)="creatingCategory.set(false)"
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              </div>
-            </div>
-          }
-          <section class="record-section">
-            <div class="record-section__heading">
-              <div>
-                <h3>Precio de venta</h3>
-                <p>Define el importe que se utilizará al facturar.</p>
-              </div>
-            </div>
-            <div class="record-grid">
-              <app-record-field label="Precio de venta"
-                ><input
-                  formControlName="price"
-                  type="number"
-                  min="0"
-                  step="0.000001"
-                  inputmode="decimal" /></app-record-field
-              ><label class="record-toggle"
-                ><input
-                  formControlName="tax_included"
-                  type="checkbox"
-                  class="ui-switch-input"
-                />Precio incluye impuesto</label
-              >
-            </div>
-          </section>
-          @if (productForm.controls.type.value !== 'service') {
-            <section class="record-section">
-              <div class="record-section__heading">
-                <div>
-                  <h3>Control de existencias</h3>
-                  <p>Configura las cantidades y la trazabilidad del producto.</p>
-                </div>
-              </div>
-              <div class="record-grid">
-                <label class="record-toggle"
-                  ><input formControlName="track_inventory" type="checkbox" />Controlar
-                  existencias</label
-                ><label class="record-toggle"
-                  ><input formControlName="allow_fractional_quantity" type="checkbox" />Cantidades
-                  fraccionarias</label
+              </select></app-record-field
+            ><app-record-field label="Categoría"
+              ><select formControlName="category_id" (change)="onCategoryChange()">
+                <option value="">Sin categoría</option>
+                @for (category of categories(); track category.id) {
+                  <option [value]="category.id">{{ category.name }}</option>
+                }
+                @if (canCreateCategory) {
+                  <option value="__create__">Crear categoría…</option>
+                }
+              </select></app-record-field
+            ><app-record-field label="Impuesto"
+              ><select formControlName="tax_id">
+                <option value="">Sin impuesto</option>
+                @for (tax of taxes(); track tax.id) {
+                  <option [value]="tax.id">{{ tax.name }} ({{ tax.percentage }}%)</option>
+                }
+              </select></app-record-field
+            >
+          </div>
+        </section>
+        @if (creatingCategory()) {
+          <div class="record-note">
+            <div class="record-input-field">
+              <label for="new-category-name">Nueva categoría</label
+              ><input
+                id="new-category-name"
+                [value]="categoryName()"
+                (input)="categoryName.set($any($event.target).value)"
+                (keydown.enter)="$event.preventDefault(); saveCategory()"
+                maxlength="255"
+              />
+              @if (categoryError()) {
+                <p class="form-error" role="alert">{{ categoryError() }}</p>
+              }
+              <div class="record-actions">
+                <button
+                  type="button"
+                  class="ui-button ui-button--primary"
+                  [disabled]="categorySaving()"
+                  (click)="saveCategory()"
                 >
-                @if (productForm.controls.track_inventory.value) {
-                  <app-record-field
-                    label="Stock mínimo"
-                    hint="Se aplica a cada bodega al registrar su primera existencia."
-                    ><input
-                      formControlName="minimum_stock"
-                      type="number"
-                      min="0"
-                      [step]="
-                        productForm.controls.allow_fractional_quantity.value ? '0.000001' : '1'
-                      "
-                      required /></app-record-field
-                  ><label class="record-toggle"
-                    ><input formControlName="track_batches" type="checkbox" />Seguimiento por
-                    lotes</label
-                  ><label class="record-toggle"
-                    ><input formControlName="track_expiration" type="checkbox" />Control de
-                    caducidad</label
-                  ><label class="record-toggle"
-                    ><input formControlName="track_serial_numbers" type="checkbox" />Números de
-                    serie</label
-                  >
-                }
+                  {{ categorySaving() ? 'Creando…' : 'Crear y seleccionar' }}</button
+                ><button
+                  type="button"
+                  class="ui-button ui-button--secondary"
+                  (click)="creatingCategory.set(false)"
+                >
+                  Cancelar
+                </button>
               </div>
-            </section>
-          }
-          @if (apiError()) {
-            <div class="ui-alert ui-alert--error" role="alert">{{ apiError() }}</div>
-          }
-        </div>
+            </div>
+          </div>
+        }
+        <section class="record-section">
+          <div class="record-section__heading">
+            <div>
+              <h3>Precio de venta</h3>
+            </div>
+          </div>
+          <div class="record-grid">
+            <app-record-field label="Precio de venta"
+              ><input
+                formControlName="price"
+                type="number"
+                min="0"
+                step="0.000001"
+                inputmode="decimal" /></app-record-field
+            ><label class="record-toggle"
+              ><input
+                formControlName="tax_included"
+                type="checkbox"
+                class="ui-switch-input"
+              />Precio incluye impuesto</label
+            >
+          </div>
+        </section>
+        @if (productForm.controls.type.value !== 'service') {
+          <section class="record-section">
+            <div class="record-section__heading">
+              <div>
+                <h3>Control de existencias</h3>
+              </div>
+            </div>
+            <div class="record-grid">
+              <label class="record-toggle"
+                ><input formControlName="track_inventory" type="checkbox" />Controlar
+                existencias</label
+              ><label class="record-toggle"
+                ><input formControlName="allow_fractional_quantity" type="checkbox" />Cantidades
+                fraccionarias</label
+              >
+              @if (productForm.controls.track_inventory.value) {
+                <app-record-field
+                  label="Stock mínimo"
+                  hint="Se aplica a cada bodega al registrar su primera existencia."
+                  ><input
+                    formControlName="minimum_stock"
+                    type="number"
+                    min="0"
+                    [step]="
+                      productForm.controls.allow_fractional_quantity.value ? '0.000001' : '1'
+                    "
+                    required /></app-record-field
+                ><label class="record-toggle"
+                  ><input formControlName="track_batches" type="checkbox" />Seguimiento por
+                  lotes</label
+                ><label class="record-toggle"
+                  ><input formControlName="track_expiration" type="checkbox" />Control de
+                  caducidad</label
+                ><label class="record-toggle"
+                  ><input formControlName="track_serial_numbers" type="checkbox" />Números de
+                  serie</label
+                >
+              }
+            </div>
+          </section>
+        }
+        @if (apiError()) {
+          <div class="ui-alert ui-alert--error" role="alert">{{ apiError() }}</div>
+        }
       </div>
     </div>
     <footer class="record-sheet__footer">
@@ -243,9 +216,9 @@
         (click)="goBack()"
         [disabled]="isLoading()"
       >
-        Descartar</button
-      ><small>Revisa los datos antes de guardar el producto.</small
-      ><button
+        Descartar
+      </button>
+      <button
         type="submit"
         class="ui-button ui-button--primary"
         [disabled]="isLoading()"

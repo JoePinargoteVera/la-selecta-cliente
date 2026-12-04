@@ -15,6 +15,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { FormField, applyEach, form, min, required, submit } from '@angular/forms/signals';
 import {
   Subject,
@@ -58,7 +59,7 @@ type PosDialog =
 
 @Component({
   selector: 'app-pos',
-  imports: [AppIcon, PaginateTableDirective, CommonModule, FormField, FocusTrapDirective],
+  imports: [AppIcon, PaginateTableDirective, CommonModule, FormField, FocusTrapDirective, RouterLink],
   templateUrl: './pos.html',
   styleUrl: './pos.css',
 })
@@ -106,6 +107,7 @@ export class Pos implements OnInit {
   readonly refundableSales = signal<Invoice[]>([]);
   readonly refundSale = signal<Invoice | null>(null);
   readonly refundConfirmation = signal<string | null>(null);
+  readonly refundCreditNoteSource = signal<{ invoice: string; refund: string } | null>(null);
   readonly resumedDocumentId = signal<string | null>(null);
   readonly result = signal<PosSaleResult | null>(null);
   readonly lastSaleVisible = signal(true);
@@ -1032,6 +1034,7 @@ export class Pos implements OnInit {
     if (!registerId || !this.auth.hasPermission(PERMISSIONS.POS_REFUND)) return;
     this.isSubmitting.set(true);
     this.refundConfirmation.set(null);
+    this.refundCreditNoteSource.set(null);
     this.refundSale.set(null);
     this.pos
       .salesForRefund(registerId)
@@ -1092,6 +1095,10 @@ export class Pos implements OnInit {
           `Reembolso de ${this.money(Number(refund.total))} registrado. La nota de crédito consta como pendiente.`,
         );
         this.refundSale.set(null);
+        this.refundCreditNoteSource.set(refund.fiscal_status === 'credit_note_required' ? { invoice: sale.id, refund: refund.id } : null);
+        if (refund.fiscal_status === 'not_permitted') {
+          this.refundConfirmation.set('Reembolso registrado. La factura de consumidor final transmitida al SRI no admite nota de crédito.');
+        }
         this.refundableSales.update((sales) => sales.filter((item) => item.id !== sale.id));
       } catch (error) {
         this.error.set(this.apiMessage(error, 'No se pudo completar la devolución.'));

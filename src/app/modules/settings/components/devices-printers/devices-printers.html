@@ -1,7 +1,7 @@
 <main class="device-page">
   <div class="device-shell">
     <header class="device-heading">
-      <div><h1>Dispositivos e impresoras</h1><p>Administra los periféricos de esta estación de trabajo.</p></div>
+      <div><h1>Dispositivos e impresoras</h1></div>
       <button type="button" class="ui-button ui-button--secondary" (click)="refresh()" [disabled]="loading()" [attr.aria-busy]="loading()">
         @if (!loading()) { <app-icon class="app-icon" aria-hidden="true" name="refresh" /> }{{ loading() ? 'Actualizando…' : 'Actualizar estado' }}
       </button>
@@ -72,7 +72,7 @@
             }
             <button type="button" class="text-action" (click)="remove(device)">Quitar registro local</button>
           } @else {
-            <div class="detail-empty"><app-icon class="app-icon" aria-hidden="true" name="touch_app" /><h2>Selecciona un dispositivo</h2><p>Consulta su conexión, estado y uso previsto.</p></div>
+            <div class="detail-empty"><app-icon class="app-icon" aria-hidden="true" name="touch_app" /><h2>Selecciona un dispositivo</h2></div>
           }
         </aside>
       </div>

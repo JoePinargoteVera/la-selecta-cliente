@@ -3,7 +3,6 @@
     <header class="page-heading">
       <div>
         <h1>Inventario</h1>
-        <p>Consulta existencias, reservas, mínimos y valor por bodega desde el mismo registro.</p>
       </div>
       <a routerLink="/products" class="ui-button ui-button--secondary">Administrar productos</a>
     </header>
@@ -97,10 +96,6 @@
       <header>
         <div>
           <h2>Existencias por bodega</h2>
-          <p>
-            Selecciona un registro para administrar el stock y revisar su trazabilidad sin salir de
-            Inventario.
-          </p>
         </div>
         <span>{{ pagination()?.total ?? 0 }} registros</span>
       </header>
@@ -791,7 +786,6 @@
                     </dd>
                   </div>
                 </dl>
-                <p>Consulta las existencias y los movimientos asociados a este producto.</p>
               </aside>
               <div class="record-sections">
                 @if (actionError()) {
@@ -801,7 +795,6 @@
                   <div class="record-section__heading">
                     <div>
                       <h3>Operación de existencias</h3>
-                      <p>Selecciona el movimiento y la cantidad que vas a registrar.</p>
                     </div>
                   </div>
                   <div class="record-grid">
@@ -841,7 +834,6 @@
                     <div class="record-section__heading">
                       <div>
                         <h3>Origen y destino</h3>
-                        <p>Selecciona las bodegas del traspaso.</p>
                       </div>
                     </div>
                     <div class="record-grid">
@@ -874,7 +866,6 @@
                   <div class="record-section__heading">
                     <div>
                       <h3>Datos de trazabilidad</h3>
-                      <p>Identifica el motivo del movimiento y su lote, cuando corresponda.</p>
                     </div>
                   </div>
                   <div class="record-grid">
@@ -951,7 +942,6 @@
           <header class="record-sheet__header">
             <div>
               <h2 id="transformation-title">Orden de producción</h2>
-              <p>Procesa la materia prima y registra los productos resultantes.</p>
             </div>
             <button
               type="button"
@@ -1045,7 +1035,6 @@
                   <div class="record-section__heading production-lines-heading">
                     <div>
                       <h3>Productos resultantes</h3>
-                      <p>Agrega los cortes y registra su peso.</p>
                     </div>
                     <label class="record-input-field"
                       >Agregar producto<select

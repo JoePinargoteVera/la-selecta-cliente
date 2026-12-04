@@ -58,10 +58,6 @@ export class Customer implements OnInit {
   readonly pluralLabel = this.partnerRole === 'supplier' ? 'Proveedores' : 'Clientes';
   readonly singularLabel = this.partnerRole === 'supplier' ? 'proveedor' : 'cliente';
   readonly roleIcon = this.partnerRole === 'supplier' ? 'local_shipping' : 'group';
-  readonly description =
-    this.partnerRole === 'supplier'
-      ? 'Administra proveedores y abre su operación de compras y cuentas por pagar.'
-      : 'Administra clientes y abre su operación de facturación y cartera.';
   readonly canCreateCustomer = computed(() => this.auth.hasPermission(PERMISSIONS.PARTNERS_CREATE));
 
   ngOnInit(): void {

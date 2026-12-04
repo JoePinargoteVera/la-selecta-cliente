@@ -21,7 +21,7 @@ import {
   submit,
   validate,
 } from '@angular/forms/signals';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { PERMISSIONS } from '../../../../core/constants/permissions.constants';
 import { Auth } from '../../../auth/service/auth';
@@ -46,7 +46,7 @@ interface PaymentGroup {
 
 @Component({
   selector: 'app-receivables',
-  imports: [AppIcon, PaginateTableDirective, CommonModule, FormField, FocusTrapDirective],
+  imports: [AppIcon, PaginateTableDirective, CommonModule, FormField, FocusTrapDirective, RouterLink],
   templateUrl: './receivables.html',
   styleUrl: './receivables.css',
 })

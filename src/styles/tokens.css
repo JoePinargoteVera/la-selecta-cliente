@@ -1,8 +1,8 @@
 /* La Selecta. The public portal and every workspace share this contract. */
 :root {
-  --font-headline: 'Manrope', sans-serif;
-  --font-body: 'DM Sans', sans-serif;
-  --font-label: 'DM Sans', sans-serif;
+  --font-body: 'Source Sans 3', 'Segoe UI', sans-serif;
+  --font-headline: var(--font-body);
+  --font-label: var(--font-body);
   --radius: 0.375rem;
   --radius-lg: 0.625rem;
   --radius-xl: 1rem;

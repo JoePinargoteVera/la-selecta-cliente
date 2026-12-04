@@ -1,15 +1,14 @@
 <main class="login-page">
-  <section class="login-intro" aria-labelledby="login-intro-title">
-    <a class="login-brand" routerLink="/login"><img src="brand/selecta-mark.svg" width="64" height="64" alt=""><span><strong>La Selecta</strong><small>Tercena y despensa</small></span></a>
-    <div class="login-story"><h1 id="login-intro-title">Cada venta<br>cuenta.</h1><p>El día a día de La Selecta, en un mismo lugar. Atiende a tus clientes y mantén tu negocio en orden.</p></div>
-    <div class="login-capabilities"><div><app-icon name="point_of_sale" /><span>Ventas y facturación</span></div><div><app-icon name="inventory_2" /><span>Productos e inventario</span></div><div><app-icon name="payments" /><span>Caja y pagos</span></div></div>
-    <p class="login-signoff">Frescura en el mostrador. Claridad en tu negocio.</p>
-  </section>
+  <div class="login-intro">
+    <div class="login-brand">
+      <img src="brand/selecta-mark.svg" width="64" height="64" alt="" />
+      <div><strong>La Selecta</strong><small>Tercena y despensa</small></div>
+    </div>
+  </div>
 
   <section class="login-card" aria-labelledby="login-title">
     <header>
-      <h2 id="login-title">Iniciar sesión</h2>
-      <p>Bienvenido a La Selecta. Ingresa para comenzar.</p>
+      <h1 id="login-title">Iniciar sesión</h1>
     </header>
 
     <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>

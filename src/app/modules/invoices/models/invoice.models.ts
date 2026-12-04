@@ -116,6 +116,7 @@ export interface Invoice {
   payment_term?: { id: string; name: string; days: number; active: boolean } | null;
   due_date?: string | null;
   paid_amount?: number;
+  credited_amount?: number;
   balance?: number;
   payment_status?: 'unpaid' | 'partial' | 'paid' | 'overdue' | 'cancelled';
   receivables?: Array<{
@@ -124,6 +125,7 @@ export interface Invoice {
     due_date: string;
     amount: number;
     paid_amount: number;
+    credited_amount?: number;
     balance: number;
     status: string;
   }>;

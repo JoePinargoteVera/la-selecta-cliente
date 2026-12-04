@@ -132,13 +132,6 @@
   padding: 0 2rem;
   backdrop-filter: blur(12px);
 }
-.customer-topbar > div:first-of-type {
-  display: grid;
-}
-.customer-topbar small {
-  color: var(--on-surface-variant);
-  font-size: 0.7rem;
-}
 .customer-topbar__actions {
   display: flex;
   gap: 0.2rem;
@@ -229,12 +222,6 @@
     padding: 1.25rem 1rem;
   }
 }
-@media (max-width: 30rem) {
-  .customer-topbar > div:first-of-type small {
-    display: none;
-  }
-}
-
 .customer-sidebar { background:var(--sidebar-background); color:var(--sidebar-foreground); border:0; }
 .customer-sidebar nav a, .customer-sidebar__profile { color:var(--sidebar-muted); }
 .customer-sidebar nav a:hover { background:rgb(255 255 255 / 7%); color:var(--sidebar-foreground); }

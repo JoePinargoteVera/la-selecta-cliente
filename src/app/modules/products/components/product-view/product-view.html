@@ -16,7 +16,6 @@
     <header class="record-sheet__header">
       <div>
         <h2 id="product-view-title">Ficha de producto</h2>
-        <p>Información comercial, imágenes y control de existencias.</p>
       </div>
       <div class="record-actions">
         <span class="record-status">{{ productTypeLabel() }}</span
@@ -90,7 +89,6 @@
               <div class="record-section__heading">
                 <div>
                   <h3>Identidad del producto</h3>
-                  <p>Nombre, clasificación y códigos para encontrarlo en el catálogo.</p>
                 </div>
               </div>
               <div class="record-grid">
@@ -161,7 +159,6 @@
               <div class="record-section__heading">
                 <div>
                   <h3>Precio y facturación</h3>
-                  <p>Información que se utiliza al registrar la venta.</p>
                 </div>
               </div>
               <div class="record-grid">
@@ -239,7 +236,6 @@
               <div class="record-section__heading">
                 <div>
                   <h3>Unidad y control operativo</h3>
-                  <p>Configura cómo se mide y se controla este producto.</p>
                 </div>
                 <button
                   type="button"
@@ -348,7 +344,6 @@
                   <div class="record-section__heading">
                     <div>
                       <h3>Promociones asociadas</h3>
-                      <p>Ofertas configuradas para este producto.</p>
                     </div>
                   </div>
                   @for (offer of product.promotions; track offer.id) {

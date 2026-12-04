@@ -9,6 +9,7 @@ export interface Receivable {
   due_date: string;
   amount: number;
   paid_amount: number;
+  credited_amount?: number;
   balance: number;
   status: ReceivableStatus;
   document?: { id: string; number: string; issue_date: string; currency: string; status: string };
@@ -71,6 +72,7 @@ export interface AgingReport {
   totals: AgingTotals;
   receivables: Receivable[];
   credits: UnappliedCredit[];
+  credit_notes?: Array<{ id: string; number: string; partner_name: string; currency: string; available_amount: number }>;
   customers: Array<{ id: string; name: string; identification?: string | null }>;
 }
 

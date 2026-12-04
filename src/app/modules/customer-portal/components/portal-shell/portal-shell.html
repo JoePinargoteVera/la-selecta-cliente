@@ -35,7 +35,7 @@
   >
     <app-icon class="app-icon" aria-hidden="true" name="menu" />
   </button>
-  <div><strong>Portal de clientes</strong><small>Consulta y seguimiento de tu cuenta</small></div>
+  <strong>Portal de clientes</strong>
   <div class="customer-topbar__actions">
     <button
       class="ui-button ui-button--text ui-button--icon"
@@ -60,7 +60,7 @@
 @if (logoutConfirmationOpen()) {
   <div class="ui-modal-backdrop">
     <section class="ui-modal" appFocusTrap (focusTrapEscape)="cancelLogout()" role="dialog" aria-modal="true" aria-labelledby="portal-logout-title">
-      <header class="ui-modal__header"><div><h2 id="portal-logout-title">¿Cerrar sesión?</h2><p>Terminarás tu sesión en el portal de clientes.</p></div></header>
+      <header class="ui-modal__header"><div><h2 id="portal-logout-title">¿Cerrar sesión?</h2></div></header>
       <footer class="ui-modal__footer">
         <button type="button" class="ui-button ui-button--secondary" (click)="cancelLogout()" [disabled]="isLoggingOut()">Cancelar</button>
         <button type="button" class="ui-button ui-button--danger" (click)="confirmLogout()" [disabled]="isLoggingOut()">

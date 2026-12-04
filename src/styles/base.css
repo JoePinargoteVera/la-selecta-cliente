@@ -1,15 +1,8 @@
 @font-face {
-  font-family: 'Manrope';
-  src: url('/fonts/manrope-latin.woff2') format('woff2');
+  font-family: 'Source Sans 3';
+  src: url('./fonts/source-sans-3-latin.woff2') format('woff2');
   font-style: normal;
-  font-weight: 400 800;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'DM Sans';
-  src: url('/fonts/dm-sans-latin.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 400 800;
+  font-weight: 200 900;
   font-display: swap;
 }
 *,
@@ -37,6 +30,7 @@ body {
   background: var(--background);
   color: var(--on-surface);
   font-family: var(--font-body);
+  font-size-adjust: from-font;
   font-size: 0.9375rem;
   line-height: 1.55;
 }
@@ -55,13 +49,14 @@ h3,
 h4 {
   font-family: var(--font-headline);
   text-wrap: balance;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.015em;
 }
 button,
 input,
 select,
 textarea {
   font: inherit;
+  font-size-adjust: inherit;
   color: inherit;
 }
 button {

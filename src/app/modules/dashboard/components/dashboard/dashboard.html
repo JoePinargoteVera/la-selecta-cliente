@@ -1,12 +1,9 @@
 <main class="analytics-page">
   <div class="analytics-shell">
     <header class="page-heading">
-      <div>
-        <h1>Tu negocio hoy</h1>
-        <p>Operación de hoy frente a ayer. Consulta otros períodos en Reportes.</p>
-      </div>
+      <h1>Tu negocio hoy</h1>
       <div class="heading-actions">
-        <a routerLink="/reports" class="text-button">Abrir análisis completo</a>
+        <a routerLink="/reports" class="text-button">Ver reportes</a>
         <button
           type="button"
           routerLink="/pos"
@@ -30,7 +27,7 @@
         <div></div>
         <div></div>
         <div></div>
-        <p>Reconstruyendo el período y su comparación…</p>
+        <p>Cargando indicadores…</p>
       </section>
     } @else if (report(); as dashboard) {
       <div class="dashboard-overview">
@@ -41,8 +38,8 @@
           >
             <div class="ledger-context">
               <div>
-                <h2>Actividad de caja · Hoy</h2>
-                <p>Ventas completadas, incluso si el SRI todavía está procesando el comprobante.</p>
+                <h2>Actividad de caja</h2>
+                <p>Incluye ventas pendientes de autorización del SRI.</p>
               </div>
             </div>
             <div class="ledger-row revenue-row">
@@ -60,9 +57,9 @@
             <div
               class="comparison-chart product-chart"
               role="list"
-              aria-label="Productos más vendidos en caja por ingreso neto"
+              aria-label="Ventas de caja por producto, sin impuestos y antes de devoluciones"
             >
-              <h3>Productos que lideran hoy · ingreso sin impuestos, antes de devoluciones</h3>
+              <h3>Ventas por producto · sin impuestos, antes de devoluciones</h3>
               @for (product of operation.products; track product.id) {
                 <div class="product-line" role="listitem">
                   <span>{{ product.name }}</span>
@@ -81,7 +78,7 @@
                     class="app-icon ui-empty-icon"
                     aria-hidden="true"
                     name="inventory_2"
-                  />Todavía no hay productos vendidos en caja hoy.
+                  />Sin productos vendidos en caja.
                 </p>
               }
             </div>
@@ -98,7 +95,6 @@
                 Facturación autorizada ·
                 {{ dashboard.meta.period.to | date: 'dd MMM yyyy' }}
               </h2>
-              <p>Acumulado de hoy frente al día completo de ayer · Comprobantes autorizados</p>
             </div>
             <span>USD · {{ dashboard.meta.timezone }}</span>
           </div>
@@ -125,7 +121,7 @@
           <div class="section-heading">
             <div>
               <h2>Hoy frente a ayer</h2>
-              <p>Valores reales de ambos días. Hoy sigue en curso.</p>
+              <p>Hoy en curso · ayer completo</p>
             </div>
             <div class="chart-legend" aria-hidden="true">
               <span data-series="sales">Vendido</span>
@@ -174,7 +170,6 @@
           <div class="section-heading">
             <div>
               <h2>Requiere atención</h2>
-              <p>Excepciones que pueden afectar caja u operación.</p>
             </div>
           </div>
           <div class="panel-body">
@@ -213,8 +208,8 @@
               </div>
             } @else {
               <p class="quiet-state ui-empty-copy">
-                <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="inventory" />No
-                hay alertas de stock configurado en el alcance actual.
+                <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="inventory" />
+                Sin alertas de stock.
               </p>
             }
           </div>
@@ -225,8 +220,7 @@
         <section class="trend-panel">
           <div class="section-heading">
             <div>
-              <h2>Tendencia de ventas y cobros</h2>
-              <p>Últimos 7 días, incluido hoy en curso · importes diarios en USD.</p>
+              <h2>Ventas y cobros · últimos 7 días</h2>
             </div>
           </div>
           <div class="panel-body">
@@ -240,7 +234,7 @@
           <div class="section-heading">
             <div>
               <h2>Ventas por categoría</h2>
-              <p>Ingreso neto sin impuestos de los últimos 7 días.</p>
+              <p>Ingreso sin impuestos · últimos 7 días</p>
             </div>
           </div>
           <div class="panel-body">
@@ -256,8 +250,7 @@
         <section class="trend-panel">
           <div class="section-heading">
             <div>
-              <h2>Ventas por usuario</h2>
-              <p>Comprobantes autorizados emitidos hoy.</p>
+              <h2>Ventas autorizadas por usuario</h2>
             </div>
           </div>
           <div class="panel-body insight-list">
@@ -270,8 +263,8 @@
               </div>
             } @empty {
               <p class="quiet-state ui-empty-copy">
-                <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="group" />Todavía
-                no hay ventas autorizadas por usuario.
+                <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="group" />
+                No hay ventas autorizadas hoy.
               </p>
             }
           </div>
@@ -279,8 +272,7 @@
         <section class="trend-panel">
           <div class="section-heading">
             <div>
-              <h2>Cobros por método</h2>
-              <p>Movimientos netos recibidos hoy, menos reversos.</p>
+              <h2>Cobros netos por método</h2>
             </div>
           </div>
           <div class="panel-body insight-list">
@@ -297,7 +289,7 @@
                   class="app-icon ui-empty-icon"
                   aria-hidden="true"
                   name="payments"
-                />Todavía no hay cobros registrados hoy.
+                />No hay cobros hoy.
               </p>
             }
           </div>
@@ -306,27 +298,22 @@
 
       <section class="ranking-panel">
         <div class="section-heading">
-          <div>
-            <h2>Qué está moviendo el resultado</h2>
-            <p>Productos ordenados por ingreso neto, con su costo histórico y margen.</p>
-          </div>
-          <a routerLink="/reports" class="text-button">Ver todas las dimensiones</a>
+          <h2>Margen por producto</h2>
         </div>
         @if (dashboard.highlights.products.length === 0) {
           <div class="empty-state">
             <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="inventory_2" />
-            <h3>Sin productos vendidos</h3>
-            <p>El ranking aparecerá cuando existan comprobantes autorizados en el período.</p>
+            <h3>Sin productos en ventas autorizadas</h3>
           </div>
         } @else {
-          <div class="ui-table-region table-scroll" tabindex="0" aria-label="Facturas recientes">
+          <div class="ui-table-region table-scroll" tabindex="0" aria-label="Margen por producto">
             <table appPaginateTable class="ui-table">
               <thead>
                 <tr>
                   <th>Producto</th>
                   <th class="numeric">Unidades</th>
                   <th class="numeric">Ingreso neto</th>
-                  <th class="numeric">COGS</th>
+                  <th class="numeric">Costo de ventas</th>
                   <th class="numeric">Margen</th>
                 </tr>
               </thead>
@@ -339,7 +326,7 @@
                     </td>
                     <td data-label="Unidades" class="numeric">{{ number(product.units, 2) }}</td>
                     <td data-label="Ingreso neto" class="numeric">{{ money(product.revenue) }}</td>
-                    <td data-label="COGS" class="numeric">{{ money(product.cogs) }}</td>
+                    <td data-label="Costo de ventas" class="numeric">{{ money(product.cogs) }}</td>
                     <td data-label="Margen" class="numeric">
                       <b>{{ money(product.gross_profit) }}</b
                       ><small>{{ number(product.margin_percent) }}%</small>

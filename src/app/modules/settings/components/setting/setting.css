@@ -89,7 +89,7 @@
 .settings-section-nav__item {
   display: flex;
   min-width: 0;
-  min-height: 4.75rem;
+  min-height: var(--control-height);
   align-items: center;
   gap: 0.65rem;
   border: 0;
@@ -120,26 +120,9 @@
   font-size: 1.25rem;
 }
 
-.settings-section-nav__item > span:last-child {
-  display: grid;
-  min-width: 0;
-  gap: 0.15rem;
-}
-
 .settings-section-nav__item strong {
   color: currentColor;
   font-size: 0.78rem;
-}
-
-.settings-section-nav__item small {
-  display: -webkit-box;
-  overflow: hidden;
-  color: var(--on-surface-variant);
-  font-size: 0.66rem;
-  font-weight: 500;
-  line-height: 1.35;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
 .settings-state {
@@ -332,6 +315,10 @@
   color: var(--on-surface-variant);
   font-size: 0.7rem;
   line-height: 1.4;
+}
+
+.form-actions > button:only-child {
+  margin-inline-start: auto;
 }
 
 .form-actions .app-icon {
@@ -694,6 +681,35 @@
   min-height: 0;
 }
 
+@media (width > 56rem) {
+  .settings-workspace--taxes {
+    grid-template-areas:
+      'form summary'
+      'register summary';
+  }
+
+  .settings-workspace--taxes > .settings-panel--primary {
+    grid-area: form;
+  }
+
+  .settings-workspace--taxes > .tax-register {
+    grid-area: register;
+  }
+
+  .settings-workspace--taxes > .tax-summary {
+    grid-area: summary;
+  }
+
+  .settings-workspace > :is(.company-overview, .tax-summary) {
+    --settings-sticky-offset: 6rem;
+
+    position: sticky;
+    inset-block-start: var(--settings-sticky-offset);
+    max-block-size: min(32rem, calc(100dvh - var(--settings-sticky-offset) - 1rem));
+    overflow: auto;
+  }
+}
+
 @media (max-width: 70rem) {
   .settings-section-nav {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -748,12 +764,7 @@
 
   .settings-section-nav__item {
     min-width: 9rem;
-    min-height: var(--control-height);
     scroll-snap-align: start;
-  }
-
-  .settings-section-nav__item small {
-    display: none;
   }
 
   .tax-table {
@@ -992,8 +1003,7 @@
   accent-color: var(--primary);
 }
 .business-choice span,
-.business-event > div:first-child,
-.business-price-notice > div:first-child {
+.business-event > div:first-child {
   display: grid;
   gap: 0.3rem;
 }
@@ -1004,8 +1014,7 @@
   font-size: 0.83rem;
 }
 .business-choice small,
-.business-event small,
-.business-price-notice small {
+.business-event small {
   color: var(--on-surface-variant);
   font-size: 0.73rem;
   line-height: 1.45;

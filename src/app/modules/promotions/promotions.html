@@ -2,7 +2,6 @@
   <header class="record-page__heading">
     <div>
       <h1>Promociones</h1>
-      <p>Ofertas del negocio, condiciones de aplicación y calendario comercial.</p>
     </div>
     @if (canManage) {
       <button type="button" class="ui-button ui-button--primary" (click)="create()">
@@ -139,7 +138,6 @@
     <div class="record-register__heading">
       <div>
         <h2 id="festivities-title">Calendario de festividades</h2>
-        <p>Fechas que puedes asociar a las promociones.</p>
       </div>
       @if (canManage) {
         <button
@@ -205,7 +203,6 @@
         <header class="record-sheet__header">
           <div>
             <h2 id="promotion-detail-title">Detalle de promoción</h2>
-            <p>Beneficio y condiciones de aplicación.</p>
           </div>
           <button
             type="button"
@@ -243,7 +240,6 @@
                 <div class="record-section__heading">
                   <div>
                     <h3>Condiciones de la oferta</h3>
-                    <p>Alcance y reglas configuradas para el descuento.</p>
                   </div>
                 </div>
                 <dl class="offer-detail-grid">
@@ -275,7 +271,6 @@
                 <div class="record-section__heading">
                   <div>
                     <h3>Vigencia y horario</h3>
-                    <p>La oferta se aplica dentro de este período.</p>
                   </div>
                 </div>
                 <dl class="offer-detail-grid">
@@ -350,7 +345,6 @@
             <h2 id="promotion-editor-title">
               {{ draft.id ? 'Editar promoción' : 'Nueva promoción' }}
             </h2>
-            <p>Define el beneficio y las condiciones para aplicarlo.</p>
           </div>
           <button
             type="button"
@@ -384,7 +378,6 @@
                   <dd>{{ draft.active ? 'Activada' : 'Pausada' }}</dd>
                 </div>
               </dl>
-              <p>El beneficio y la vigencia deben coincidir con lo que vas a ofrecer al cliente.</p>
             </aside>
             <div class="record-sections">
               @if (error()) {
@@ -394,7 +387,6 @@
                 <div class="record-section__heading">
                   <div>
                     <h3>Identidad de la oferta</h3>
-                    <p>Un nombre claro para reconocer la promoción al vender.</p>
                   </div>
                 </div>
                 <div class="record-grid">
@@ -418,7 +410,6 @@
                 <div class="record-section__heading">
                   <div>
                     <h3>Beneficio y alcance</h3>
-                    <p>Elige el descuento y los productos a los que se aplica.</p>
                   </div>
                 </div>
                 <div class="record-grid">
@@ -510,7 +501,6 @@
                 <div class="record-section__heading">
                   <div>
                     <h3>Calendario de aplicación</h3>
-                    <p>Define la vigencia, los días y el horario de la promoción.</p>
                   </div>
                 </div>
                 <div class="record-grid">
@@ -613,7 +603,6 @@
             <h2 id="festivity-editor-title">
               {{ festival.id ? 'Editar festividad' : 'Nueva festividad' }}
             </h2>
-            <p>Fechas especiales del calendario comercial.</p>
           </div>
           <button
             type="button"

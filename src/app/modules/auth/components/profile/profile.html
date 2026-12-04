@@ -1,7 +1,7 @@
 <main class="admin-page profile-page">
   <div class="admin-shell profile-shell">
     <header class="admin-page-header">
-      <div><h1>Mi perfil</h1><p>Consulta tu información y mantén actualizados tus datos personales y de acceso.</p></div>
+      <div><h1>Mi perfil</h1></div>
     </header>
 
     <section class="profile-identity ui-panel" aria-label="Resumen de la cuenta">
@@ -22,15 +22,15 @@
 
     <div class="profile-grid">
       <section class="ui-panel profile-card" aria-labelledby="profile-data-title">
-        <div class="profile-card__heading"><app-icon class="app-icon" aria-hidden="true" name="badge" /><div><h2 id="profile-data-title">Información personal</h2><p>La fecha de nacimiento es opcional.</p></div></div>
+        <div class="profile-card__heading"><app-icon class="app-icon" aria-hidden="true" name="badge" /><div><h2 id="profile-data-title">Información personal</h2></div></div>
         <form (submit)="saveProfile(); $event.preventDefault()">
           <div class="profile-fields">
             <label class="ui-field" for="profile-name">Nombre completo<input id="profile-name" autocomplete="name" [formField]="profileForm.name" />@if (profileForm.name().touched() && profileForm.name().errors().length) { <small class="ui-field__error">{{ profileForm.name().errors()[0].message }}</small> }</label>
             <label class="ui-field" for="profile-email">Correo electrónico<input id="profile-email" type="email" autocomplete="email" [formField]="profileForm.email" />@if (profileForm.email().touched() && profileForm.email().errors().length) { <small class="ui-field__error">{{ profileForm.email().errors()[0].message }}</small> }</label>
-            <label class="ui-field" for="profile-birth">Fecha de nacimiento<input id="profile-birth" type="date" autocomplete="bday" [formField]="profileForm.date_of_birth" />@if (profileForm.date_of_birth().touched() && profileForm.date_of_birth().errors().length) { <small class="ui-field__error">{{ profileForm.date_of_birth().errors()[0].message }}</small> }</label>
+            <label class="ui-field" for="profile-birth">Fecha de nacimiento (opcional)<input id="profile-birth" type="date" autocomplete="bday" [formField]="profileForm.date_of_birth" />@if (profileForm.date_of_birth().touched() && profileForm.date_of_birth().errors().length) { <small class="ui-field__error">{{ profileForm.date_of_birth().errors()[0].message }}</small> }</label>
             <label class="ui-field" for="profile-phone">Teléfono<input id="profile-phone" type="tel" autocomplete="tel" placeholder="Opcional" [formField]="profileForm.phone" />@if (profileForm.phone().touched() && profileForm.phone().errors().length) { <small class="ui-field__error">{{ profileForm.phone().errors()[0].message }}</small> }</label>
           </div>
-          <div class="profile-facts"><span>Edad</span><strong>{{ age() === null ? 'Sin fecha registrada' : age() + ' años' }}</strong><small>Se actualiza al guardar la fecha de nacimiento.</small></div>
+          <div class="profile-facts"><span>Edad</span><strong>{{ age() === null ? 'Sin fecha registrada' : age() + ' años' }}</strong></div>
           <p class="profile-hint">El correo se usa para iniciar sesión y recuperar tu contraseña. Un administrador gestiona los roles.</p>
           @if (profileMessage()) { <div class="ui-alert ui-alert--info" role="status">{{ profileMessage() }}</div> }
           <button class="ui-button ui-button--primary" type="submit" [disabled]="savingProfile() || profileForm().invalid()">{{ savingProfile() ? 'Guardando…' : 'Guardar cambios' }}</button>
@@ -38,7 +38,7 @@
       </section>
 
       <section class="ui-panel profile-card" aria-labelledby="profile-password-title">
-        <div class="profile-card__heading"><app-icon class="app-icon" aria-hidden="true" name="shield_lock" /><div><h2 id="profile-password-title">Seguridad</h2><p>Cambia tu contraseña cuando necesites proteger el acceso a tu cuenta.</p></div></div>
+        <div class="profile-card__heading"><app-icon class="app-icon" aria-hidden="true" name="shield_lock" /><div><h2 id="profile-password-title">Seguridad</h2></div></div>
         <form (submit)="savePassword(); $event.preventDefault()">
           <label class="ui-field" for="current-password">Contraseña actual<input id="current-password" type="password" autocomplete="current-password" [formField]="passwordForm.current_password" />@if (passwordForm.current_password().touched() && passwordForm.current_password().errors().length) { <small class="ui-field__error">{{ passwordForm.current_password().errors()[0].message }}</small> }</label>
           <label class="ui-field" for="new-password">Nueva contraseña<input id="new-password" type="password" autocomplete="new-password" [formField]="passwordForm.password" />@if (passwordForm.password().touched() && passwordForm.password().errors().length) { <small class="ui-field__error">{{ passwordForm.password().errors()[0].message }}</small> }</label>

@@ -3,7 +3,6 @@
     <header class="cash-heading">
       <div>
         <h1 id="cash-title">Cajas y turnos</h1>
-        <p>Supervisa aperturas, cobros, diferencias y configuración de cada terminal.</p>
       </div>
       @if (canManage()) {
         <button type="button" class="ui-button ui-button--primary" (click)="openCreate()">
@@ -73,7 +72,6 @@
         <div class="section-heading">
           <div>
             <h2 id="turns-title">Turnos operativos</h2>
-            <p>Resultados por caja y cajero para el período seleccionado.</p>
           </div>
           <span>{{ report.rows.length }} resultados</span>
         </div>
@@ -159,7 +157,6 @@
       <div class="section-heading">
         <div>
           <h2 id="registers-title">Terminales configuradas</h2>
-          <p>Bodega, punto de emisión y reglas operativas persistidas.</p>
         </div>
       </div>
       <div class="register-grid">
@@ -278,7 +275,6 @@
       <header class="ui-modal__header">
         <div>
           <h2 id="register-editor-title">{{ editingId() ? 'Configurar caja' : 'Nueva caja' }}</h2>
-          <p>Define su bodega, emisión, arqueo y formato de ticket.</p>
         </div>
         <button
           type="button"

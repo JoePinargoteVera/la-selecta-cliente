@@ -37,6 +37,9 @@ export interface PortalRide {
     emission: string;
     access_key: string;
     barcode: string | null;
+    modified_number?: string | null;
+    modified_issue_date?: string | null;
+    reason?: string | null;
   };
   buyer: {
     business_name: string;

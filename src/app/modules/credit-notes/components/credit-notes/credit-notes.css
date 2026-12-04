@@ -1,0 +1,236 @@
+.credit-page {
+  display: grid;
+  gap: 1.25rem;
+}
+.page-heading,
+.detail-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+h1 {
+  margin: 0.25rem 0;
+  font-family: var(--font-headline);
+  font-size: clamp(1.45rem, 3vw, 2rem);
+}
+h2 {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-headline);
+  font-size: 1.15rem;
+}
+p {
+  line-height: 1.55;
+}
+.page-heading p,
+.hint,
+.detail-heading p {
+  color: var(--on-surface-variant);
+  margin: 0.35rem 0;
+}
+.back-link {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+}
+a {
+  color: var(--primary);
+}
+.card {
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  padding: clamp(1rem, 2vw, 1.5rem);
+  min-width: 0;
+}
+fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+legend {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+.filters,
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: end;
+  flex-wrap: wrap;
+}
+.filters {
+  margin-bottom: 1rem;
+}
+.filters .field {
+  flex: 1;
+  min-width: min(100%, 15rem);
+}
+.field {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+input:not([type='checkbox']),
+select,
+textarea {
+  width: 100%;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  padding: 0.7rem 0.8rem;
+  font: inherit;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+}
+textarea {
+  resize: vertical;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+input[type='checkbox'] {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--primary);
+}
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.65;
+}
+.check {
+  display: flex;
+  align-items: start;
+  gap: 0.65rem;
+  line-height: 1.5;
+}
+.notice {
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-container);
+  color: var(--on-surface);
+  line-height: 1.55;
+}
+.notice.error {
+  background: var(--error-container);
+  color: var(--on-error-container);
+}
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--on-surface-variant);
+}
+.hint {
+  font-size: 0.85rem;
+}
+.ui-table-region {
+  margin: 1rem 0;
+}
+.ui-table td,
+.ui-table th {
+  vertical-align: middle;
+}
+.ui-table input[type='text'] {
+  min-width: 7rem;
+  max-width: 12rem;
+}
+.money {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.empty {
+  padding: 2rem;
+  text-align: center;
+  color: var(--on-surface-variant);
+}
+.status {
+  display: inline-block;
+  border-radius: var(--radius-full);
+  padding: 0.3rem 0.7rem;
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.status.authorized {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.totals {
+  margin: 1rem 0 1rem auto;
+  width: min(100%, 24rem);
+}
+.totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0.8rem;
+}
+dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.grand-total {
+  background: var(--surface-container);
+  color: var(--on-surface);
+  border-radius: var(--radius-md);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.access-key {
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+}
+.credit-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.credit-summary > div {
+  padding: 1rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+}
+.credit-summary dt {
+  font-size: 0.85rem;
+  color: var(--on-surface-variant);
+  margin-bottom: 0.5rem;
+}
+.credit-summary dd {
+  font-size: 1.35rem;
+}
+.settlement-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+.settlement-grid form {
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+}
+@media (max-width: 720px) {
+  .settlement-grid,
+  .credit-summary {
+    grid-template-columns: 1fr;
+  }
+  .actions .ui-button {
+    flex: 1 1 auto;
+  }
+}

@@ -3,9 +3,6 @@
     <header class="page-heading">
       <div>
         <h1>Cartera y cobros</h1>
-        <p class="lede">
-          Revisa facturas, cuotas, anticipos y vencimientos en un mismo lugar.
-        </p>
       </div>
       <button
         type="button"
@@ -39,33 +36,28 @@
         <div class="aging-buckets" aria-label="Antigüedad de saldos">
           <article class="aging-bucket current">
             <header><span>Al día</span><i aria-hidden="true"></i></header>
-            <strong>{{ aging.totals.current | currency: 'USD' : 'symbol' : '1.2-2' }}</strong
-            ><small>Por vencer</small>
+            <strong>{{ aging.totals.current | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
           </article>
           <article class="aging-bucket">
             <header><span>1–30 días</span><i aria-hidden="true"></i></header>
-            <strong>{{ aging.totals.days_1_30 | currency: 'USD' : 'symbol' : '1.2-2' }}</strong
-            ><small>Vencimiento reciente</small>
+            <strong>{{ aging.totals.days_1_30 | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
           </article>
           <article class="aging-bucket watch">
             <header><span>31–60 días</span><i aria-hidden="true"></i></header>
-            <strong>{{ aging.totals.days_31_60 | currency: 'USD' : 'symbol' : '1.2-2' }}</strong
-            ><small>Requiere seguimiento</small>
+            <strong>{{ aging.totals.days_31_60 | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
           </article>
           <article class="aging-bucket critical">
             <header><span>61+ días</span><i aria-hidden="true"></i></header>
             <strong>{{
               aging.totals.days_61_90 + aging.totals.days_91_plus
                 | currency: 'USD' : 'symbol' : '1.2-2'
-            }}</strong
-            ><small>Prioridad de cobro</small>
+            }}</strong>
           </article>
           <article class="aging-bucket credit">
             <header><span>Anticipos</span><i aria-hidden="true"></i></header>
             <strong>{{
               aging.totals.unapplied_credits | currency: 'USD' : 'symbol' : '1.2-2'
-            }}</strong
-            ><small>Saldo a favor</small>
+            }}</strong>
           </article>
         </div>
       </section>
@@ -75,7 +67,6 @@
           <div class="section-heading">
             <div>
               <h2 id="receivable-title">Cuotas pendientes</h2>
-              <p>Ordenadas para conciliar saldo, vencimiento y estado.</p>
             </div>
             <span class="count-chip">{{ aging.receivables.length }}</span>
           </div>
@@ -130,6 +121,13 @@
         </article>
 
         <aside class="credit-card" aria-labelledby="credit-title">
+          @if (aging.credit_notes?.length) {
+            <h2>Notas de crédito disponibles</h2>
+            <p>Aplica el crédito autorizado a una cuota del mismo cliente.</p>
+            @for (note of aging.credit_notes; track note.id) {
+              <p><a [routerLink]="['/credit-notes', note.id]">{{ note.number }} · {{ note.partner_name }} · {{ note.available_amount | currency:note.currency }}</a></p>
+            }
+          }
           <div class="section-heading credit-heading">
             <div>
               <app-icon class="section-icon app-icon" aria-hidden="true"
@@ -194,7 +192,6 @@
       <div class="section-heading">
         <div>
           <h2 id="payments-title">Historial de cobros</h2>
-          <p>Movimientos registrados y reversos conservados para auditoría.</p>
         </div>
         <span class="count-chip">{{ payments().length }}</span>
       </div>

@@ -493,7 +493,6 @@
       <header class="ui-modal__header">
         <div>
           <h2 id="opening-title">Abrir turno de caja</h2>
-          <p>El fondo inicial quedará registrado en la bitácora.</p>
         </div>
       </header>
       <form (submit)="submitOpening(); $event.preventDefault()">
@@ -691,7 +690,6 @@
               <div class="credit-heading">
                 <div>
                   <h3 id="credit-title">Venta a crédito</h3>
-                  <p>Actívala únicamente para financiar el saldo de esta venta.</p>
                 </div>
                 <label class="credit-toggle">
                   <input
@@ -1069,7 +1067,6 @@
       <header class="ui-modal__header">
         <div>
           <h2 id="customer-title">Crear cliente</h2>
-          <p>Datos mínimos para continuar la venta.</p>
         </div>
         <button
           type="button"
@@ -1133,7 +1130,6 @@
       <header class="ui-modal__header">
         <div>
           <h2 id="refund-title">Devolución parcial</h2>
-          <p>Registra los artículos recibidos y el medio usado para reembolsar.</p>
         </div>
         <button
           type="button"
@@ -1157,10 +1153,12 @@
           <div class="refund-fiscal-warning" role="note">
             <app-icon class="app-icon" aria-hidden="true" name="warning" />
             <p>
-              Este movimiento operativo no reemplaza la nota de crédito electrónica. Emítela en el
-              proceso fiscal correspondiente.
+              {{ refundCreditNoteSource() ? 'La nota de crédito electrónica queda pendiente hasta su autorización por el SRI.' : 'La devolución operativa conserva los valores fiscales de la factura original.' }}
             </p>
           </div>
+          @if (refundCreditNoteSource(); as source) {
+            <a routerLink="/credit-notes/new" [queryParams]="source" class="ui-button ui-button--primary">Generar nota de crédito</a>
+          }
         } @else if (refundSale(); as sale) {
           <button type="button" class="refund-back" (click)="refundSale.set(null)">
             ← Volver a ventas

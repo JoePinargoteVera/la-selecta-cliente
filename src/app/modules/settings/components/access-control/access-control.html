@@ -4,10 +4,6 @@
       <header class="page-heading access-page__header">
         <div>
           <h1>Roles y permisos</h1>
-          <p>
-            Define el alcance de cada perfil y revisa las asignaciones activas desde un mismo
-            espacio de trabajo.
-          </p>
         </div>
         <button type="button" (click)="loadData()" class="ui-button ui-button--secondary">
           <app-icon class="app-icon" aria-hidden="true" name="refresh" />Recargar datos
@@ -117,7 +113,6 @@
               <div class="access-entity-heading">
                 <div>
                   <h3>{{ entityLabel(selectedEntity() || '') }}</h3>
-                  <p>Selecciona las acciones disponibles para este perfil.</p>
                 </div>
                 <span>{{ visiblePermissions().length }} permisos</span>
               </div>
@@ -154,7 +149,6 @@
           <div>
             <p class="access-panel-context">Asignaciones</p>
             <h2 id="users-title">Acceso de usuarios</h2>
-            <p>Cambia el rol inicial o revisa quien tiene acceso a la empresa.</p>
           </div>
           <button
             type="button"
@@ -169,7 +163,6 @@
           <div class="access-table-section__heading">
             <div>
               <h3 id="pending-invitations-title">Invitaciones pendientes</h3>
-              <p>Gestiona el acceso antes de que el invitado complete su registro.</p>
             </div>
             <span class="ui-status"
               >{{ invitationPagination()?.total ?? invitations().length }} pendientes</span
@@ -274,7 +267,6 @@
           <div class="access-table-section__heading">
             <div>
               <h3 id="active-users-title">Usuarios activos</h3>
-              <p>Personas que ya tienen acceso a la empresa.</p>
             </div>
             <span class="ui-status">{{ users().length }} usuarios</span>
           </div>
@@ -404,7 +396,7 @@
             ><label class="access-check access-modal-toggle"
               ><input class="ui-switch-input" type="checkbox" formControlName="active" /><span
                 ><strong>Rol activo</strong
-                ><small>Estará disponible para asignarlo a usuarios.</small></span
+                ></span
               ></label
             >
           </div>

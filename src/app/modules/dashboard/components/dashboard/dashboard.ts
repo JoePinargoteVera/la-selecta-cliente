@@ -130,16 +130,16 @@ export class Dashboard implements OnInit {
 
   comparison(metric: ReportMetric): string {
     if (metric.value === 0 && metric.previous === 0) {
-      return 'Sin movimiento en ambos períodos';
+      return 'Sin movimiento';
     }
     if (metric.change_percent === null) {
       return metric.value === 0
-        ? 'Sin movimiento en ambos períodos'
-        : 'Nuevo frente al período anterior';
+        ? 'Sin movimiento'
+        : 'Sin movimiento ayer';
     }
     const sign = metric.change_percent > 0 ? '+' : '';
 
-    return `${sign}${this.number(metric.change_percent)}% frente a ayer`;
+    return `${sign}${this.number(metric.change_percent)}% vs. ayer`;
   }
 
   kindLabel(metric: ReportMetric): string {

@@ -1,7 +1,7 @@
 <main class="admin-page notifications-page">
   <div class="admin-shell notifications-shell">
     <header class="admin-page-header">
-      <div><h1>Notificaciones</h1><p>Avisos destinados a tu cuenta según los permisos de tus roles.</p></div>
+      <div><h1>Notificaciones</h1></div>
       <button type="button" class="ui-button ui-button--secondary" (click)="load(page())" [disabled]="loading()" [attr.aria-busy]="loading()">@if (!loading()) { <app-icon class="app-icon" aria-hidden="true" name="refresh" /> }{{ loading() ? 'Actualizando…' : 'Actualizar' }}</button>
     </header>
 
@@ -25,7 +25,7 @@
                 </div>
                 @if (!item.read_at) { <button type="button" class="notification-row__read" (click)="markRead(item)">Marcar como leída</button> }
               </article>
-            } @empty { <div class="notifications-state"><app-icon class="app-icon" aria-hidden="true" name="notifications_none" /><h3>Sin notificaciones</h3><p>Los avisos para tus roles aparecerán aquí.</p></div> }
+            } @empty { <div class="notifications-state"><app-icon class="app-icon" aria-hidden="true" name="notifications_none" /><h3>Sin notificaciones</h3></div> }
           </div>
         }
         @if (lastPage() > 1) {

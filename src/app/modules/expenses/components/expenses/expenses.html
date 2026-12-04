@@ -11,7 +11,6 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     <header class="page-heading">
       <div>
         <h1>Gastos</h1>
-        <p>Controla lo devengado, los pagos y los respaldos de cada obligación.</p>
       </div>
       <button class="ui-button ui-button--primary primary-action" type="button" (click)="openEditor()" [disabled]="!canCreate()" [attr.aria-expanded]="editorOpen()" aria-controls="expense-editor">
         <app-icon class="app-icon" aria-hidden="true" name="add" />
@@ -193,7 +192,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
         <div class="ui-modal-backdrop ui-modal-backdrop--end">
           <section id="expense-editor" class="ui-modal ui-modal--drawer expense-modal" appFocusTrap (focusTrapEscape)="closeEditor()" role="dialog" aria-modal="true" aria-labelledby="editor-title">
             <header class="ui-modal__header">
-              <div><h2 #editorTitle id="editor-title" tabindex="-1">Nuevo gasto</h2><p>El total se calcula en el servidor.</p></div>
+              <div><h2 #editorTitle id="editor-title" tabindex="-1">Nuevo gasto</h2></div>
               <button class="ui-button ui-button--text ui-button--icon icon-action" type="button" (click)="closeEditor()" aria-label="Cerrar editor"><app-icon class="app-icon" aria-hidden="true" name="close" /></button>
             </header>
           <form class="ui-modal__body" [formGroup]="expenseForm" (ngSubmit)="submitExpense()">

@@ -1,0 +1,661 @@
+<main class="workspace-page">
+  <div class="workspace-content credit-page">
+    <header class="page-heading">
+      <div>
+        @if (mode() !== 'list') {
+          <a routerLink="/credit-notes" class="back-link">← Notas de crédito</a>
+        }
+        <h1>
+          {{
+            mode() === 'new'
+              ? 'Nueva nota de crédito'
+              : mode() === 'detail'
+                ? 'Detalle de nota de crédito'
+                : 'Notas de crédito'
+          }}
+        </h1>
+      </div>
+      @if (mode() === 'list' && canCreate()) {
+        <a routerLink="/credit-notes/new" class="ui-button ui-button--primary"
+          >Nueva nota de crédito</a
+        >
+      }
+    </header>
+
+    @if (error()) {
+      <div class="notice error" role="alert">{{ error() }}</div>
+    }
+    @if (busy()) {
+      <p class="loading" role="status">
+        <app-icon name="progress_activity" class="is-spinning" aria-hidden="true" /> Procesando…
+      </p>
+    }
+
+    @if (mode() === 'list') {
+      <section class="card">
+        <div class="filters">
+          <label class="field"
+            >Buscar
+            <input
+              type="search"
+              placeholder="Número, factura o cliente"
+              [ngModel]="filterText()"
+              (ngModelChange)="filterText.set($event)"
+          /></label>
+          <label class="field"
+            >Estado
+            <select [ngModel]="filterStatus()" (ngModelChange)="filterStatus.set($event)">
+              <option value="">Todos</option>
+              <option value="draft">Borrador</option>
+              <option value="issued">En proceso</option>
+              <option value="authorized">Autorizada</option>
+              <option value="rejected">Rechazada</option>
+              <option value="cancelled">Descartada</option>
+            </select>
+          </label>
+        </div>
+        <div class="ui-table-region" tabindex="0" role="region" aria-label="Notas de crédito">
+          <table appPaginateTable class="ui-table">
+            <thead>
+              <tr>
+                <th>Nota de crédito</th>
+                <th>Factura original</th>
+                <th>Cliente</th>
+                <th>Fecha</th>
+                <th>Estado</th>
+                <th class="money">Total</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (n of filteredNotes(); track n.id) {
+                <tr>
+                  <td>{{ n.status === 'draft' ? 'Borrador' : n.number }}</td>
+                  <td>{{ n.original_document.number }}</td>
+                  <td>{{ n.partner?.name }}</td>
+                  <td>{{ n.issue_date | date: 'dd/MM/yyyy' }}</td>
+                  <td>
+                    <span class="status">{{ statusLabel(n) }}</span>
+                  </td>
+                  <td class="money">{{ n.total | currency: n.currency }}</td>
+                  <td>
+                    <a [routerLink]="['/credit-notes', n.id]" class="ui-button ui-button--text"
+                      >Ver detalle</a
+                    >
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="empty">No hay notas de crédito para mostrar.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    @if (mode() === 'new') {
+      <form (ngSubmit)="review()" class="card">
+        <fieldset [disabled]="busy()">
+          <legend>Factura y motivo del ajuste</legend>
+          <div class="filters">
+            <label class="field"
+              >Buscar una factura
+              <input
+                type="search"
+                name="invoiceSearch"
+                [(ngModel)]="invoiceSearch"
+                placeholder="Número o nombre del cliente"
+              />
+            </label>
+            <button type="button" class="ui-button ui-button--secondary" (click)="loadOptions()">
+              Buscar
+            </button>
+          </div>
+          <label class="field"
+            >Factura original
+            <select
+              name="invoiceId"
+              [(ngModel)]="invoiceId"
+              (ngModelChange)="loadSource()"
+              required
+            >
+              <option value="">Selecciona una factura autorizada</option>
+              @if (source(); as current) {
+                @if (invoiceMissingFromOptions()) {
+                  <option [value]="current.invoice.id">
+                    {{ current.invoice.number }} · {{ current.invoice.partner?.name }}
+                  </option>
+                }
+              }
+              @for (invoice of options().invoices; track invoice.id) {
+                <option [value]="invoice.id">
+                  {{ invoice.number }} · {{ invoice.partner_name }}
+                </option>
+              }
+            </select>
+          </label>
+          @if (source(); as original) {
+            <div class="notice">
+              Factura {{ original.invoice.number }} · {{ original.invoice.partner?.name }} ·
+              {{ original.invoice.total | currency: original.invoice.currency }}
+            </div>
+            @if (original.pending_refunds.length) {
+              <label class="field"
+                >Devolución POS vinculada
+                <select
+                  name="posRefund"
+                  [(ngModel)]="posRefundId"
+                  (ngModelChange)="refundChanged()"
+                >
+                  <option value="">Crear un ajuste nuevo</option>
+                  @for (refund of original.pending_refunds; track refund.id) {
+                    <option [value]="refund.id">
+                      {{ refund.reason }} · {{ refund.total | currency: original.invoice.currency }}
+                    </option>
+                  }
+                </select>
+              </label>
+            }
+            @if (!posRefundId) {
+              <label class="field"
+                >Tipo de ajuste
+                <select name="kind" [(ngModel)]="kind" (ngModelChange)="kindChanged()">
+                  <option value="return">Devolución total o parcial</option>
+                  <option value="discount">Descuento sobre una venta</option>
+                  <option value="cancellation">Anulación total de la operación</option>
+                </select>
+              </label>
+            }
+            <label class="field"
+              >Motivo
+              <textarea
+                name="reason"
+                [(ngModel)]="reason"
+                (ngModelChange)="changed()"
+                rows="3"
+                required
+                minlength="5"
+                maxlength="300"
+                placeholder="Describe el motivo que constará en el comprobante electrónico"
+              ></textarea>
+            </label>
+            @if (posRefundId) {
+              <p class="notice">
+                Se utilizarán las líneas y el importe de la devolución registrada. El dinero y el
+                inventario ya procesados se conservarán.
+              </p>
+            } @else if (kind === 'cancellation') {
+              <p class="notice">
+                Se acreditará el total de la factura. Esta opción requiere una factura sin
+                devoluciones ni notas de crédito anteriores.
+              </p>
+            } @else {
+              <div
+                class="ui-table-region"
+                tabindex="0"
+                role="region"
+                aria-label="Líneas disponibles de la factura"
+              >
+                <table class="ui-table">
+                  <thead>
+                    <tr>
+                      <th>Seleccionar</th>
+                      <th>Descripción</th>
+                      <th>IVA original</th>
+                      <th>Saldo disponible</th>
+                      <th>
+                        {{ kind === 'discount' ? 'Descuento sin IVA' : 'Cantidad a devolver' }}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of rows; track row.document_item_id) {
+                      <tr>
+                        <td>
+                          <input
+                            type="checkbox"
+                            [name]="'selected-' + row.document_item_id"
+                            [(ngModel)]="row.selected"
+                            (ngModelChange)="changed()"
+                            [attr.aria-label]="'Seleccionar ' + row.description"
+                            [disabled]="
+                              +row.available_subtotal <= 0 ||
+                              (kind !== 'discount' && +row.available_quantity <= 0)
+                            "
+                          />
+                        </td>
+                        <td>{{ row.description }}</td>
+                        <td>{{ row.tax_rate | number: '1.0-4' }} %</td>
+                        <td>
+                          {{
+                            kind === 'discount'
+                              ? (row.available_subtotal | currency: original.invoice.currency)
+                              : (row.available_quantity | number: '1.0-6')
+                          }}
+                        </td>
+                        <td>
+                          <input
+                            type="text"
+                            inputmode="decimal"
+                            [name]="'value-' + row.document_item_id"
+                            [(ngModel)]="row.value"
+                            (ngModelChange)="changed()"
+                            [disabled]="!row.selected"
+                            [attr.aria-label]="
+                              (kind === 'discount' ? 'Descuento sin IVA de ' : 'Cantidad de ') +
+                              row.description
+                            "
+                          />
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+            @if (!posRefundId && kind !== 'discount') {
+              <label class="check"
+                ><input
+                  type="checkbox"
+                  name="restock"
+                  [(ngModel)]="restock"
+                  (ngModelChange)="changed()"
+                />
+                Reintegrar los productos al inventario al autorizar la nota</label
+              >
+            }
+            <p class="hint">
+              Los importes y las tarifas de IVA se toman de la factura original. Puedes escribir
+              decimales con punto o coma.
+            </p>
+            <button type="submit" class="ui-button ui-button--secondary">Revisar importes</button>
+          }
+        </fieldset>
+      </form>
+      @if (preview(); as review) {
+        <section class="card" aria-label="Revisión de la nota de crédito">
+          <h2>Revisa el comprobante</h2>
+          <div class="ui-table-region" tabindex="0" role="region" aria-label="Importes calculados">
+            <table class="ui-table">
+              <thead>
+                <tr>
+                  <th>Descripción</th>
+                  <th>Cantidad</th>
+                  <th>Base</th>
+                  <th>IVA</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of review.items; track $index) {
+                  <tr>
+                    <td>{{ line.description }}</td>
+                    <td>{{ line.quantity | number: '1.0-6' }}</td>
+                    <td>{{ line.subtotal | currency: 'USD' }}</td>
+                    <td>
+                      {{ line.tax_amount | currency: 'USD' }} ({{ line.tax_rate | number: '1.0-4' }}
+                      %)
+                    </td>
+                    <td>{{ line.total | currency: 'USD' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <dl class="totals">
+            <div>
+              <dt>Subtotal</dt>
+              <dd>{{ review.subtotal | currency: 'USD' }}</dd>
+            </div>
+            <div>
+              <dt>IVA</dt>
+              <dd>{{ review.tax_total | currency: 'USD' }}</dd>
+            </div>
+            <div class="grand-total">
+              <dt>Total de la nota</dt>
+              <dd>{{ review.total | currency: 'USD' }}</dd>
+            </div>
+          </dl>
+          <p class="hint">
+            La emisión reserva el número fiscal y envía el comprobante al SRI. El ajuste de cartera
+            e inventario se aplicará después de su autorización.
+          </p>
+          <div class="actions">
+            <button
+              type="button"
+              class="ui-button ui-button--secondary"
+              (click)="create(false)"
+              [disabled]="busy() || !canCreate()"
+            >
+              Guardar borrador
+            </button>
+            @if (canIssue()) {
+              <button
+                type="button"
+                class="ui-button ui-button--primary"
+                (click)="create(true)"
+                [disabled]="busy()"
+              >
+                Emitir y enviar al SRI
+              </button>
+            }
+          </div>
+        </section>
+      }
+    }
+
+    @if (mode() === 'detail') {
+      @if (note(); as n) {
+        <section class="card">
+          <div class="detail-heading">
+            <div>
+              <h2>{{ n.status === 'draft' ? 'Nota en borrador' : n.number }}</h2>
+              <p>{{ n.partner?.name }} · {{ n.issue_date | date: 'dd/MM/yyyy' }}</p>
+            </div>
+            <span class="status" [class.authorized]="n.status === 'authorized'">{{
+              statusLabel(n)
+            }}</span>
+          </div>
+          <p>
+            <a
+              routerLink="/invoices"
+              [queryParams]="{ modal: 'invoice', modalId: n.original_document_id }"
+              >Factura {{ n.original_document.number }}</a
+            >
+            · {{ kindLabel(n.kind) }}
+          </p>
+          <p><strong>Motivo:</strong> {{ n.reason }}</p>
+          @if (n.access_key) {
+            <p class="access-key"><strong>Clave de acceso:</strong> {{ n.access_key }}</p>
+          }
+          @if (needsPolling(n)) {
+            <p class="notice" role="status">
+              El estado se actualiza automáticamente mientras el SRI procesa la nota.
+            </p>
+          }
+          @if (n.sri_process?.last_error) {
+            <p class="notice error">{{ n.sri_process?.last_error }}</p>
+          }
+          <div class="actions">
+            @if (
+              canIssue() &&
+              (n.status === 'draft' ||
+                n.status === 'rejected' ||
+                n.sri_status === 'error' ||
+                n.sri_process?.state === 'failed')
+            ) {
+              <button
+                type="button"
+                (click)="issue()"
+                [disabled]="busy()"
+                class="ui-button ui-button--primary"
+              >
+                {{ n.status === 'draft' ? 'Emitir y enviar al SRI' : 'Reintentar envío al SRI' }}
+              </button>
+            }
+            @if (n.can_discard && canDiscard()) {
+              <button
+                type="button"
+                (click)="discard()"
+                [disabled]="busy()"
+                class="ui-button ui-button--secondary"
+              >
+                Descartar nota
+              </button>
+            }
+            @if (n.status === 'authorized') {
+              <button
+                type="button"
+                class="ui-button ui-button--secondary"
+                (click)="download('ride')"
+                [disabled]="busy()"
+              >
+                Descargar RIDE
+              </button>
+              <button
+                type="button"
+                class="ui-button ui-button--secondary"
+                (click)="download('xml')"
+                [disabled]="busy()"
+              >
+                Descargar XML autorizado
+              </button>
+              @if (canSend()) {
+                <button
+                  type="button"
+                  class="ui-button ui-button--secondary"
+                  (click)="sendEmail()"
+                  [disabled]="busy()"
+                >
+                  Reenviar por correo
+                </button>
+              }
+            }
+          </div>
+        </section>
+        <section class="card">
+          <h2>Detalle fiscal</h2>
+          <div class="ui-table-region" tabindex="0" role="region" aria-label="Detalle de la nota">
+            <table class="ui-table">
+              <thead>
+                <tr>
+                  <th>Descripción</th>
+                  <th>Cantidad</th>
+                  <th>IVA</th>
+                  <th>Base</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of n.items; track item.id) {
+                  <tr>
+                    <td>{{ item.description }}</td>
+                    <td>{{ item.quantity | number: '1.0-6' }}</td>
+                    <td>{{ item.tax_rate | number: '1.0-4' }} %</td>
+                    <td>{{ item.subtotal | currency: n.currency }}</td>
+                    <td>{{ item.total | currency: n.currency }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <dl class="totals">
+            <div>
+              <dt>Subtotal</dt>
+              <dd>{{ n.subtotal | currency: n.currency }}</dd>
+            </div>
+            <div>
+              <dt>IVA</dt>
+              <dd>{{ n.tax_total | currency: n.currency }}</dd>
+            </div>
+            <div class="grand-total">
+              <dt>Total de la nota</dt>
+              <dd>{{ n.total | currency: n.currency }}</dd>
+            </div>
+          </dl>
+          @if (n.restock) {
+            <p class="hint">
+              {{
+                n.credit_applied_at
+                  ? 'Los productos fueron reintegrados al inventario.'
+                  : 'El inventario se reintegrará al autorizar la nota.'
+              }}
+            </p>
+          }
+          @if (n.pos_refund_id) {
+            <p class="hint">
+              Vinculada a una devolución POS. Se conserva el reembolso y el movimiento de inventario
+              ya registrados.
+            </p>
+          }
+        </section>
+        @if (n.status === 'authorized') {
+          <section class="card">
+            <h2>Aplicación del crédito</h2>
+            <dl class="credit-summary">
+              <div>
+                <dt>Aplicado a cartera</dt>
+                <dd>{{ n.applied_amount | currency: n.currency }}</dd>
+              </div>
+              <div>
+                <dt>Reembolsado</dt>
+                <dd>{{ n.refunded_amount | currency: n.currency }}</dd>
+              </div>
+              <div>
+                <dt>Saldo a favor disponible</dt>
+                <dd>{{ n.available_credit | currency: n.currency }}</dd>
+              </div>
+            </dl>
+            <p class="hint">
+              El crédito se aplica primero al saldo pendiente de la factura original. El remanente
+              puede aplicarse a otra cuota del cliente o reembolsarse.
+            </p>
+            @if (n.settlements.length) {
+              <div
+                class="ui-table-region"
+                tabindex="0"
+                role="region"
+                aria-label="Movimientos del crédito"
+              >
+                <table class="ui-table">
+                  <thead>
+                    <tr>
+                      <th>Fecha</th>
+                      <th>Movimiento</th>
+                      <th>Referencia</th>
+                      <th>Importe</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of n.settlements; track row.id) {
+                      <tr>
+                        <td>{{ row.processed_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+                        <td>
+                          {{ row.kind === 'receivable' ? 'Aplicación a cartera' : 'Reembolso' }}
+                          {{ row.payment_method }}
+                        </td>
+                        <td>
+                          {{
+                            row.reference ||
+                              (row.document_number
+                                ? row.document_number + ' · Cuota ' + row.installment_number
+                                : row.pos_refund_id
+                                  ? 'Devolución POS vinculada'
+                                  : '—')
+                          }}
+                        </td>
+                        <td>{{ row.amount | currency: n.currency }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+            @if (+n.available_credit > 0 && canSettle()) {
+              <div class="settlement-grid">
+                <form (ngSubmit)="settle('apply')">
+                  <fieldset [disabled]="busy()">
+                    <legend>Aplicar a una cuota</legend>
+                    <label class="field"
+                      >Cuota pendiente
+                      <select
+                        name="receivable"
+                        [(ngModel)]="receivableId"
+                        (ngModelChange)="resetSettlementKeys()"
+                        required
+                      >
+                        <option value="">Selecciona una cuota del cliente</option>
+                        @for (r of receivables(); track r.id) {
+                          <option [value]="r.id">
+                            {{ r.number }} · Cuota {{ r.installment_number }} ·
+                            {{ r.balance | currency: n.currency }}
+                          </option>
+                        }
+                      </select>
+                    </label>
+                    <label class="field"
+                      >Importe<input
+                        type="text"
+                        inputmode="decimal"
+                        name="applyAmount"
+                        [(ngModel)]="applyAmount"
+                        (ngModelChange)="resetSettlementKeys()"
+                        required
+                    /></label>
+                    <button
+                      type="submit"
+                      class="ui-button ui-button--secondary"
+                      [disabled]="!receivableId || !applyAmount"
+                    >
+                      Aplicar crédito
+                    </button>
+                  </fieldset>
+                </form>
+                <form (ngSubmit)="settle('refund')">
+                  <fieldset [disabled]="busy()">
+                    <legend>Registrar reembolso</legend>
+                    <label class="field"
+                      >Medio de devolución
+                      <select
+                        name="refundMethod"
+                        [(ngModel)]="refundMethodId"
+                        (ngModelChange)="resetSettlementKeys()"
+                        required
+                      >
+                        <option value="">Selecciona un medio</option>
+                        @for (m of options().payment_methods; track m.id) {
+                          <option [value]="m.id">{{ m.name }}</option>
+                        }
+                      </select>
+                    </label>
+                    @if (refundUsesCash()) {
+                      <label class="field"
+                        >Turno de caja abierto
+                        <select
+                          name="refundSession"
+                          [(ngModel)]="refundSessionId"
+                          (ngModelChange)="resetSettlementKeys()"
+                          required
+                        >
+                          <option value="">Selecciona un turno</option>
+                          @for (s of options().cash_sessions; track s.id) {
+                            <option [value]="s.id">{{ s.name }}</option>
+                          }
+                        </select>
+                      </label>
+                    }
+                    <label class="field"
+                      >Importe<input
+                        type="text"
+                        inputmode="decimal"
+                        name="refundAmount"
+                        [(ngModel)]="refundAmount"
+                        (ngModelChange)="resetSettlementKeys()"
+                        required
+                    /></label>
+                    <label class="field"
+                      >Referencia<input
+                        name="refundReference"
+                        [(ngModel)]="refundReference"
+                        (ngModelChange)="resetSettlementKeys()"
+                        maxlength="255"
+                    /></label>
+                    <button
+                      type="submit"
+                      class="ui-button ui-button--secondary"
+                      [disabled]="!refundMethodId || !refundAmount"
+                    >
+                      Registrar reembolso
+                    </button>
+                  </fieldset>
+                </form>
+              </div>
+            }
+          </section>
+        }
+      }
+    }
+  </div>
+</main>

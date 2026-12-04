@@ -451,6 +451,7 @@ kbd {
   opacity: 0.48;
 }
 .secondary-actions {
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 .secondary-actions button {

@@ -7,10 +7,9 @@
     ><a class="ui-button ui-button--text" routerLink="/login">Acceso administrativo</a>
   </header>
   <section class="portal-hero" aria-labelledby="portal-title">
-    <h1 id="portal-title">Tus comprobantes, en un solo lugar</h1>
+    <h1 id="portal-title">Consulta de comprobantes</h1>
     <p>
-      Crea tu cuenta con los datos registrados por el emisor. Tu correo debe estar confirmado antes
-      de iniciar sesión.
+      Confirma tu correo antes de iniciar sesión por primera vez.
     </p>
   </section>
   <section class="portal-console ui-panel ui-panel--raised">
@@ -66,10 +65,6 @@
           </div>
         }
         @if (authMode() === 'login') {
-          <div>
-            <h2>Bienvenido</h2>
-            <p>Ingresa con el correo y la contraseña de tu cuenta.</p>
-          </div>
           <form (submit)="login(); $event.preventDefault()" [attr.aria-busy]="isLoading()">
             <label class="ui-field" for="portal-login-email"
               >Correo<input

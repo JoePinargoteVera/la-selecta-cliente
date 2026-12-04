@@ -72,6 +72,13 @@
         </dl>
       </section>
 
+      @if (d.type === 'credit_note') {
+        <section class="ride-section" aria-label="Factura modificada">
+          <h3>Factura modificada</h3>
+          <p>{{ ride.document.modified_number }} · {{ ride.document.modified_issue_date }}</p>
+          <p>Motivo: {{ ride.document.reason }}</p>
+        </section>
+      }
       <section class="ride-section" aria-label="Detalle de productos y servicios">
         <h3>Detalle</h3>
         <div class="ride-table-scroll" role="region" aria-label="Líneas de la factura" tabindex="0">

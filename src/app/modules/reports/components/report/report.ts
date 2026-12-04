@@ -70,17 +70,6 @@ export class Report implements OnInit {
     { value: 'taxes', label: 'Impuestos', icon: 'percent' },
     { value: 'team', label: 'Usuarios y operación', icon: 'manage_accounts' },
   ];
-  readonly viewDescriptions: Record<ReportView, string> = {
-    sales: 'Facturación, cobros y evolución',
-    products: 'Cantidad, ingresos y margen histórico',
-    customers: 'Compras, frecuencia y cartera',
-    suppliers: 'Compras y obligaciones',
-    expenses: 'Histórico, categorías y proveedores',
-    profitability: 'Ingreso, costo y margen',
-    payments: 'Cobros por cliente y método',
-    taxes: 'Base imponible y tarifas',
-    team: 'Ventas e incidencias operativas',
-  };
   readonly viewTitles: Record<ReportView, string> = {
     sales: 'Ventas',
     products: 'Productos',
@@ -124,7 +113,7 @@ export class Report implements OnInit {
     if (view === 'payments')
       return {
         title: 'Cobros netos por cliente y método',
-        note: 'Según la fecha del pago, menos reversos. Incluye anticipos recibidos; no representa exclusivamente facturas del período. Producto y categoría no atribuyen cobros a líneas de una venta.',
+        note: 'Por fecha de cobro. Incluye anticipos y resta reversos.',
         columns: ['Cliente', 'Método de pago', 'Cobrado neto'],
         rows: (details?.customer_payments ?? []).map((row) => [
           row.customer,
@@ -135,7 +124,7 @@ export class Report implements OnInit {
     if (view === 'taxes')
       return {
         title: 'Impuestos por tarifa',
-        note: 'Base e impuesto registrados en comprobantes autorizados, descontando notas de crédito. No sustituye la declaración tributaria.',
+        note: 'Comprobantes autorizados menos notas de crédito. No sustituye la declaración tributaria.',
         columns: ['Tarifa', 'Base imponible', 'Impuesto'],
         rows: (details?.taxes ?? []).map((row) => [
           this.number(Number(row.rate), 4) + '%',
@@ -146,7 +135,7 @@ export class Report implements OnInit {
     if (view === 'products' && this.filters().product_id)
       return {
         title: 'Historial de precio y costo de venta',
-        note: 'Promedios ponderados diarios sin impuestos y después de descuentos. Costos congelados al vender; no es un historial de cambios del catálogo. Excluye notas de crédito.',
+        note: 'Promedios diarios ponderados, sin impuestos y con descuentos. Costo registrado al vender. Excluye notas de crédito.',
         columns: ['Fecha', 'Cantidad', 'Precio medio', 'Costo unitario', 'Margen unitario'],
         rows: (details?.product_history ?? []).map((row) => [
           row.date,
@@ -160,7 +149,6 @@ export class Report implements OnInit {
       return this.filters().supplier_id
         ? {
             title: 'Histórico de gastos del proveedor',
-            note: 'Gastos devengados no anulados, según fecha del gasto. Las compras de inventario se consultan en Proveedores.',
             columns: ['Fecha', 'Proveedor', 'Descripción', 'Categoría', 'Gasto'],
             rows: (details?.expense_history ?? []).map((row) => [
               row.date,
@@ -172,7 +160,6 @@ export class Report implements OnInit {
           }
         : {
             title: 'Gastos por proveedor',
-            note: 'Agrupa gastos operativos. No incluye compras de inventario.',
             columns: ['Proveedor', 'Gastos', 'Número de registros', 'Promedio'],
             rows: (details?.expenses_by_supplier ?? []).map((row) => [
               row.name,
@@ -184,7 +171,7 @@ export class Report implements OnInit {
     if (view === 'team')
       return {
         title: 'Ventas por usuario emisor',
-        note: 'Ventas autorizadas netas de notas de crédito. El filtro de usuario en cobros corresponde a quien registró el pago, que puede ser distinto del emisor.',
+        note: 'Ventas autorizadas menos notas de crédito.',
         columns: ['Usuario', 'Ventas realizadas', 'Facturación neta'],
         rows: (report?.rankings.sales_by_user ?? []).map((row) => [
           row.name,
@@ -327,8 +314,8 @@ export class Report implements OnInit {
   readonly chartGrouping = computed(() => {
     const count = this.report()?.series.length ?? 0;
     return count > 12
-      ? `Importes acumulados en intervalos de hasta ${Math.ceil(count / 12)} días.`
-      : 'Importes por día.';
+      ? `Intervalos de hasta ${Math.ceil(count / 12)} días`
+      : 'Importes diarios';
   });
   readonly chartMaximum = computed(() => {
     const points = this.chartSeries();

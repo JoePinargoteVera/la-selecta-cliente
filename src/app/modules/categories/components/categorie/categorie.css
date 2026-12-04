@@ -1,6 +1,8 @@
 :host { display: block; }
 .category-page { max-width: 78rem; margin: 0 auto; }
-.page-heading, .register-heading, .filter-row, .category-register td:first-child, .mobile-cards header, .mobile-cards footer { display: flex; align-items: center; }
+.category-register td:first-child {color: var(--on-surface);}
+.category-name-cell {display: flex;align-items: center;gap: .65rem;}
+.page-heading, .register-heading, .filter-row, .mobile-cards header, .mobile-cards footer { display: flex; align-items: center; }
 .page-heading { justify-content: space-between; gap: 1rem; }
 .page-heading h1 { margin: 0; color: var(--on-surface); font-size: clamp(1.75rem, 3vw, 2.5rem); letter-spacing: -.04em; }
 .page-heading p, .register-heading p, .mobile-cards p { margin: .35rem 0 0; color: var(--on-surface-variant); }

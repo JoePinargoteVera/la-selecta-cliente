@@ -2,6 +2,7 @@ export const PERMISSIONS = {
   DASHBOARD_VIEW: 'dashboard.view',
 
   DOCUMENTS_CREATE: 'documents.create',
+  DOCUMENTS_CANCEL: 'documents.cancel',
   DOCUMENTS_READ: 'documents.read',
   DOCUMENTS_UPDATE: 'documents.update',
   DOCUMENTS_DELETE: 'documents.delete',

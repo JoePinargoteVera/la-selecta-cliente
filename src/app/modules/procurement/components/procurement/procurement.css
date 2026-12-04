@@ -21,30 +21,7 @@
   width: min(100%, 94rem);
   margin: 0 auto;
 }
-.hero-card {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  justify-content: space-between;
-  gap: 2rem;
-  align-items: end;
-  padding: 2rem;
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-xl);
-  background: var(--surface-container-lowest);
-  color: var(--on-surface);
-}
-.hero-card h1 {
-  margin: 0.2rem 0 0.65rem;
-  font-size: clamp(1.85rem, 4vw, 3.2rem);
-  line-height: 1;
-  letter-spacing: -.03em;
-}
-.hero-copy {
-  max-width: 45rem;
-  color: var(--on-surface-variant);
-}
-.hero-actions {
+.purchase-actions {
   display: flex;
   gap: 0.75rem;
   flex-wrap: wrap;
@@ -691,15 +668,6 @@ textarea:focus {
   }
 }
 @media (max-width: 700px) {
-  .procurement-page {
-  }
-  .hero-card {
-    display: block;
-    padding: 1.3rem;
-  }
-  .hero-actions {
-    margin-top: 1rem;
-  }
   .metric-grid {
     grid-template-columns: 1fr 1fr;
     gap: 0.6rem;
@@ -710,7 +678,7 @@ textarea:focus {
   }
   .view-tabs button {
     flex: 1;
-    white-space: nowrap;
+    padding-inline: 0.65rem;
   }
   .aging-strip {
     grid-template-columns: 1fr 1fr;

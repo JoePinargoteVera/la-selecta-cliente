@@ -6,7 +6,6 @@
            name="settings" />
         <div>
           <h1>Configuración</h1>
-          <p>Administra la identidad fiscal, la emisión y los parámetros de tu empresa.</p>
         </div>
       </div>
 
@@ -53,10 +52,7 @@
           [class.is-active]="isSectionSelected(tab.id)"
         >
           <app-icon class="app-icon" aria-hidden="true" [name]="tab.icon" />
-          <span>
-            <strong>{{ tab.label }}</strong>
-            <small>{{ tab.description }}</small>
-          </span>
+          <strong>{{ tab.label }}</strong>
         </button>
         }
       }
@@ -67,7 +63,6 @@
         <span class="settings-spinner" aria-hidden="true"></span>
         <div>
           <strong>Cargando configuración</strong>
-          <p>Estamos recuperando los datos de la empresa seleccionada.</p>
         </div>
       </section>
     } @else if (error()) {
@@ -90,8 +85,7 @@
           <article class="settings-panel settings-panel--primary company-editor">
             <header class="settings-panel__header">
               <div>
-                <h2 id="company-section-title">Información de la empresa</h2>
-                <p>Estos datos identifican al emisor en comprobantes y documentos fiscales.</p>
+                <h2 id="company-section-title">Datos de la empresa</h2>
               </div>
               @if (!canUpdateSettings()) {
                 <span class="ui-status">Solo lectura</span>
@@ -101,9 +95,6 @@
             <form [formGroup]="companyForm" (ngSubmit)="saveCompany()" class="company-form">
               <fieldset class="form-section">
                 <legend>Identidad fiscal</legend>
-                <p class="form-section__description">
-                  Razón social e identificación registradas para la emisión.
-                </p>
                 <div class="form-grid">
                   <label class="ui-field form-grid__wide">
                     <span>Razón social</span>
@@ -149,9 +140,6 @@
 
               <fieldset class="form-section">
                 <legend>Contacto y operación</legend>
-                <p class="form-section__description">
-                  Canales visibles para la gestión administrativa de la empresa.
-                </p>
                 <div class="form-grid">
                   <label class="ui-field">
                     <span>Correo electrónico <em>Opcional</em></span>
@@ -198,7 +186,6 @@
               </fieldset>
 
               <footer class="form-actions">
-                <p>Los cambios se aplicarán a la empresa seleccionada.</p>
                 <button
                   type="submit"
                   class="ui-button ui-button--primary"
@@ -253,10 +240,7 @@
             @if (canManageBusiness()) {
               <div class="company-sequences">
                 <h3>Secuenciales fiscales</h3>
-                <p>
-                  Último número registrado por tipo y punto de emisión. La próxima emisión usa el
-                  siguiente.
-                </p>
+                <p>La próxima emisión usa el número siguiente al registrado.</p>
                 <dl class="company-sequences__list">
                   @for (sequence of sequences(); track sequence.id) {
                     <div>
@@ -288,10 +272,7 @@
                 <details class="company-sequences__editor" #sequenceEditor>
                   <summary>Configurar secuencial</summary>
                   <form [formGroup]="sequenceForm" (ngSubmit)="saveSequence()" autocomplete="off">
-                    <p>
-                      Ingresa el último número emitido en esta serie. Verifícalo con los
-                      comprobantes anteriores antes de guardar.
-                    </p>
+                    <p>Verifica el número con el último comprobante de la serie.</p>
                     <div class="company-sequences__fields">
                       <label class="ui-field"
                         ><span>Comprobante</span>
@@ -330,7 +311,7 @@
                       /></label>
                     </div>
                     <small id="sequence-code-hint" class="ui-field__hint"
-                      >Establecimiento y punto de emisión tienen tres dígitos cada uno.</small
+                      >Usa tres dígitos en cada código.</small
                     >
                     <label class="ui-field"
                       ><span>Tu contraseña de administrador</span
@@ -354,7 +335,7 @@
               </div>
             }
             <p class="company-overview__note">
-              Verifica especialmente el RUC y el ambiente antes de emitir comprobantes electrónicos.
+              Revisa el RUC y el ambiente antes de emitir.
             </p>
           </aside>
         </section>
@@ -368,14 +349,13 @@
           <header class="settings-panel__header">
             <div>
               <h2 id="business-title">Administración empresarial</h2>
-              <p>Estas decisiones gobiernan compras, precios y avisos para toda la empresa.</p>
             </div>
             @if (!canManageBusiness()) {
               <span class="ui-status">Solo lectura</span>
             }
           </header>
           @if (isLoadingBusinessPolicy()) {
-            <p class="business-settings__status">Cargando decisiones empresariales…</p>
+            <p class="business-settings__status">Cargando ajustes…</p>
           } @else {
             <form
               [formGroup]="businessPolicyForm"
@@ -384,10 +364,6 @@
             >
               <fieldset class="form-section">
                 <legend>Precios de venta</legend>
-                <p class="form-section__description">
-                  El costo de compra se registra al recibir. Solo el administrador decide cómo
-                  cambia el precio al público.
-                </p>
                 <div class="business-choice-grid">
                   <label class="business-choice"
                     ><input
@@ -397,10 +373,7 @@
                       [disabled]="!canManageBusiness()"
                     /><span
                       ><strong>Aprobación manual</strong
-                      ><small
-                        >El precio se mantiene hasta que una persona lo cambie. Puedes recibir
-                        sugerencias tras una compra.</small
-                      ></span
+                      ><small>El precio cambia al editarlo.</small></span
                     ></label
                   >
                   <label class="business-choice"
@@ -411,22 +384,13 @@
                       [disabled]="!canManageBusiness()"
                     /><span
                       ><strong>Actualización automática</strong
-                      ><small
-                        >Al recibir una compra, el sistema sube el precio si el cálculo supera el
-                        precio vigente. Nunca lo reduce automáticamente.</small
-                      ></span
+                      ><small>Al recibir compras, solo sube si el cálculo supera el precio vigente.</small></span
                     ></label
                   >
                 </div>
                 @if (businessPolicyForm.controls.price_mode.value === 'manual') {
                   <div class="business-price-notice">
-                    <div>
-                      <strong>Avisar cuando convenga revisar un precio</strong
-                      ><small
-                        >Elige cómo recibir sugerencias. El precio no cambia sin tu
-                        aprobación.</small
-                      >
-                    </div>
+                    <strong>Avisos de sugerencias de precio</strong>
                     <div
                       class="business-event__channels"
                       role="group"
@@ -469,8 +433,7 @@
                           ? 'Precio automático'
                           : 'Precio sugerido'
                       }}
-                      = costo promedio × (1 + recargo ÷ 100). Si el precio incluye impuesto, se
-                      añade después.</small
+                      = costo promedio × (1 + recargo ÷ 100). Si el precio incluye impuestos, se suman al final.</small
                     ></label
                   >
                 }
@@ -486,9 +449,7 @@
                   /><span class="toggle-card__body"
                     ><strong>Incluir descuentos de compra en el costo promedio</strong
                     ><small
-                      >Activado: usa el subtotal de la línea dividido entre su cantidad.
-                      Desactivado: usa el costo unitario registrado. Las compras anteriores no se
-                      recalculan.</small
+                      >Usa el subtotal por unidad al activar esta opción y el costo unitario registrado al desactivarla. Aplica a nuevas compras.</small
                     ></span
                   ></label
                 >
@@ -504,8 +465,7 @@
                   /><span class="toggle-card__body"
                     ><strong>Permitir ventas a crédito</strong
                     ><small
-                      >Habilita plazo y vencimiento en facturas. Si se desactiva, las próximas
-                      ventas se registran al contado.</small
+                      >Al desactivar, las próximas ventas serán al contado.</small
                     ></span
                   ></label
                 >
@@ -513,12 +473,11 @@
               <fieldset class="form-section">
                 <legend>Notificaciones</legend>
                 <p class="form-section__description">
-                  Elige qué hechos se comunican a los administradores y por qué canales. Push web
-                  requiere HTTPS, claves VAPID y activación en cada navegador.
+                  Avisos para administradores. Push web requiere HTTPS y activación por navegador.
                 </p>
                 @if (!pushConfigured()) {
                   <p class="business-settings__notice">
-                    Push web estará disponible cuando se configuren las claves VAPID en el servidor.
+                    Configura las claves VAPID en el servidor para habilitar Push web.
                   </p>
                 }
                 <label class="ui-field business-settings__number"
@@ -535,8 +494,8 @@
                     @if (event.id !== 'price_suggestion') {
                       <div class="business-event">
                         <div>
-                          <strong>{{ event.label }}</strong
-                          ><small>{{ event.description }}</small>
+                          <strong>{{ event.label }}</strong>
+                          <small>{{ event.description }}</small>
                         </div>
                         <div class="business-event__channels">
                           @for (channel of notificationChannels; track channel.id) {
@@ -569,7 +528,6 @@
               }
               @if (canManageBusiness()) {
                 <footer class="form-actions">
-                  <p>Los cambios se aplican a las próximas operaciones.</p>
                   <button
                     type="submit"
                     class="ui-button ui-button--primary"
@@ -591,10 +549,6 @@
               <header class="settings-panel__header">
                 <div>
                   <h2 id="payments-section-title">Nueva forma de pago</h2>
-                  <p>
-                    Define el nombre que verá el usuario y el código tributario que se enviará al
-                    SRI.
-                  </p>
                 </div>
               </header>
               <form
@@ -624,15 +578,12 @@
                       <input class="ui-switch-input" type="checkbox" formControlName="active" />
                       <span class="toggle-card__body"
                         ><strong>Disponible al facturar</strong
-                        ><small
-                          >Puede desactivarse después sin perder el historial de facturas.</small
-                        ></span
+                        ><small>El historial se conserva al desactivar.</small></span
                       >
                     </label>
                   </div>
                 </div>
                 <footer class="form-actions">
-                  <p>El código SRI queda guardado junto con la factura emitida.</p>
                   <button
                     type="submit"
                     class="ui-button ui-button--primary"
@@ -653,8 +604,7 @@
                   <app-icon class="app-icon" aria-hidden="true"
                      name="account_balance_wallet" />
                   <div>
-                    <h3>Disponibilidad actual</h3>
-                    <p>Solo las formas activas aparecen al crear una factura.</p>
+                    <h3>Estado de las formas de pago</h3>
                   </div>
                 </div>
               </header>
@@ -669,82 +619,77 @@
                 </div>
               </dl>
             </aside>
-          </div>
 
-          <article class="settings-panel tax-register">
-            <header class="settings-panel__header">
-              <div>
-                <h2>Formas de pago</h2>
-                <p>Nombres internos y su equivalencia oficial.</p>
-              </div>
-            </header>
-            @if (paymentMethods().length === 0) {
-              <div class="settings-empty">
-                <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="payments" />
-                <p>Aún no hay formas de pago. Crea al menos una para poder facturar.</p>
-              </div>
-            } @else {
-              <div
-                class="ui-table-region tax-table"
-                tabindex="0"
-                aria-label="Formas de pago configuradas"
-              >
-                <table appPaginateTable class="ui-table">
-                  <thead>
-                    <tr>
-                      <th>Nombre</th>
-                      <th>Código SRI</th>
-                      <th>Estado</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (method of paymentMethods(); track method.id) {
+            <article class="settings-panel tax-register">
+              <header class="settings-panel__header">
+                <div>
+                  <h2>Formas de pago</h2>
+                </div>
+              </header>
+              @if (paymentMethods().length === 0) {
+                <div class="settings-empty">
+                  <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="payments" />
+                  <p>Crea una forma de pago para facturar.</p>
+                </div>
+              } @else {
+                <div
+                  class="ui-table-region tax-table"
+                  tabindex="0"
+                  aria-label="Formas de pago configuradas"
+                >
+                  <table appPaginateTable class="ui-table">
+                    <thead>
                       <tr>
-                        <td data-label="Nombre">
-                          <strong>{{ method.name }}</strong>
-                        </td>
-                        <td data-label="Código SRI">{{ method.sri_code }}</td>
-                        <td data-label="Estado">
-                          <span
-                            class="status-badge"
-                            [class.status-badge--inactive]="!method.active"
-                            >{{ method.active ? 'Activa' : 'Inactiva' }}</span
-                          >
-                        </td>
-                        <td data-label="Acciones" class="tax-table__action">
-                          <button
-                            type="button"
-                            class="ui-button ui-button--secondary ui-button--sm"
-                            (click)="togglePaymentMethodStatus(method)"
-                            [disabled]="updatingPaymentMethodId() !== null || !canUpdateSettings()"
-                          >
-                            {{
-                              updatingPaymentMethodId() === method.id
-                                ? 'Actualizando…'
-                                : method.active
-                                  ? 'Desactivar'
-                                  : 'Activar'
-                            }}
-                          </button>
-                        </td>
+                        <th>Nombre</th>
+                        <th>Código SRI</th>
+                        <th>Estado</th>
+                        <th></th>
                       </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            }
-          </article>
+                    </thead>
+                    <tbody>
+                      @for (method of paymentMethods(); track method.id) {
+                        <tr>
+                          <td data-label="Nombre">
+                            <strong>{{ method.name }}</strong>
+                          </td>
+                          <td data-label="Código SRI">{{ method.sri_code }}</td>
+                          <td data-label="Estado">
+                            <span
+                              class="status-badge"
+                              [class.status-badge--inactive]="!method.active"
+                              >{{ method.active ? 'Activa' : 'Inactiva' }}</span
+                            >
+                          </td>
+                          <td data-label="Acciones" class="tax-table__action">
+                            <button
+                              type="button"
+                              class="ui-button ui-button--secondary ui-button--sm"
+                              (click)="togglePaymentMethodStatus(method)"
+                              [disabled]="updatingPaymentMethodId() !== null || !canUpdateSettings()"
+                            >
+                              {{
+                                updatingPaymentMethodId() === method.id
+                                  ? 'Actualizando…'
+                                  : method.active
+                                    ? 'Desactivar'
+                                    : 'Activar'
+                              }}
+                            </button>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </article>
+          </div>
 
           <div class="settings-workspace settings-workspace--taxes">
             <article class="settings-panel settings-panel--primary">
               <header class="settings-panel__header">
                 <div>
                   <h2 id="payment-terms-title">Nuevo plazo de crédito</h2>
-                  <p>
-                    Define los plazos que el personal de facturación podrá seleccionar. El
-                    vencimiento se calculará desde la fecha de emisión.
-                  </p>
                 </div>
               </header>
               <form [formGroup]="paymentTermForm" (ngSubmit)="createPaymentTerm()" class="tax-form">
@@ -759,26 +704,20 @@
                       />
                     </label>
                     <label class="ui-field">
-                      <span>Días de plazo</span>
+                      <span>Días desde la emisión</span>
                       <input type="number" formControlName="days" min="1" max="3650" />
                     </label>
                     <label class="toggle-card form-grid__wide">
                       <input class="ui-switch-input" type="checkbox" formControlName="active" />
                       <span class="toggle-card__body"
                         ><strong>Disponible al facturar</strong
-                        ><small
-                          >Los plazos inactivos permanecen en el historial, pero no pueden
-                          seleccionarse en nuevas facturas.</small
-                        ></span
+                        ><small>El historial se conserva al desactivar.</small></span
                       >
                     </label>
                   </div>
                 </div>
                 <footer class="form-actions">
-                  <p>
-                    Contado seguirá siendo la condición predeterminada aunque existan plazos
-                    activos.
-                  </p>
+                  <p>Contado es la opción predeterminada.</p>
                   <button
                     type="submit"
                     class="ui-button ui-button--primary"
@@ -798,8 +737,7 @@
                 <div class="payment-summary__heading">
                   <app-icon class="app-icon" aria-hidden="true" name="calendar_month" />
                   <div>
-                    <h3>Plazos autorizados</h3>
-                    <p>El facturador solo podrá escoger opciones activas.</p>
+                    <h3>Estado de los plazos</h3>
                   </div>
                 </div>
               </header>
@@ -814,72 +752,71 @@
                 </div>
               </dl>
             </aside>
-          </div>
 
-          <article class="settings-panel tax-register" aria-labelledby="payment-terms-title">
-            <header class="settings-panel__header">
-              <div>
-                <h2>Plazos de crédito</h2>
-                <p>Opciones administradas para las ventas a crédito.</p>
-              </div>
-            </header>
-            @if (paymentTerms().length === 0) {
-              <div class="settings-empty">
-                <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="event_busy" />
-                <p>Aún no hay plazos. Crea al menos uno antes de registrar ventas a crédito.</p>
-              </div>
-            } @else {
-              <div
-                class="ui-table-region tax-table"
-                tabindex="0"
-                aria-label="Plazos de crédito configurados"
-              >
-                <table appPaginateTable class="ui-table">
-                  <thead>
-                    <tr>
-                      <th>Nombre</th>
-                      <th>Días</th>
-                      <th>Estado</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (term of paymentTerms(); track term.id) {
+            <article class="settings-panel tax-register" aria-labelledby="payment-terms-title">
+              <header class="settings-panel__header">
+                <div>
+                  <h2>Plazos de crédito</h2>
+                </div>
+              </header>
+              @if (paymentTerms().length === 0) {
+                <div class="settings-empty">
+                  <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="event_busy" />
+                  <p>Crea un plazo para registrar ventas a crédito.</p>
+                </div>
+              } @else {
+                <div
+                  class="ui-table-region tax-table"
+                  tabindex="0"
+                  aria-label="Plazos de crédito configurados"
+                >
+                  <table appPaginateTable class="ui-table">
+                    <thead>
                       <tr>
-                        <td data-label="Nombre">
-                          <strong>{{ term.name }}</strong>
-                        </td>
-                        <td data-label="Días">{{ term.days }}</td>
-                        <td data-label="Estado">
-                          <span
-                            class="status-badge"
-                            [class.status-badge--inactive]="!term.active"
-                            >{{ term.active ? 'Activo' : 'Inactivo' }}</span
-                          >
-                        </td>
-                        <td data-label="Acciones" class="tax-table__action">
-                          <button
-                            type="button"
-                            class="ui-button ui-button--secondary ui-button--sm"
-                            (click)="togglePaymentTermStatus(term)"
-                            [disabled]="updatingPaymentTermId() !== null || !canUpdateSettings()"
-                          >
-                            {{
-                              updatingPaymentTermId() === term.id
-                                ? 'Actualizando…'
-                                : term.active
-                                  ? 'Desactivar'
-                                  : 'Activar'
-                            }}
-                          </button>
-                        </td>
+                        <th>Nombre</th>
+                        <th>Días</th>
+                        <th>Estado</th>
+                        <th></th>
                       </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            }
-          </article>
+                    </thead>
+                    <tbody>
+                      @for (term of paymentTerms(); track term.id) {
+                        <tr>
+                          <td data-label="Nombre">
+                            <strong>{{ term.name }}</strong>
+                          </td>
+                          <td data-label="Días">{{ term.days }}</td>
+                          <td data-label="Estado">
+                            <span
+                              class="status-badge"
+                              [class.status-badge--inactive]="!term.active"
+                              >{{ term.active ? 'Activo' : 'Inactivo' }}</span
+                            >
+                          </td>
+                          <td data-label="Acciones" class="tax-table__action">
+                            <button
+                              type="button"
+                              class="ui-button ui-button--secondary ui-button--sm"
+                              (click)="togglePaymentTermStatus(term)"
+                              [disabled]="updatingPaymentTermId() !== null || !canUpdateSettings()"
+                            >
+                              {{
+                                updatingPaymentTermId() === term.id
+                                  ? 'Actualizando…'
+                                  : term.active
+                                    ? 'Desactivar'
+                                    : 'Activar'
+                              }}
+                            </button>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </article>
+          </div>
         </section>
       }
 
@@ -890,7 +827,6 @@
               <header class="settings-panel__header">
                 <div>
                   <h2 id="warehouse-section-title">Crear bodega</h2>
-                  <p>Registra cada ubicación física donde recibes y controlas productos.</p>
                 </div>
               </header>
 
@@ -915,19 +851,12 @@
                   <label class="toggle-card form-grid__wide">
                     <input class="ui-switch-input" type="checkbox" formControlName="active" />
                     <span class="toggle-card__body"
-                      ><strong>Disponible para movimientos</strong
-                      ><small
-                        >Las bodegas inactivas permanecen en el historial, pero no se ofrecen en
-                        nuevas compras.</small
-                      ></span
+                      ><strong>Disponible para compras y movimientos</strong
+                      ><small>El historial se conserva al desactivar.</small></span
                     >
                   </label>
                 </div>
                 <footer class="form-actions">
-                  <p>
-                    Selecciona luego la bodega en cada compra para que la recepción ingrese al
-                    inventario correcto.
-                  </p>
                   <button
                     type="submit"
                     class="ui-button ui-button--primary"
@@ -944,8 +873,7 @@
 
             <aside class="tax-summary payment-summary" aria-label="Resumen de bodegas">
               <header>
-                <h3>Disponibilidad actual</h3>
-                <p>Solo las bodegas activas aparecen al registrar compras y movimientos.</p>
+                <h3>Estado de bodegas</h3>
               </header>
               <dl>
                 <div class="tax-summary__active">
@@ -958,68 +886,67 @@
                 </div>
               </dl>
             </aside>
-          </div>
 
-          <article class="settings-panel tax-register">
-            <header class="settings-panel__header">
-              <div>
-                <h2>Bodegas registradas</h2>
-                <p>Ubicaciones disponibles para compras e inventario.</p>
-              </div>
-            </header>
-            @if (warehouses().length === 0) {
-              <div class="settings-empty">
-                <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="warehouse" />
-                <p>Aún no hay bodegas. Crea la primera antes de recibir inventario.</p>
-              </div>
-            } @else {
-              <div class="ui-table-region tax-table" tabindex="0" aria-label="Bodegas configuradas">
-                <table appPaginateTable class="ui-table">
-                  <thead>
-                    <tr>
-                      <th>Nombre</th>
-                      <th>Ubicación</th>
-                      <th>Estado</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (warehouse of warehouses(); track warehouse.id) {
+            <article class="settings-panel tax-register">
+              <header class="settings-panel__header">
+                <div>
+                  <h2>Bodegas registradas</h2>
+                </div>
+              </header>
+              @if (warehouses().length === 0) {
+                <div class="settings-empty">
+                  <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="warehouse" />
+                  <p>Crea una bodega para recibir inventario.</p>
+                </div>
+              } @else {
+                <div class="ui-table-region tax-table" tabindex="0" aria-label="Bodegas configuradas">
+                  <table appPaginateTable class="ui-table">
+                    <thead>
                       <tr>
-                        <td data-label="Nombre">
-                          <strong>{{ warehouse.name }}</strong>
-                        </td>
-                        <td data-label="Ubicación">{{ warehouse.location || 'Sin ubicación' }}</td>
-                        <td data-label="Estado">
-                          <span
-                            class="status-badge"
-                            [class.status-badge--inactive]="!warehouse.active"
-                            >{{ warehouse.active ? 'Activa' : 'Inactiva' }}</span
-                          >
-                        </td>
-                        <td data-label="Acciones" class="tax-table__action">
-                          <button
-                            type="button"
-                            class="ui-button ui-button--secondary ui-button--sm"
-                            (click)="toggleWarehouseStatus(warehouse)"
-                            [disabled]="updatingWarehouseId() !== null || !canUpdateSettings()"
-                          >
-                            {{
-                              updatingWarehouseId() === warehouse.id
-                                ? 'Actualizando…'
-                                : warehouse.active
-                                  ? 'Desactivar'
-                                  : 'Activar'
-                            }}
-                          </button>
-                        </td>
+                        <th>Nombre</th>
+                        <th>Ubicación</th>
+                        <th>Estado</th>
+                        <th></th>
                       </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            }
-          </article>
+                    </thead>
+                    <tbody>
+                      @for (warehouse of warehouses(); track warehouse.id) {
+                        <tr>
+                          <td data-label="Nombre">
+                            <strong>{{ warehouse.name }}</strong>
+                          </td>
+                          <td data-label="Ubicación">{{ warehouse.location || 'Sin ubicación' }}</td>
+                          <td data-label="Estado">
+                            <span
+                              class="status-badge"
+                              [class.status-badge--inactive]="!warehouse.active"
+                              >{{ warehouse.active ? 'Activa' : 'Inactiva' }}</span
+                            >
+                          </td>
+                          <td data-label="Acciones" class="tax-table__action">
+                            <button
+                              type="button"
+                              class="ui-button ui-button--secondary ui-button--sm"
+                              (click)="toggleWarehouseStatus(warehouse)"
+                              [disabled]="updatingWarehouseId() !== null || !canUpdateSettings()"
+                            >
+                              {{
+                                updatingWarehouseId() === warehouse.id
+                                  ? 'Actualizando…'
+                                  : warehouse.active
+                                    ? 'Desactivar'
+                                    : 'Activar'
+                              }}
+                            </button>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </article>
+          </div>
         </section>
       }
 
@@ -1030,10 +957,6 @@
               <header class="settings-panel__header">
                 <div>
                   <h2 id="tax-section-title">Crear impuesto</h2>
-                  <p>
-                    Registra una tarifa y define desde el inicio si estará disponible para
-                    facturación.
-                  </p>
                 </div>
               </header>
 
@@ -1083,17 +1006,12 @@
                   <input type="checkbox" formControlName="active" />
                   <span class="state-control__track" aria-hidden="true"><span></span></span>
                   <span>
-                    <strong>Disponible para usar</strong>
-                    <small>{{
-                      taxForm.controls.active.value
-                        ? 'Se mostrará en productos y facturas.'
-                        : 'Se guardará como inactivo.'
-                    }}</small>
+                    <strong>Disponible en productos y facturas</strong>
+                    <small>El historial se conserva al desactivar.</small>
                   </span>
                 </label>
 
                 <footer class="form-actions">
-                  <p>Podrás cambiar este estado después desde el listado.</p>
                   <button
                     type="submit"
                     class="ui-button ui-button--primary"
@@ -1113,11 +1031,7 @@
 
             <aside class="tax-summary" aria-label="Resumen de impuestos">
               <header>
-                <h3>Disponibilidad actual</h3>
-                <p>
-                  Los impuestos inactivos permanecen en el historial, pero dejan de ofrecerse en
-                  nuevas operaciones.
-                </p>
+                <h3>Estado de impuestos</h3>
               </header>
               <dl>
                 <div class="tax-summary__active">
@@ -1130,104 +1044,100 @@
                 </div>
               </dl>
             </aside>
-          </div>
 
-          <article class="settings-panel tax-register">
-            <header class="settings-panel__header">
-              <div>
-                <h2>Impuestos configurados</h2>
-                <p>
-                  {{ taxes().length }} registro{{ taxes().length === 1 ? '' : 's' }} para la empresa
-                  seleccionada.
-                </p>
+            <article class="settings-panel tax-register">
+              <header class="settings-panel__header">
+                <div>
+                  <h2>Impuestos configurados</h2>
+                </div>
+              </header>
+
+              <div class="ui-table-region tax-table" tabindex="0" aria-label="Impuestos configurados">
+                <table appPaginateTable class="ui-table">
+                  <thead>
+                    <tr>
+                      <th>Impuesto</th>
+                      <th>Tarifa</th>
+                      <th>Código SRI</th>
+                      <th>Estado</th>
+                      <th><span class="setting-span">Acciones</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (tax of taxes(); track tax.id) {
+                      <tr>
+                        <td data-label="Impuesto">
+                          <strong>{{ tax.name }}</strong>
+                        </td>
+                        <td data-label="Tarifa" class="setting-td">{{ tax.percentage }}%</td>
+                        <td data-label="Código SRI">{{ tax.sri_code || 'Sin código' }}</td>
+                        <td data-label="Estado">
+                          <span class="status-badge" [class.status-badge--inactive]="!tax.active">{{
+                            tax.active ? 'Activo' : 'Inactivo'
+                          }}</span>
+                        </td>
+                        <td data-label="Acciones" class="tax-table__action">
+                          <button
+                            type="button"
+                            class="ui-button ui-button--secondary ui-button--sm"
+                            (click)="toggleTaxStatus(tax)"
+                            [disabled]="updatingTaxId() !== null || !canUpdateSettings()"
+                          >
+                            {{
+                              updatingTaxId() === tax.id
+                                ? 'Actualizando…'
+                                : tax.active
+                                  ? 'Desactivar'
+                                  : 'Activar'
+                            }}
+                          </button>
+                        </td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td colspan="5" class="table-empty">
+                          <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="percent" />
+                          No hay impuestos registrados.
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
               </div>
-            </header>
 
-            <div class="ui-table-region tax-table" tabindex="0" aria-label="Impuestos configurados">
-              <table appPaginateTable class="ui-table">
-                <thead>
-                  <tr>
-                    <th>Impuesto</th>
-                    <th>Tarifa</th>
-                    <th>Código SRI</th>
-                    <th>Estado</th>
-                    <th><span class="setting-span">Acciones</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (tax of taxes(); track tax.id) {
-                    <tr>
-                      <td data-label="Impuesto">
-                        <strong>{{ tax.name }}</strong>
-                      </td>
-                      <td data-label="Tarifa" class="setting-td">{{ tax.percentage }}%</td>
-                      <td data-label="Código SRI">{{ tax.sri_code || 'Sin código' }}</td>
-                      <td data-label="Estado">
-                        <span class="status-badge" [class.status-badge--inactive]="!tax.active">{{
-                          tax.active ? 'Activo' : 'Inactivo'
-                        }}</span>
-                      </td>
-                      <td data-label="Acciones" class="tax-table__action">
-                        <button
-                          type="button"
-                          class="ui-button ui-button--secondary ui-button--sm"
-                          (click)="toggleTaxStatus(tax)"
-                          [disabled]="updatingTaxId() !== null || !canUpdateSettings()"
-                        >
-                          {{
-                            updatingTaxId() === tax.id
-                              ? 'Actualizando…'
-                              : tax.active
-                                ? 'Desactivar'
-                                : 'Activar'
-                          }}
-                        </button>
-                      </td>
-                    </tr>
-                  } @empty {
-                    <tr>
-                      <td colspan="5" class="table-empty">
-                        <app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="percent" />
-                        No hay impuestos registrados para esta empresa.
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-
-            <div class="tax-mobile-list">
-              @for (tax of taxes(); track tax.id) {
-                <article>
-                  <div>
-                    <strong>{{ tax.name }}</strong
-                    ><span
-                      >{{ tax.percentage }}% · Código SRI: {{ tax.sri_code || 'Sin código' }}</span
+              <div class="tax-mobile-list">
+                @for (tax of taxes(); track tax.id) {
+                  <article>
+                    <div>
+                      <strong>{{ tax.name }}</strong
+                      ><span
+                        >{{ tax.percentage }}% · Código SRI: {{ tax.sri_code || 'Sin código' }}</span
+                      >
+                    </div>
+                    <span class="status-badge" [class.status-badge--inactive]="!tax.active">{{
+                      tax.active ? 'Activo' : 'Inactivo'
+                    }}</span>
+                    <button
+                      type="button"
+                      class="ui-button ui-button--secondary ui-button--sm"
+                      (click)="toggleTaxStatus(tax)"
+                      [disabled]="updatingTaxId() !== null || !canUpdateSettings()"
                     >
-                  </div>
-                  <span class="status-badge" [class.status-badge--inactive]="!tax.active">{{
-                    tax.active ? 'Activo' : 'Inactivo'
-                  }}</span>
-                  <button
-                    type="button"
-                    class="ui-button ui-button--secondary ui-button--sm"
-                    (click)="toggleTaxStatus(tax)"
-                    [disabled]="updatingTaxId() !== null || !canUpdateSettings()"
-                  >
-                    {{
-                      updatingTaxId() === tax.id
-                        ? 'Actualizando…'
-                        : tax.active
-                          ? 'Desactivar'
-                          : 'Activar'
-                    }}
-                  </button>
-                </article>
-              } @empty {
-                <p class="table-empty ui-empty-copy"><app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="percent" />No hay impuestos registrados para esta empresa.</p>
-              }
-            </div>
-          </article>
+                      {{
+                        updatingTaxId() === tax.id
+                          ? 'Actualizando…'
+                          : tax.active
+                            ? 'Desactivar'
+                            : 'Activar'
+                      }}
+                    </button>
+                  </article>
+                } @empty {
+                  <p class="table-empty ui-empty-copy"><app-icon class="app-icon ui-empty-icon" aria-hidden="true" name="percent" />No hay impuestos registrados.</p>
+                }
+              </div>
+            </article>
+          </div>
         </section>
       }
 
@@ -1236,7 +1146,6 @@
           <header class="settings-panel__header">
             <div>
               <h2 id="certificate-title">Certificado digital</h2>
-              <p>Administra el archivo PKCS12 utilizado para firmar comprobantes electrónicos.</p>
             </div>
             <span class="certificate-count"
               >{{ certificates().length }}
@@ -1256,7 +1165,6 @@
                    name="add_moderator" />
                 <div>
                   <h3 id="certificate-upload-title">Registrar certificado</h3>
-                  <p>Selecciona el archivo y completa sus claves de acceso.</p>
                 </div>
               </div>
 
@@ -1276,12 +1184,10 @@
                 />
                 <app-icon class="app-icon" aria-hidden="true" [name]="certificateFileName() ? 'verified' : 'upload_file'" />
                 <span class="certificate-dropzone__copy">
-                  <strong>{{ certificateFileName() || 'Selecciona un archivo PKCS12' }}</strong>
-                  <small>{{
-                    certificateFileName()
-                      ? 'Archivo listo para registrar'
-                      : 'Formatos .p12 o .pfx, hasta 3 MB'
-                  }}</small>
+                  <strong>{{ certificateFileName() || 'Archivo del certificado' }}</strong>
+                  @if (!certificateFileName()) {
+                    <small>.p12 o .pfx · hasta 3 MB</small>
+                  }
                 </span>
                 <span class="ui-button ui-button--primary certificate-dropzone__action">{{
                   certificateFileName() ? 'Cambiar archivo' : 'Elegir archivo'
@@ -1342,7 +1248,7 @@
               <div class="certificate-register__heading">
                 <div>
                   <h3 id="certificate-register-title">Certificados registrados</h3>
-                  <p>El certificado activo se utilizará en la siguiente firma.</p>
+                  <p>La próxima firma usará el certificado activo.</p>
                 </div>
               </div>
               <div class="certificate-list">
@@ -1388,7 +1294,6 @@
                     <app-icon class="app-icon" aria-hidden="true"
                        name="workspace_premium" />
                     <strong>Aún no hay certificados</strong>
-                    <p>El certificado que registres aparecerá aquí con su vigencia y estado.</p>
                   </div>
                 }
               </div>
@@ -1402,7 +1307,7 @@
           <header class="settings-panel__header">
             <div>
               <h2 id="mail-settings-title">Correo saliente</h2>
-              <p>Los datos se cifran con Windows DPAPI y se guardan en el perfil de este usuario. No se guardan en la base de datos ni se muestran de nuevo.</p>
+              <p>Credenciales cifradas en tu perfil de Windows.</p>
             </div>
             <span class="ui-status">{{ mailStatus()?.configured ? 'Configurado' : 'Pendiente' }}</span>
           </header>
@@ -1412,11 +1317,18 @@
               <label class="ui-field"><span>Servidor SMTP</span><input formControlName="host" autocomplete="off" placeholder="smtp.gmail.com" /></label>
               <label class="ui-field"><span>Puerto</span><input type="number" formControlName="port" min="1" max="65535" /></label>
               <label class="ui-field"><span>Usuario SMTP <em>Opcional</em></span><input formControlName="username" autocomplete="username" /></label>
-              <label class="ui-field"><span>Contraseña SMTP <em>{{ mailStatus()?.hasPassword ? 'Dejar vacía para conservarla' : 'Se cifra al guardar' }}</em></span><input type="password" formControlName="password" autocomplete="new-password" /></label>
+              <label class="ui-field">
+                <span>Contraseña SMTP @if (mailStatus()?.hasPassword) { <em>Déjala vacía para conservarla</em> }</span>
+                <input type="password" formControlName="password" autocomplete="new-password" />
+              </label>
               <label class="ui-field"><span>Correo remitente</span><input type="email" formControlName="fromAddress" autocomplete="email" placeholder="facturacion@empresa.com" /></label>
               <label class="ui-field"><span>Nombre remitente</span><input formControlName="fromName" autocomplete="organization" /></label>
               <label class="ui-field"><span>Cifrado SMTP</span><select formControlName="encryption"><option value="tls">STARTTLS (puerto 587)</option><option value="ssl">SSL/TLS (puerto 465)</option></select></label>
-              <label class="ui-field mail-settings__wide"><span>URL pública HTTPS del sistema web</span><input type="url" formControlName="frontendUrl" placeholder="https://facturacion.empresa.com" /><small>Se usa en el enlace de invitación. La URL debe llevar al sistema web vinculado a los datos de la empresa; localhost solo funciona en este equipo.</small></label>
+              <label class="ui-field mail-settings__wide">
+                <span>URL pública HTTPS para invitaciones</span>
+                <input type="url" formControlName="frontendUrl" placeholder="https://facturacion.empresa.com" />
+                <small>Usa la dirección web vinculada a esta empresa.</small>
+              </label>
             </div>
             <div class="mail-settings__actions">
               <button type="submit" class="ui-button ui-button--primary" [disabled]="mailForm.invalid || isSavingMail() || !canManageMail()">
